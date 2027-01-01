@@ -180,7 +180,12 @@ func TestMaintenanceQueueCache(t *testing.T) {
 	now := time.Now().UTC()
 	ledger := workLedger{1, map[string]workReservation{"old": {Agent: "one", Queue: "implementation", Since: now.Add(-time.Hour)}, "live": {Agent: "two", Queue: "review", Since: now}}}
 	data, _ := json.Marshal(ledger)
-	if err := PublishIn(r.cache, nextReservations, data, 0600); err != nil {
+	dir, name, err := openQueueDir(root, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dir.Close()
+	if err := PublishIn(dir, name, data, 0600); err != nil {
 		t.Fatal(err)
 	}
 	if err := r.compactWorkLedger(root); err != nil || r.report.ExpiredClaims != 1 {
@@ -190,7 +195,7 @@ func TestMaintenanceQueueCache(t *testing.T) {
 	if err == nil {
 		t.Fatal("future time not refused", saved)
 	}
-	raw, _, ok, err := ReadRegularIn(r.cache, nextReservations, nextReservationLimit)
+	raw, _, ok, err := ReadRegularIn(dir, name, nextReservationLimit)
 	var kept workLedger
 	if !ok || err != nil || json.Unmarshal(raw, &kept) != nil || len(kept.Members) != 1 || kept.Members["live"].Agent != "two" {
 		t.Fatal(kept, err)

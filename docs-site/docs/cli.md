@@ -148,8 +148,7 @@ Replace placeholders, select one alternative and check the effect before running
 - `pose review verify <scope|xref|bundle-id|bundle-path> [--json]`
 - `pose review record <scope|xref> --reviewer <execution-id> --decision <decision> --evidence <ref> [--apply] [--expect-context <digest>]`
 - `pose review groups [--json]`
-- `pose review self <spec:slug|xref> [--json]`
-- `pose review self --report [--json]`
+- `pose review self <spec:slug|xref> [--json] | --report [--json]`
 - `pose review-check <scope|xref> [--json]`
 - `pose review-plan <scope|xref> [--json] [--explain]`
 - `pose roadmap-check <slug> [--strict|--tolerant] [--json]`
@@ -818,10 +817,24 @@ They use the current surviving history and cannot reconstruct deleted records.
 
 Use `pose next implementation --json` or `pose next review --json` for a
 suggestion. Use `pose next spec:slug` or `pose next review:spec:slug` to
-inspect a scope. After tasks are complete, a missing execution log suggests
-validation. A missing report suggests gathering facts for the author.
-Log text alone cannot establish a passing check. Open findings can direct
-you to the review check before preparing another bundle.
+inspect a scope.
+
+The requirement trace decides when an implementation is finished. A
+requirement without an entry, or deferred to a reason, keeps the spec in the
+implementation queue, and `open_requirements` lists it. A deferral to another
+spec is settled. A spec whose only open task is its review belongs to the
+review queue. Without a trace section the task list decides, and the scoped
+query asks for the trace after the tasks.
+
+A spec goes through `start`, `implement`, `validate`, `write-trace` and
+`write-report`. Its review then goes through `validate` while the sealed
+subject has no structured evidence, `seal`, `dispatch`, `wait-run`,
+`conclude-run`, `fix-findings` and `close`. An interrupted or failed run
+answers `resume-run` or another `dispatch`. `resolve-blockers` comes with the
+first `reasons`. When deferred gates review in batch, a finished spec answers
+`await-batch`. Ask for `review:spec:slug` to follow its own review. Each
+command checks again, and the answer approves nothing.
+
 Read limitations before acting. The first selection may
 be an older in-progress spec without a recorded owner. Verify ownership
 before working on it. A completed start records history. An
@@ -830,11 +843,13 @@ interrupted start requires normal start recovery.
 Use `pose next implementation --claim --agent id` or
 `pose next review --claim --agent id`. Each call selects again under
 the governance lock. A ready draft also goes through atomic start.
-One reservation covers the whole review group. The local cache keeps
-the agent label and time for ten minutes. Keep the cache intact during
-that interval. An interrupted start may leave a reservation until expiry.
-The agent label conveys no authority. Reservations coordinate queue
-callers within this checkout only. Dispatch still requires its own bundle,
+One reservation covers the whole review group and lasts ten minutes. It is
+kept in the common Git directory, so every worktree of the repository on this
+machine sees it and deleting the cache does not release it. Another clone or
+machine does not see it. An interrupted start may leave a reservation until
+expiry. The implementation queue also skips a spec whose `spec/slug` branch is
+checked out in another worktree. If the ledger is damaged, the error names the
+file to remove. The agent label conveys no authority. Dispatch still requires its own bundle,
 plan and attempt ledger. MCP exposes read-only `pose_next` and preview or
 apply through `pose_next_claim`.
 

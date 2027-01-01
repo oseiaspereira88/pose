@@ -226,6 +226,9 @@ func milestoneReviewRefused(s reviewHistory, records ReviewRecords, scope string
 	return latest.Decision == "rejected" || latest.Decision == "changes-requested"
 }
 
+// supersededInputsBlocker says the sealed bundles are of other inputs; a seal answers it.
+const supersededInputsBlocker = "current semantic inputs are not represented by a sealed bundle"
+
 func (s bundleChecks) computeReviewVerification(scope string) (ReviewBundleVerification, error) {
 	policy, err := s.settings.GetReviewPolicy()
 	if err != nil {
@@ -388,7 +391,7 @@ func (s bundleChecks) computeReviewVerification(scope string) (ReviewBundleVerif
 				verification.Warnings = uniqueSorted(append(verification.Warnings, "approval not carried: "+why))
 			}
 			verification.State = "superseded"
-			verification.Blockers = append(verification.Blockers, "current semantic inputs are not represented by a sealed bundle")
+			verification.Blockers = append(verification.Blockers, supersededInputsBlocker)
 		}
 		verification.NextAction = "seal the current review bundle for " + scope
 		verification.Blockers = uniqueSorted(verification.Blockers)

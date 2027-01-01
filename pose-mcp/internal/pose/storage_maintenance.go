@@ -3,6 +3,7 @@ package pose
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -367,7 +368,15 @@ func (r *MaintenanceRound) compactWorkLedger(root string) error {
 	if r == nil || r.report.Partial != "" || r.report.Scope != maintenanceKey(root+"\x00"+os.TempDir()) {
 		return nil
 	}
-	info, err := r.cache.Lstat(nextReservations)
+	dir, name, err := openQueueDir(root, false)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+	info, err := dir.Lstat(name)
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -378,45 +387,42 @@ func (r *MaintenanceRound) compactWorkLedger(root string) error {
 		return nil
 	}
 	return withGovernanceWriteGuard(ProjectRead{Root: root}, "maintenance.queue", GuardedFiles(func(root string, _ Files) error {
-		cache, err := OpenInstanceDir(root, InstanceRel(root, "cache"), false)
-		if err != nil {
-			return err
-		}
-		defer cache.Close()
-		f, current, exists, err := OpenRegularIn(cache, nextReservations, nextReservationLimit)
-		if err != nil || !exists {
-			return ErrInstanceFileChanged
-		}
-		defer f.Close()
-		if !os.SameFile(info, current) || !ExclusiveResidueFile(f) || current.Mode().Perm()&0077 != 0 {
-			return ErrInstanceFileChanged
-		}
-		ledger, expect, err := readWorkLedger(root, engineEffects().Now().UTC())
-		if err != nil {
-			return err
-		}
-		raw, err := json.Marshal(ledger)
-		if err != nil {
-			return err
-		}
-		if int64(len(raw)) >= current.Size() || !r.Reserve(0) {
+		return withQueueLock(root, func() error {
+			f, current, exists, err := OpenRegularIn(dir, name, nextReservationLimit)
+			if err != nil || !exists {
+				return ErrInstanceFileChanged
+			}
+			defer f.Close()
+			if !os.SameFile(info, current) || !ExclusiveResidueFile(f) || current.Mode().Perm()&0077 != 0 {
+				return ErrInstanceFileChanged
+			}
+			ledger, expect, err := readWorkLedger(root, engineEffects().Now().UTC())
+			if err != nil {
+				return err
+			}
+			raw, err := json.Marshal(ledger)
+			if err != nil {
+				return err
+			}
+			if int64(len(raw)) >= current.Size() || !r.Reserve(0) {
+				return nil
+			}
+			prior, _, ok, err := ReadRegularIn(dir, name, nextReservationLimit)
+			if err != nil || !ok || ExpectBytes(prior, true) != expect {
+				return ErrInstanceFileChanged
+			}
+			var original workLedger
+			if json.Unmarshal(prior, &original) != nil || len(original.Members) <= len(ledger.Members) {
+				return nil
+			}
+			if !r.Reserve(0) {
+				return nil
+			}
+			if err := PublishInExpecting(dir, name, raw, 0600, expect); err != nil {
+				return err
+			}
+			r.report.ExpiredClaims = len(original.Members) - len(ledger.Members)
 			return nil
-		}
-		prior, _, ok, err := ReadRegularIn(cache, nextReservations, nextReservationLimit)
-		if err != nil || !ok || ExpectBytes(prior, true) != expect {
-			return ErrInstanceFileChanged
-		}
-		var original workLedger
-		if json.Unmarshal(prior, &original) != nil || len(original.Members) <= len(ledger.Members) {
-			return nil
-		}
-		if !r.Reserve(0) {
-			return nil
-		}
-		if err := PublishInExpecting(cache, nextReservations, raw, 0600, expect); err != nil {
-			return err
-		}
-		r.report.ExpiredClaims = len(original.Members) - len(ledger.Members)
-		return nil
+		})
 	}))
 }

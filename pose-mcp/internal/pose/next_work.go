@@ -31,6 +31,10 @@ type NextWork struct {
 	Agent       string              `json:"agent,omitempty"`
 	Limits      []string            `json:"limitations,omitempty"`
 	Blocking    map[string][]string `json:"blocking,omitempty"`
+	// Open are the requirements the implementation still owes, and Reasons why
+	// the action is the next one, bounded.
+	Open    []string `json:"open_requirements,omitempty"`
+	Reasons []string `json:"reasons,omitempty"`
 }
 
 func (s WorkPlanner) NextWork(query string) (NextWork, error) {
@@ -43,6 +47,7 @@ func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 		}
 		result.Scope = scope
 		var logged, reported bool
+		var progress workProgress
 		if ref.Kind == "spec" {
 			sp, err := s.spec(ref.Slug)
 			if err != nil {
@@ -65,12 +70,14 @@ func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 				}
 				return result, nil
 			}
-			if !review && !phaseTasksDone(sp.Body) {
-				result.Action = "implement"
-				result.Command = "pose context --task " + scope
-				return result, nil
-			}
 			if !review {
+				progress = workProgressOf(sp.Body)
+				if !progress.Done && !progress.Untraced {
+					return progress.implementationStep(result, sp.Slug), nil
+				}
+				if progress.TasksLeft {
+					result.Limits = append(result.Limits, "open-tasks")
+				}
 				logged, reported = nextWorkSections(sp.Body)
 			}
 		}
@@ -79,7 +86,7 @@ func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 			return result, err
 		}
 		result.Blocking = BuildAttention(report, "").Blocking
-		result.Limits = report.Limitations
+		result.Limits = append(result.Limits, report.Limitations...)
 		if !report.Complete {
 			result.Limits = append(result.Limits, "incomplete-coverage")
 		}
@@ -88,6 +95,9 @@ func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 				result.Action = "validate"
 				result.Command = "pose validate --strict"
 				return result, nil
+			}
+			if progress.Untraced {
+				return progress.implementationStep(result, ref.Slug), nil
 			}
 			if !reported {
 				result.Action = "write-report"
@@ -99,22 +109,25 @@ func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 		if err != nil {
 			return result, err
 		}
-		result.Command = "pose state --attention --json"
-		if state.NextStep != nil {
-			result.Action = state.NextStep.Code
-		}
-		if nextReviewRemediation(state.Review) {
-			result.Action = "fix-findings"
-			result.Command = "pose review-check " + scope + " --json"
-			return result, nil
-		}
-		if state.Review.Required && !state.Review.Approved {
-			result.Command = "pose review bundle " + scope + " --json"
-			if state.Review.BundleID == "" {
-				result.Action = "prepare-bundle"
+		if !review && state.Review.BundleID == "" {
+			settings, err := s.settings.Load()
+			if err != nil {
+				return result, err
+			}
+			gates, err := s.settings.DeferredGates(settings)
+			if err != nil {
+				return result, err
+			}
+			if batchHolds(gates) {
+				result.Action = "await-batch"
+				result.Command = "pose review groups --json"
+				if gates.Due {
+					result.Limits = append(result.Limits, "batch-due")
+				}
+				return result, nil
 			}
 		}
-		return result, nil
+		return reviewStep(result, state, func() (reviewRunFacts, error) { return s.runs(scope, state.Review.BundleID) })
 	}
 	ledger, _, err := readWorkLedger(s.root, engineEffects().Now().UTC())
 	if err != nil {
@@ -128,10 +141,12 @@ func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 	if err != nil {
 		return result, err
 	}
-	full := map[string]Spec{}
+	full := map[string]workProgress{}
+	bodies := map[string]Spec{}
 	specs, err := s.visit(func(sp Spec) error {
 		if sp.Status == "in-progress" {
-			full[sp.Slug] = sp
+			full[sp.Slug] = workProgressOf(sp.Body)
+			bodies[sp.Slug] = sp
 		}
 		return nil
 	})
@@ -151,11 +166,15 @@ func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 		return specs[i].Slug < specs[j].Slug
 	})
 	if query == "implementation" {
+		elsewhere, err := specsInOtherWorktrees(s.files, s.root)
+		if err != nil {
+			return result, err
+		}
 		for _, sp := range specs {
 			if sp.Status != "draft" && sp.Status != "in-progress" {
 				continue
 			}
-			if sp.Status == "in-progress" && phaseTasksDone(full[sp.Slug].Body) {
+			if sp.Status == "in-progress" && full[sp.Slug].Done || elsewhere[sp.Slug] {
 				continue
 			}
 			if _, reserved := ledger.Members[sp.Slug]; reserved {
@@ -194,8 +213,7 @@ func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 				result.Action = "start"
 				result.Command = "pose start " + scope
 			} else {
-				result.Action = "implement"
-				result.Command = "pose context --task " + scope
+				result = full[sp.Slug].implementationStep(result, sp.Slug)
 				result.Limits = append(result.Limits, "ownership-unrecorded")
 			}
 			result.Scope = scope
@@ -222,7 +240,7 @@ func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 	}
 	var candidates []Spec
 	for _, sp := range specs {
-		if sp.Status != "in-progress" || busy["spec:"+sp.Slug] || !phaseTasksDone(full[sp.Slug].Body) {
+		if sp.Status != "in-progress" || busy["spec:"+sp.Slug] || !full[sp.Slug].Done {
 			continue
 		}
 		candidates = append(candidates, sp)
@@ -231,15 +249,31 @@ func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 		return result, nil
 	}
 	if gates.Review != nil && gates.Review.Mode == settingapi.ReviewModeBatch {
-		groups := gates.Review.Groups
-		if gates.Review.Grouping != settingapi.BatchGroupingAccumulate {
+		var groups [][]string
+		limit := settingapi.GroupMaxMembers(settings, ReviewGroupMaxMembers)
+		if gates.Review.Grouping == settingapi.BatchGroupingAccumulate {
+			// Only what is ready accumulates: cut over every spec in
+			// progress, one unfinished member would hold back its group.
+			ready := append([]Spec{}, candidates...)
+			sort.SliceStable(ready, func(i, j int) bool {
+				if ready[i].CreatedAt != ready[j].CreatedAt {
+					return ready[i].CreatedAt < ready[j].CreatedAt
+				}
+				return ready[i].Slug < ready[j].Slug
+			})
+			var ordered []string
+			for _, sp := range ready {
+				ordered = append(ordered, sp.Slug)
+			}
+			groups = settingapi.AccumulationGroups(ordered, gates.Ceiling, limit, ReviewGroupMaxMembers)
+		} else {
 			policy, err := LoadArtifactPolicyIn(s.files, s.root)
 			if err != nil {
 				return result, err
 			}
 			var claims []ArtifactClaim
 			for _, sp := range candidates {
-				c, _, err := ParseArtifactClaims(full[sp.Slug], policy)
+				c, _, err := ParseArtifactClaims(bodies[sp.Slug], policy)
 				if err != nil {
 					return result, err
 				}
@@ -249,7 +283,7 @@ func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 			if err != nil {
 				return result, err
 			}
-			proposals, invalid := ProposeReviewGroupsOf(settingapi.GroupMaxMembers(settings, ReviewGroupMaxMembers), candidates, claims, "review-"+engineEffects().Now().UTC().Format("20060102"), project)
+			proposals, invalid := ProposeReviewGroupsOf(limit, candidates, claims, "review-"+engineEffects().Now().UTC().Format("20060102"), project)
 			if len(invalid) > 0 {
 				return result, fmt.Errorf("invalid group inputs")
 			}
@@ -257,19 +291,15 @@ func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 				groups = append(groups, g.Members)
 			}
 		}
+		// Each group holds candidates only, so the first one is free whole.
 		for _, group := range groups {
-			ok := len(group) > 0
-			for _, slug := range group {
-				if full[slug].Status != "in-progress" || busy["spec:"+slug] || !phaseTasksDone(full[slug].Body) {
-					ok = false
-				}
+			if len(group) == 0 {
+				continue
 			}
-			if ok {
-				result.Action = "review-group"
-				result.Group = group
-				result.Command = "pose review groups --json"
-				return result, nil
-			}
+			result.Action = "review-group"
+			result.Group = group
+			result.Command = "pose review groups --json"
+			return result, nil
 		}
 		return result, nil
 	}
@@ -279,9 +309,9 @@ func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 	return result, nil
 }
 
-// Queue reservations coordinate callers of next in one checkout. They never
-// authorize dispatch, release a ledger attempt or stand in for a start lock.
-const nextReservations = "next-work-v1.json"
+// Queue reservations coordinate callers of next in every worktree of one
+// repository. They never authorize dispatch, release a ledger attempt or stand
+// in for a start lock.
 const nextReservationLimit = 1 << 20
 
 type workReservation struct {
@@ -299,20 +329,20 @@ type workLedger struct {
 func readWorkLedger(root string, now time.Time) (workLedger, PublishExpectation, error) {
 	l := workLedger{1, map[string]workReservation{}}
 	absent := ExpectBytes(nil, false)
-	cache, err := OpenInstanceDir(root, InstanceRel(root, "cache"), false)
+	dir, name, err := openQueueDir(root, false)
 	if errors.Is(err, os.ErrNotExist) {
 		return l, absent, nil
 	}
 	if err != nil {
 		return l, absent, err
 	}
-	defer cache.Close()
-	data, _, ok, err := ReadRegularIn(cache, nextReservations, nextReservationLimit)
+	defer dir.Close()
+	data, _, ok, err := ReadRegularIn(dir, name, nextReservationLimit)
 	if err != nil || !ok {
 		return l, absent, err
 	}
 	l = workLedger{}
-	invalid := errors.New("invalid work reservation ledger")
+	invalid := invalidQueueLedger(dir, name)
 	if rejectDuplicateJSONKeys(data, false, true) != nil || strictJSONBytes(data, &l) != nil || l.Schema != 1 || l.Members == nil {
 		return l, absent, invalid
 	}
@@ -333,6 +363,19 @@ func readWorkLedger(root string, now time.Time) (workLedger, PublishExpectation,
 	return l, ExpectBytes(data, true), nil
 }
 
+func publishWorkLedger(root string, ledger workLedger, expect PublishExpectation) error {
+	raw, err := json.Marshal(ledger)
+	if err != nil || len(raw) > nextReservationLimit {
+		return errors.New("work reservation limit exceeded")
+	}
+	dir, name, err := openQueueDir(root, true)
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+	return PublishInExpecting(dir, name, raw, 0600, expect)
+}
+
 // ClaimNextWork repeats discovery inside the governance lease. One atomic
 // publication covers all members, so overlapping groups cannot both win.
 func ClaimNextWork[S readInput](input S, item NextWork, agent string) (NextWork, error) {
@@ -342,64 +385,57 @@ func ClaimNextWork[S readInput](input S, item NextWork, agent string) (NextWork,
 	}
 	var result NextWork
 	err := guardedService(s, workClaimFor)("next.claim", func(g workClaim) error {
-		ledger, expect, err := readWorkLedger(g.root, engineEffects().Now().UTC())
-		if err != nil {
-			return err
-		}
-		current, err := g.next(item.Queue)
-		if err != nil {
-			return err
-		}
-		if current.Action == "none" || current.Action != item.Action || current.Scope != item.Scope || !slices.Equal(current.Group, item.Group) {
-			return fmt.Errorf("selection changed or unavailable")
-		}
-		members := current.Group
-		if current.Scope != "" {
-			members = []string{strings.TrimPrefix(current.Scope, "spec:")}
-		}
-		if len(members) == 0 {
-			return fmt.Errorf("empty work selection")
-		}
-		now := engineEffects().Now().UTC()
-		var claimID string
-		if item.Queue == "review" {
-			claimID = storageDigest(rand.Text())
-		}
-		for _, slug := range members {
-			if _, busy := ledger.Members[slug]; busy || ValidateSlug(slug) != nil {
-				return fmt.Errorf("unavailable work selection")
-			}
-			ledger.Members[slug] = workReservation{ClaimID: claimID, Agent: agent, Queue: item.Queue, Since: now}
-		}
-		data, err := json.Marshal(ledger)
-		if err != nil || len(data) > nextReservationLimit {
-			return fmt.Errorf("work reservation limit exceeded")
-		}
-		_, cache, err := OpenInstanceCache(g.root)
-		if err != nil {
-			return err
-		}
-		defer cache.Close()
-		if err = PublishInExpecting(cache, nextReservations, data, 0600, expect); err != nil {
-			return err
-		}
-		if current.Action == "start" {
-			// A failed start can have persisted its baseline. Leave the
-			// bounded reservation in place for recovery, never replay it.
-			current, err = g.startSelectedDraft(current, agent)
+		return withQueueLock(g.root, func() error {
+			ledger, expect, err := readWorkLedger(g.root, engineEffects().Now().UTC())
 			if err != nil {
 				return err
 			}
-		}
-		if item.Queue == "review" {
-			current.ReviewClaim = reviewClaimRef(g.root, ledger.Members[members[0]])
-		}
-		current.Agent = agent
-		current.Claimed = true
-		current.ExpiresAt = now.Add(reviewOrphanReservationAge).Format(time.RFC3339Nano)
-		current.Limits = slices.DeleteFunc(current.Limits, func(v string) bool { return v == "ownership-unrecorded" })
-		result = current
-		return nil
+			current, err := g.next(item.Queue)
+			if err != nil {
+				return err
+			}
+			if current.Action == "none" || current.Action != item.Action || current.Scope != item.Scope || !slices.Equal(current.Group, item.Group) {
+				return fmt.Errorf("selection changed or unavailable")
+			}
+			members := current.Group
+			if current.Scope != "" {
+				members = []string{strings.TrimPrefix(current.Scope, "spec:")}
+			}
+			if len(members) == 0 {
+				return fmt.Errorf("empty work selection")
+			}
+			now := engineEffects().Now().UTC()
+			var claimID string
+			if item.Queue == "review" {
+				claimID = storageDigest(rand.Text())
+			}
+			for _, slug := range members {
+				if _, busy := ledger.Members[slug]; busy || ValidateSlug(slug) != nil {
+					return fmt.Errorf("unavailable work selection")
+				}
+				ledger.Members[slug] = workReservation{ClaimID: claimID, Agent: agent, Queue: item.Queue, Since: now}
+			}
+			if err = publishWorkLedger(g.root, ledger, expect); err != nil {
+				return err
+			}
+			if current.Action == "start" {
+				// A failed start can have persisted its baseline. Leave the
+				// bounded reservation in place for recovery, never replay it.
+				current, err = g.startSelectedDraft(current, agent)
+				if err != nil {
+					return err
+				}
+			}
+			if item.Queue == "review" {
+				current.ReviewClaim = reviewClaimRef(g.root, ledger.Members[members[0]])
+			}
+			current.Agent = agent
+			current.Claimed = true
+			current.ExpiresAt = now.Add(reviewOrphanReservationAge).Format(time.RFC3339Nano)
+			current.Limits = slices.DeleteFunc(current.Limits, func(v string) bool { return v == "ownership-unrecorded" })
+			result = current
+			return nil
+		})
 	})
 	if err != nil {
 		return NextWork{}, err
@@ -467,7 +503,7 @@ func nextWorkSections(body string) (logged, reported bool) {
 				validation = h.Level == 2 && (title == "6. validation" || title == "validation" || title == "6. validação" || title == "validação")
 				report = h.Level == 2 && specFinalReportTitle.MatchString(title)
 			} else if h.Level == 3 {
-				log = validation && (title == "execution log" || title == "registro de execução")
+				log = (validation || report) && (title == "execution log" || title == "registro de execução")
 			}
 			continue
 		}
@@ -558,16 +594,7 @@ func matchReviewClaim(root string, scope, claim string, now time.Time, attempt s
 	}
 	r.Attempt = attempt
 	ledger.Members[slug] = r
-	raw, err := json.Marshal(ledger)
-	if err != nil || len(raw) > nextReservationLimit {
-		return errors.New("work reservation limit exceeded")
-	}
-	cache, err := OpenInstanceDir(root, InstanceRel(root, "cache"), false)
-	if err != nil {
-		return err
-	}
-	defer cache.Close()
-	return PublishInExpecting(cache, nextReservations, raw, 0600, expect)
+	return publishWorkLedger(root, ledger, expect)
 }
 
 // Bind before publishing. On interruption or a publication conflict the
@@ -584,7 +611,7 @@ func publishQueueAttemptWith(s ProjectRead, a DelegatedReviewAttempt, claim stri
 		if a.AttemptID == "" || a.AttemptID != attemptIdentity(a) {
 			return errors.New("invalid review attempt")
 		}
-		if err := matchReviewClaim(root, a.Scope, claim, now(), a.AttemptID); err != nil {
+		if err := withQueueLock(root, func() error { return matchReviewClaim(root, a.Scope, claim, now(), a.AttemptID) }); err != nil {
 			return err
 		}
 		return publish(root, a)

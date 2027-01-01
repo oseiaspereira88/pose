@@ -53,7 +53,8 @@ func TestNextWorkValidationAndReport(t *testing.T) {
 	for _, tc := range []struct{ more, action, command string }{
 		{"### Execution log\n### Requirement trace\n- R1", "validate", "pose validate --strict"},
 		{"```\n### Execution log\nexample\n```", "validate", "pose validate --strict"},
-		{"### Execution log\nRan tests.\n## 7. Final Report\n### Delivered scope\nRascunho: nada entregue ainda.", "write-report", "pose specs facts work --json"},
+		{"### Execution log\nRan tests.\n", "write-trace", "pose lint-spec work"},
+		{"### Execution log\nRan tests.\n### Requirement trace\n- R1 [satisfied] test:A\n- R2 [satisfied] test:B\n## 7. Final Report\n### Delivered scope\nRascunho: nada entregue ainda.", "write-report", "pose specs facts work --json"},
 	} {
 		s, _ := startFixture(t, true, body+tc.more)
 		got, err := WorkFor(s).NextWork("spec:work")
@@ -88,6 +89,9 @@ func TestNextWorkSections(t *testing.T) {
 	if !log || !report {
 		t.Fatal(log, report)
 	}
+	if log, _ := nextWorkSections("## 7. Final Report\n### Execution log\n- Test passed\n"); !log {
+		t.Fatal("the log of a report that keeps it was not read")
+	}
 }
 
 func TestNextWorkReservationLifetime(t *testing.T) {
@@ -111,14 +115,14 @@ func TestNextWorkReservationLifetime(t *testing.T) {
 	if err != nil || len(ledger.Members) != 0 {
 		t.Fatal(ledger, err)
 	}
-	_, cache, err := OpenInstanceCache(s.Root)
+	dir, name, err := openQueueDir(s.Root, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer cache.Close()
+	defer dir.Close()
 	ledger.Members["work"] = workReservation{Agent: "first", Queue: "implementation", Since: time.Now().Add(-time.Hour)}
 	raw, _ := json.Marshal(ledger)
-	if err := PublishIn(cache, nextReservations, raw, 0600); err != nil {
+	if err := PublishIn(dir, name, raw, 0600); err != nil {
 		t.Fatal(err)
 	}
 	resumed, err := WorkFor(s).NextWork("implementation")
@@ -128,11 +132,17 @@ func TestNextWorkReservationLifetime(t *testing.T) {
 	if _, err = ClaimNextWork(s, resumed, "second"); err != nil {
 		t.Fatal(err)
 	}
-	if err := PublishIn(cache, nextReservations, []byte("{}"), 0600); err != nil {
+	if err := PublishIn(dir, name, []byte("{}"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = WorkFor(s).NextWork("implementation"); err == nil {
-		t.Fatal("accepted malformed ledger")
+	if _, err = WorkFor(s).NextWork("implementation"); err == nil || !strings.Contains(err.Error(), name) || !strings.Contains(err.Error(), "remove it") {
+		t.Fatal("a malformed ledger names no way out", err)
+	}
+	if err := dir.Remove(name); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = WorkFor(s).NextWork("implementation"); err != nil {
+		t.Fatal("the queue does not recover", err)
 	}
 }
 func TestNextWorkReviewReservation(t *testing.T) {
