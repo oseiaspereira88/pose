@@ -114,6 +114,10 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/validate_prefix_round32_test.go
 - modified: pose-mcp/internal/cli/validate_reads_index_test.go
 - modified: README.md
+- modified: pose-mcp/internal/cli/testdata/direct-print-sites.json
+- removed: pose-mcp/internal/cli/validate_derive_test.go
+- removed: pose-mcp/internal/cli/validate_engine_identity_test.go
+- modified: pose-mcp/internal/pose/storage_producers_test.go
 
 ### Delivery targets
 - capability:validate-leaves-the-cli module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
