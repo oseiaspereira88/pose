@@ -1,7 +1,6 @@
 package release
 
 import (
-	"encoding/json"
 	"time"
 
 	"github.com/harne8/pose-mcp/internal/core"
@@ -172,7 +171,5 @@ func (s ReleaseSnapshot) Intact() bool {
 	return s.Manifest != nil && len(s.Issues) == 0 && len(s.Gaps) == 0
 }
 
-func CanonicalJSON(value any) []byte {
-	raw, _ := json.MarshalIndent(value, "", "  ")
-	return append(raw, '\n')
-}
+// CanonicalJSON is core.CanonicalJSON, the form of every release record.
+func CanonicalJSON(value any) []byte { return core.CanonicalJSON(value) }

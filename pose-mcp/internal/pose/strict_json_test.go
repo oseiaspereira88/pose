@@ -62,8 +62,8 @@ var strictJSONReadersOutsideTheHelper = map[string]string{
 	"internal/pose/review_bundle_seal.go#strictJSONFileIn":      "a second decode of the input must return io.EOF",
 	"internal/pose/review_closeout.go#parseReviewProfile":       "json.Unmarshal of the same bytes before it refuses content after the value",
 	"internal/pose/review_rounds.go#ParseReviewDraft":           "a Token read after the value must return io.EOF",
-	"internal/pose/spec_transfer.go#readSpecTransferPlan":       "a second decode of the input must return io.EOF",
-	"internal/pose/spec_transfer.go#readSpecTransferRedirect":   "a second decode of the input must return io.EOF",
+	"internal/federation/transfer_records.go#Plan":              "a second decode of the input must return io.EOF",
+	"internal/federation/transfer_records.go#Redirect":          "a second decode of the input must return io.EOF",
 }
 
 // Spec pose-strict-json-readers-require-the-end, R2: a function of the

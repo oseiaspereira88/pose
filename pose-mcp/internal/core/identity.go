@@ -83,3 +83,9 @@ func ParseArtifactRef(raw string) (ArtifactRef, error) {
 }
 
 func DigestHex(raw []byte) string { sum := sha256.Sum256(raw); return hex.EncodeToString(sum[:]) }
+
+var datedSpecName = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}[-_]`)
+
+// SpecFileSlug is the slug a spec's file or directory name carries: the name
+// without its creation date.
+func SpecFileSlug(name string) string { return datedSpecName.ReplaceAllString(name, "") }

@@ -2,6 +2,7 @@ package pose
 
 import (
 	"encoding/json"
+	fedcap "github.com/harne8/pose-mcp/internal/federation"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -199,13 +200,13 @@ func (s LegacyReader) InventoryLegacy() (LegacyInventory, error) {
 	interrupted := 0
 	if entries, err := os.ReadDir(InstancePath(s.root, "transfers")); err == nil {
 		for _, entry := range entries {
-			if !entry.IsDir() || !specTransferIDRE.MatchString(entry.Name()) {
+			if !entry.IsDir() || !fedcap.IsTransferID(entry.Name()) {
 				continue
 			}
 			// Status is per project: this repository is done with a transfer
 			// once its own side reached its terminal phase — activated as the
 			// destination, source-retired as the source.
-			plan, err := readSpecTransferPlan(s.files, transferPlanFile(s.root, entry.Name()))
+			plan, err := transferRecords(s.files, s.root).Plan(entry.Name())
 			if err != nil {
 				interrupted++
 				inv.Details["interrupted-transfers"] = append(inv.Details["interrupted-transfers"], entry.Name()+" (plan unreadable)")

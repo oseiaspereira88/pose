@@ -227,7 +227,7 @@ func (s *storageSources) consume(kind, scope, rel string, raw []byte) {
 		}
 	case "transfers":
 		var plan SpecTransferPlan
-		if !storageJSON(raw, &plan) || validateTransferPlan(plan) != nil {
+		if !storageJSON(raw, &plan) || transferLayout.ValidatePlan(plan) != nil {
 			g.loss("", "transfer-plan")
 			return
 		}

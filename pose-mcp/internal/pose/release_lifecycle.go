@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/core"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -32,7 +33,7 @@ func NewReleaseEvent(version, state string, evidence ReleaseEvidence, now time.T
 	return relcap.NewReleaseEvent(version, state, evidence, now)
 }
 
-func CanonicalJSON(value any) []byte { return relcap.CanonicalJSON(value) }
+func CanonicalJSON(value any) []byte { return core.CanonicalJSON(value) }
 
 type ReleaseFragment = relcap.ReleaseFragment
 

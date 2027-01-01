@@ -4,7 +4,11 @@ import (
 	"github.com/harne8/pose-mcp/internal/core"
 )
 
+// Resolution is where a reference leads and what was read there.
 type Resolution struct {
+	Identity          core.ArtifactRef
+	Status            string
+	Revision, Digest  string
 	Resolved          bool
 	State             string
 	Dependencies      []core.ArtifactRef

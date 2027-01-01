@@ -490,7 +490,7 @@ func TestArtifactGraphTransferMetadataPreservesIdentityAndProofs(t *testing.T) {
 	if err != nil || !found {
 		t.Fatalf("fixture transfer proof invalid: %v, found=%t", err, found)
 	}
-	if err := os.Remove(transferPlanFile(source.Root, redirect.OperationID)); err != nil {
+	if err := os.Remove(transferRecords(nil, source.Root).PlanFile(redirect.OperationID)); err != nil {
 		t.Fatal(err)
 	}
 	if got := resolver.ValidateGraph("a", names[0]); got != "transfer-in-progress" {

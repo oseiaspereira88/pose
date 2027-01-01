@@ -4,12 +4,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	fedcap "github.com/harne8/pose-mcp/internal/federation"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func initSpecTransferProject(t *testing.T, root, projectID string, specs map[string]string) {
@@ -400,27 +403,27 @@ func TestSpecTransferResolverRejectsRedirectCycles(t *testing.T) {
 	cycle.ProjectRevisions = []SpecTransferProjectRevision{{ProjectID: "proj.destination", Revision: plan.DestinationRevision}, {ProjectID: "proj.source", Revision: plan.SourceRevision}}
 	cycle.SourceStatus, cycle.DestinationStatus = "in-progress", "in-progress"
 	cycle.FinalDestinationStatus = "in-progress"
-	cycle.SourceStubDigest = digestHex([]byte(renderTransferRedirectStub(cycle.Source, cycle.Destination)))
+	cycle.SourceStubDigest = digestHex([]byte(fedcap.RedirectStub(cycle.Source, cycle.Destination)))
 	cycle.SourceRedirectDigest = ""
-	cycle.OperationID = transferOperationID(cycle)
-	cycle.SourceRedirectDigest = digestHex(redirectBytes(cycle.Source, cycle.Destination, cycle.OperationID))
-	cycle.Digest = specTransferPlanDigest(cycle)
-	if err := validateTransferPlan(cycle); err != nil {
+	cycle.OperationID = fedcap.OperationID(cycle)
+	cycle.SourceRedirectDigest = digestHex(fedcap.PlanRedirect(cycle))
+	cycle.Digest = fedcap.PlanDigest(cycle)
+	if err := transferLayout.ValidatePlan(cycle); err != nil {
 		t.Fatalf("test cycle plan invalid: %v", err)
 	}
-	if err := ensureTransferOperationDir(destinationRoot, cycle.OperationID); err != nil {
+	if err := transferRecords(nil, destinationRoot).EnsureOperation(cycle.OperationID); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeTransferJSONExclusive(transferPlanFile(destinationRoot, cycle.OperationID), cycle); err != nil {
+	if err := fedcap.WriteExclusive(transferRecords(nil, destinationRoot).PlanFile(cycle.OperationID), CanonicalJSON(cycle)); err != nil {
 		t.Fatal(err)
 	}
 	for _, phase := range []string{"prepared", "activated"} {
-		if err := recordTransferReceipt(destinationRoot, cycle, cycle.Source.Project, phase, nil); err != nil {
+		if err := transferRecords(nil, destinationRoot).Record(cycle, cycle.Source.Project, phase, nil, time.Now()); err != nil {
 			t.Fatal(err)
 		}
 	}
-	redirectPath := sourceRedirectPath(destinationRoot, cycle.Source.Slug)
-	if err := writeTransferFile(redirectPath, redirectBytes(cycle.Source, cycle.Destination, cycle.OperationID), ""); err != nil {
+	redirectPath := transferRecords(nil, destinationRoot).RedirectPath(cycle.Source.Slug)
+	if err := fedcap.WriteFile(redirectPath, fedcap.PlanRedirect(cycle), ""); err != nil {
 		t.Fatal(err)
 	}
 	got := resolver.Resolve("proj.source", plan.Source.String())
@@ -436,7 +439,7 @@ func TestSpecTransferPreviewBlocksUnscannedProjects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !transferContains(plan.Blockers, "unresolved-project:proj.consumer") {
+	if !slices.Contains(plan.Blockers, "unresolved-project:proj.consumer") {
 		t.Fatalf("inaccessible project was not reported as unresolved: %v", plan.Blockers)
 	}
 	if _, err := ApplySpecTransfer(resolver, plan, plan.Digest, map[string]bool{"proj.source": true, "proj.destination": true}, nil); err == nil || !strings.Contains(err.Error(), "unresolved-impact-blockers") {
@@ -591,7 +594,7 @@ func TestGovernanceWriteGuardSpecTransferRefusesBeforeOperationArtifacts(t *test
 			return fmt.Errorf("transfer under root contention = %v, want governance guard busy", applyErr)
 		}
 		for _, root := range []string{sourceRoot, destinationRoot, consumerRoot} {
-			operationDir := transferOperationDir(root, plan.OperationID)
+			operationDir := transferRecords(nil, root).OperationDir(plan.OperationID)
 			if _, statErr := os.Lstat(operationDir); !errors.Is(statErr, os.ErrNotExist) {
 				return fmt.Errorf("transfer created operation directory before root guard refusal: %s (%v)", operationDir, statErr)
 			}
@@ -699,21 +702,21 @@ func artifactGraphTransferFixture(t *testing.T, graph map[string][]string, redir
 	}
 	for _, plan := range plans {
 		root := roots[plan.Source.Project]
-		if err := validateTransferPlan(plan); err != nil {
+		if err := transferLayout.ValidatePlan(plan); err != nil {
 			t.Fatal(err)
 		}
-		if err := ensureTransferOperationDir(root, plan.OperationID); err != nil {
+		if err := transferRecords(nil, root).EnsureOperation(plan.OperationID); err != nil {
 			t.Fatal(err)
 		}
-		if err := writeTransferJSONExclusive(transferPlanFile(root, plan.OperationID), plan); err != nil {
+		if err := fedcap.WriteExclusive(transferRecords(nil, root).PlanFile(plan.OperationID), CanonicalJSON(plan)); err != nil {
 			t.Fatal(err)
 		}
 		for _, phase := range []string{"prepared", "activated"} {
-			if err := recordTransferReceipt(root, plan, plan.Source.Project, phase, nil); err != nil {
+			if err := transferRecords(nil, root).Record(plan, plan.Source.Project, phase, nil, time.Now()); err != nil {
 				t.Fatal(err)
 			}
 		}
-		if err := writeTransferFile(sourceRedirectPath(root, plan.Source.Slug), redirectBytes(plan.Source, plan.Destination, plan.OperationID), ""); err != nil {
+		if err := fedcap.WriteFile(transferRecords(nil, root).RedirectPath(plan.Source.Slug), fedcap.PlanRedirect(plan), ""); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -722,7 +725,7 @@ func artifactGraphTransferFixture(t *testing.T, graph map[string][]string, redir
 		body := specTransferFixtureBody(ref.Slug, "done", strings.Join(deps, ", "), "R1")
 		if target, ok := redirects[raw]; ok {
 			destination, _ := ParseArtifactRef(target)
-			body = renderTransferRedirectStub(ref, destination)
+			body = fedcap.RedirectStub(ref, destination)
 		}
 		if err := os.WriteFile(filepath.Join(roots[ref.Project], ".pose/specs/2026-09-24-"+ref.Slug+".md"), []byte(body), 0o644); err != nil {
 			t.Fatal(err)
@@ -820,7 +823,7 @@ func TestTransferLockRequiresSharedProjectBindings(t *testing.T) {
 			t.Fatalf("lock error = %v, want %v", err, want)
 		}
 	}
-	lockRoot := func(v ProjectRead) transferLockRoot { return transferCatalogueFor(v).lockRoot(v.Federation.ProjectID) }
+	lockRoot := func(v ProjectRead) transferLockRoot { return transferLockRootFor(v) }
 	var held transferLockRoots
 	err := WithGovernanceWriteGuard("test.shared", []ProjectRead{a, b}, func(g []ProjectRead) error {
 		local, peer := lockRoot(g[0]), lockRoot(g[1])

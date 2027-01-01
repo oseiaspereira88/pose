@@ -17,7 +17,7 @@ func TestFederatedSourceProofIsComputedOncePerOperation(t *testing.T) {
 	scoped := ledgerOperation(t, f.store)
 	var first []string
 	for i := 0; i < 3; i++ {
-		_, _, _, _, _, _, blockers := federatedProofFor(scoped).prove(FilesOrNative(scoped.FS), identity, "")
+		blockers := federatedProofFor(scoped).prove(FilesOrNative(scoped.FS), identity, "").Blockers
 		if len(blockers) == 0 {
 			t.Fatal("a missing dependency was proved")
 		}
@@ -49,11 +49,11 @@ func TestFederatedSourceProofKeepsEveryIdentityApart(t *testing.T) {
 		scoped := ledgerOperation(t, f.store)
 		answers := map[string][]string{}
 		for _, identity := range order {
-			_, _, _, _, _, _, blockers := federatedProofFor(scoped).prove(FilesOrNative(scoped.FS), identity, "")
+			blockers := federatedProofFor(scoped).prove(FilesOrNative(scoped.FS), identity, "").Blockers
 			answers[identity.Milestone] = blockers
 		}
 		fresh := func(identity ArtifactRef) []string {
-			_, _, _, _, _, _, blockers := federatedProofFor(f.store).prove(FilesOrNative(f.store.FS), identity, "")
+			blockers := federatedProofFor(f.store).prove(FilesOrNative(f.store.FS), identity, "").Blockers
 			return blockers
 		}
 		for _, identity := range order {

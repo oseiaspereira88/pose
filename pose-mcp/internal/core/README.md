@@ -19,6 +19,9 @@ TestCoreProcessConstruction checks adapters and capabilities on every
 platform. The launch audit in internal/pose checks the program and arguments
 at the point where the caller requests the command.
 
+CanonicalJSON is the one encoding digests are taken over. SpecFileSlug reads a
+slug from a spec file name. SameRoot and PathWithin compare resolved paths.
+
 ResidualDimensions and FollowupRoute describe a residual declaration that
 more than one capability records.
 
