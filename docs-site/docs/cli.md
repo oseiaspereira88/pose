@@ -778,8 +778,11 @@ ownership references and revisions from verified sealed manifests. External
 members do not contribute to local durations or local round counts. A prerequisite
 alone does not establish participation.
 
-With all task boxes checked, the latest reachable POSE-Spec commit supplies
-an estimated implementation date. To correct that metric in the local journal,
+With all task boxes checked, the last reachable POSE-Spec commit before the
+first review round supplies an estimated implementation date. Later commits
+correct findings or close the spec. Without a recorded close, the last
+POSE-Spec commit on the day in `completed_at` dates it. Dates taken from a
+commit carry `inferred` in the JSON. To correct that metric in the local journal,
 use `pose activity mark-ready SLUG 2026-12-02T14:00:00Z` with the actual instant.
 This neither grants approval nor changes spec status.
 

@@ -218,3 +218,78 @@ func TestSpecPhasesSealedLocalOwnership(t *testing.T) {
 		t.Fatal("prerequisite counted")
 	}
 }
+
+// Commits after the first review round correct findings or close the spec, so
+// they date neither the implementation nor an interval before the review.
+func TestSpecPhasesInferredFromCommits(t *testing.T) {
+	day := time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC)
+	commit := func(hour int, sha string) PhasePoint {
+		at := day.Add(time.Duration(hour) * time.Hour)
+		return PhasePoint{At: at, Source: sha, Inferred: true, day: at.Format(time.DateOnly)}
+	}
+	event := func(kind string, hour int) ActivityEvent {
+		return ActivityEvent{Kind: kind, OccurredAt: day.Add(time.Duration(hour) * time.Hour).Format(time.RFC3339), Payload: map[string]string{"run": "r1", "decision": "approved", "status": ReviewRunCompleted}}
+	}
+	sp := Spec{Slug: "work", Status: "done", CompletedAt: "2026-12-03", Body: "## 4. Tasks\n- [x] done\n"}
+	commits := []PhasePoint{commit(1, "first"), commit(5, "ready"), commit(12, "fix"), commit(26, "close"), commit(50, "later")}
+	events := []ActivityEvent{event(settingapi.ActivitySpecStarted, 0), event(settingapi.ActivityRunConcluded, 10), event(settingapi.ActivityReviewDecided, 20)}
+	row := phaseRow(sp, events, commits...)
+	if row.Partial || row.Seconds["implementation"] != 5*3600 || row.Seconds["review"] != 15*3600 || row.Seconds["closeout"] != 6*3600 {
+		t.Fatal(row)
+	}
+	for _, e := range row.Events {
+		if e.Inferred != (e.Phase == "ready" || e.Phase == "closed") {
+			t.Fatal("inference is not told from observation", e)
+		}
+	}
+	recorded := phaseRow(sp, append(events, event(settingapi.ActivitySpecClosed, 22)), commits...)
+	if recorded.Seconds["closeout"] != 2*3600 {
+		t.Fatal("a commit replaced the recorded close", recorded)
+	}
+	// No commit on the declared day, one before the acceptance, or an open spec
+	// leave the close unknown.
+	for _, c := range []struct {
+		sp      Spec
+		commits []PhasePoint
+	}{
+		{Spec{Status: "done", CompletedAt: "2026-12-09", Body: sp.Body}, commits},
+		{Spec{Status: "done", CompletedAt: "2026-12-02", Body: sp.Body}, commits[:3]},
+		{Spec{Status: "in-progress", CompletedAt: "2026-12-03", Body: sp.Body}, commits},
+	} {
+		if row := phaseRow(c.sp, events, c.commits...); !row.Partial || row.Seconds["closeout"] != 0 {
+			t.Fatal(row)
+		}
+	}
+	// Every commit follows the review: the order stays wrong and no interval is made up.
+	if row := phaseRow(sp, events, commits[3:]...); !row.Partial || row.Seconds["review"] != 0 {
+		t.Fatal(row)
+	}
+}
+
+// A milestone of one member is sealed as that member. A parent whose resolved
+// members cover its sealed basis leaves nothing partial.
+func TestSpecPhasesMilestoneOfOneMember(t *testing.T) {
+	run := ReviewRun{Scope: "roadmap:pilot", BundleID: "parent", BundleDigest: "d", RunID: "r", Status: ReviewRunCompleted}
+	seal := func(id, scope string) ReviewBundle {
+		return ReviewBundle{BundleID: id, BundleDigest: "d", Payload: ReviewBundlePayload{Scope: ReviewBundleScope{Ref: scope}}}
+	}
+	bundles := map[string]ReviewBundle{"one": seal("one", "spec:alpha")}
+	parent := seal("parent", run.Scope)
+	parent.Payload.FederatedManifest = &FederatedRoadmapManifest{SchemaVersion: 1}
+	parent.Payload.Children = []ReviewBundleChild{{Scope: "milestone:pilot/one", BundleID: "one", BundleDigest: "d"}}
+	check := func(basis map[string]string) ([]string, bool) {
+		parent.Payload.Basis = basis
+		bundles["parent"] = parent
+		owners, partial := phaseParticipants("root", []ReviewRun{run}, func(id string) (ReviewBundle, error) { return bundles[id], nil })
+		return owners[phaseRunKey{"parent", "d", "r"}], partial
+	}
+	if got, partial := check(map[string]string{"alpha": "a"}); strings.Join(got, ",") != "alpha" || partial {
+		t.Fatal(got, partial)
+	}
+	if got, partial := check(map[string]string{"alpha": "a", "exempt": "b"}); strings.Join(got, ",") != "alpha" || !partial {
+		t.Fatal("a member with no sealed child was taken for covered", got, partial)
+	}
+	if got, partial := check(map[string]string{"other": "a"}); len(got) != 0 || !partial {
+		t.Fatal("a member the parent did not seal was accepted", got, partial)
+	}
+}

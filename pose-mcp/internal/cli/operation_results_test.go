@@ -105,6 +105,29 @@ func TestCloseApplyJSONSeparatesCompletionFromAlreadySatisfied(t *testing.T) {
 	if len(result.StepsRun) == 0 || len(result.Unconfirmed) != 0 {
 		t.Fatalf("steps run or unconfirmed effects are wrong: %+v", result.OperationResult)
 	}
+	// The close and the decision before it date those phases of the spec, once
+	// each, with the no-op below adding none (spec pose-spec-phase-events R1).
+	phases := func() map[string]int {
+		events, err := posemodel.ReadActivity(root, posemodel.ActivityFilter{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen := map[string]int{}
+		for _, e := range events {
+			if e.Spec == "bundle" && e.OccurredAt != "" {
+				seen[e.Kind]++
+			}
+		}
+		return seen
+	}
+	if got := phases(); got[settingapi.ActivitySpecClosed] != 1 || got[settingapi.ActivityReviewDecided] != 1 {
+		t.Fatalf("the close left no dated phases: %v", got)
+	}
+	defer func() {
+		if got := phases(); got[settingapi.ActivitySpecClosed] != 1 {
+			t.Errorf("a no-op recorded another close: %v", got)
+		}
+	}()
 	// A done spec: nothing runs, and that is not a fresh verification (P03).
 	var again closeApplyJSON
 	code, _ = runPoseJSON(t, root, &again, "close", "spec:bundle", "--resume", "--reviewer", "agent:closeout-reviewer", "--json")
