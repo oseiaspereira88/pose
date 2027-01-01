@@ -155,7 +155,7 @@ Nenhum ledger novo. O registro fica na própria spec (D3).
 - [x] Cobrir brief e caminhos de aprovação (R8, R11)
 
 ### Validation
-- [ ] Executar os checks da matriz para `pose-mcp`
+- [x] Executar os checks da matriz para `pose-mcp`
 - [ ] Rodar o piloto: parte das specs acumuladas para a sessão nova, próximas specs para a mesma sessão
 
 ## 5. Decisions
@@ -253,6 +253,8 @@ Testes unitários da chave, do roteiro e da leitura do registro. Teste de integr
 2027-01-01 · `pose index` e `pose artifact-check --spec pose-implementer-self-review` passaram neste contêiner com a zlib-ng 2.3.3, que reproduz o digest do conjunto com GIF (report:2027-01-01-patch-digest-compression-library). São 42 artefatos declarados e 42 observados. Com o roteiro completo, um segundo ciclo achou e corrigiu um defeito: os arquivos da instância apareciam com o caminho do layout 1, que não existe aqui.
 
 - self-review: at=2027-01-01T00:22:42Z session=same passes=2 findings=1 fixed=1 stop=clean
+
+2027-01-01 · `pose validate --strict --module pose-mcp --report` sobre 324173cfd: 252 checks, 252 aprovados. O contêiner usou Git 2.51, zlib-ng 2.3.3, `ssh-keygen` e processo sem `CAP_DAC_OVERRIDE`. Uma rodada anterior, sem os dois últimos, teve duas falhas de ambiente. O resultado canônico da política de entrega não foi atualizado: isso fica para a validação do lote.
 
 ### Known gaps
 
