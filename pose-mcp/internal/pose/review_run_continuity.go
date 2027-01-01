@@ -486,7 +486,7 @@ func finishReviewContinuation(root string, r ReviewRun) error {
 }
 func existingReviewContinuation(root string, r ReviewRun, runs []ReviewRun) (*ReviewRun, error) {
 	var claim reviewContinuation
-	e := readLedgerJSON(filepath.Join(root, continuationPath(r.RunID, false)), &claim)
+	e := readLedgerJSON(InstancePath(root, continuationPath(r.RunID, false)), &claim)
 	if errors.Is(e, os.ErrNotExist) {
 		return nil, nil
 	}
@@ -500,7 +500,7 @@ func existingReviewContinuation(root string, r ReviewRun, runs []ReviewRun) (*Re
 		return nil, fmt.Errorf("continuation predecessor changed")
 	}
 	var receipt reviewAttemptReceipt
-	if e = readLedgerJSON(filepath.Join(root, continuationPath(r.RunID, true)), &receipt); e != nil {
+	if e = readLedgerJSON(InstancePath(root, continuationPath(r.RunID, true)), &receipt); e != nil {
 		return nil, &PendingReviewContinuation{ID: "resume-of:" + r.RunID, Predecessor: r.RunID, AttemptID: r.AttemptID}
 	}
 	for _, next := range runs {

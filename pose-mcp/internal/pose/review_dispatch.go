@@ -2025,7 +2025,7 @@ func (s dispatchOrigin) checkDispatchOrigin(plan DispatchPlan) error {
 	if plan.OriginWorktree == "" || origin != plan.OriginWorktree {
 		return fmt.Errorf("dispatch origin conflict: worktree identity changed")
 	}
-	if _, err := dispatchRegularInputPath(s.root, activeDelegationPolicyPath(s.root)); err != nil {
+	if _, err := dispatchRegularInputPath(s.root, InstanceRel(s.root, activeDelegationPolicyPath(s.root))); err != nil {
 		return err
 	}
 	policy, found, err := s.loadReviewersPolicyFor(plan.Brief.Kind)
@@ -3535,7 +3535,7 @@ func (c *continuationRecorded) Error() string {
 // pose-review-resume-residuals R1).
 func awaitContinuationClaim(projectRoot string, readRuns reviewRunsReader, ctx context.Context, prior ReviewRun) (*ReviewRun, *PendingReviewContinuation) {
 	beforeContinuationAwait()
-	claim := filepath.Join(projectRoot, continuationPath(prior.RunID, false))
+	claim := InstancePath(projectRoot, continuationPath(prior.RunID, false))
 	for i := 0; i < 20; i++ {
 		if _, err := os.Lstat(claim); err == nil {
 			if runs, _, err := readRuns(""); err == nil {

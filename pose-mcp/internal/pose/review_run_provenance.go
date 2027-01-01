@@ -913,7 +913,7 @@ func (s reviewAttemptLedger) provenanceAttemptLineage(run ReviewRun, runs []Revi
 			return fmt.Errorf("provenance predecessor missing or foreign")
 		}
 		var receipt reviewAttemptReceipt
-		if e := readLedgerJSONBudgetIn(s.files, filepath.Join(s.root, continuationPath(parent.RunID, true)), &receipt, budget); e != nil {
+		if e := readLedgerJSONBudgetIn(s.files, InstancePath(s.root, continuationPath(parent.RunID, true)), &receipt, budget); e != nil {
 			return e
 		}
 		if receipt.RunID != current.RunID || receipt.AttemptID != run.AttemptID || receipt.RunDigest != reviewRunCanonicalDigest(current) {

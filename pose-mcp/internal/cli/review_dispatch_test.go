@@ -55,7 +55,7 @@ func dispatchInstanceWith(t *testing.T, beforeCommit func(root string, git func(
 		Reverse:           map[string][]string{"pose-mcp/lib.go": {"alpha"}},
 	}
 	rawGraph, _ := json.Marshal(graph)
-	writeCloseoutCLIFile(t, root, ".pose/indexes/delivery-integrity.json", string(rawGraph))
+	writeCloseoutCLIFile(t, root, posemodel.InstanceRel(root, "indexes/delivery-integrity.json"), string(rawGraph))
 	if code, out := runPose(t, root, "review", "bundle", "spec:alpha", "--seal"); code != 0 {
 		t.Fatalf("seal: %s", out)
 	}
@@ -65,7 +65,7 @@ func dispatchInstanceWith(t *testing.T, beforeCommit func(root string, git func(
 func writeReviewers(t *testing.T, root string, adapters map[string]posemodel.ReviewerAdapter) {
 	t.Helper()
 	raw, _ := json.Marshal(posemodel.ReviewersPolicy{SchemaVersion: 1, Adapters: adapters})
-	writeCloseoutCLIFile(t, root, ".pose/policy/reviewers.json", string(raw))
+	writeCloseoutCLIFile(t, root, posemodel.InstanceRel(root, "policy/reviewers.json"), string(raw))
 }
 
 // Spec pose-delegated-review-dispatch: a run reads the brief on stdin in a
