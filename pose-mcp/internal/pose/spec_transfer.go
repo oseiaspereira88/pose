@@ -318,7 +318,7 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 		if err := validateTransferSpecIdentityPathAbsent(destinationProject.root, request.Destination.Slug); err != nil {
 			return plan, err
 		}
-		destinationPath = filepath.ToSlash(filepath.Join(".pose", "specs", effectiveDate+"-"+request.Destination.Slug+".md"))
+		destinationPath = InstanceRel(destinationProject.root, "specs/"+effectiveDate+"-"+request.Destination.Slug+".md")
 		destinationRaw, err = renderTransferredSpec(sourceRaw, *sourceSpec, request.Source.Project, request.Destination.Slug, "blocked")
 		if err != nil {
 			return plan, err
@@ -1045,6 +1045,10 @@ func transferOperationDir(root, operationID string) string {
 	return filepath.Join(InstancePath(root, "transfers"), operationID)
 }
 
+func transferPlanRel(root, operationID string) string {
+	return InstanceRel(root, "transfers/"+operationID+"/plan.json")
+}
+
 func transferPlanFile(root, operationID string) string {
 	return filepath.Join(transferOperationDir(root, operationID), "plan.json")
 }
@@ -1172,7 +1176,7 @@ func readSpecTransferRedirect(files Files, settings ReviewSettings, identity Art
 	if err := requireSpecTransferCapability(settings); err != nil {
 		return redirect, false, err
 	}
-	planRel := filepath.ToSlash(filepath.Join(".pose", "transfers", redirect.OperationID, "plan.json"))
+	planRel := transferPlanRel(settings.Root, redirect.OperationID)
 	if err := transferPathClean(files, settings.Root, planRel); err != nil {
 		return redirect, false, specTransferError("invalid-spec-redirect")
 	}
@@ -1226,7 +1230,7 @@ func ReadSpecTransferStatusIn(files Files, root string, operationID, projectID s
 	if !specTransferIDRE.MatchString(operationID) {
 		return status, specTransferError("invalid-operation-id")
 	}
-	planRel := filepath.ToSlash(filepath.Join(".pose", "transfers", operationID, "plan.json"))
+	planRel := transferPlanRel(root, operationID)
 	if err := transferPathClean(files, root, planRel); err != nil {
 		return status, specTransferError("operation-not-found")
 	}
@@ -1347,7 +1351,7 @@ func ResumeSpecTransfer(resolver ArtifactResolver, projectID, operationID string
 	if err != nil {
 		return SpecTransferStatus{}, specTransferError("unavailable-project")
 	}
-	planRel := filepath.ToSlash(filepath.Join(".pose", "transfers", operationID, "plan.json"))
+	planRel := transferPlanRel(selected.Root, operationID)
 	if err := transferPathClean(NativeFiles(), selected.Root, planRel); err != nil {
 		return SpecTransferStatus{}, specTransferError("operation-not-found")
 	}
@@ -1383,7 +1387,7 @@ func ResumeSpecTransfer(resolver ArtifactResolver, projectID, operationID string
 			if err != nil {
 				return specTransferError("unavailable-project")
 			}
-			otherRel := filepath.ToSlash(filepath.Join(".pose", "transfers", operationID, "plan.json"))
+			otherRel := transferPlanRel(store.Root, operationID)
 			if err := transferPathClean(NativeFiles(), store.Root, otherRel); err != nil {
 				return specTransferError("operation-record-conflict")
 			}
@@ -1561,15 +1565,24 @@ func validTransferLifecycle(status string) bool {
 
 func isDigest(value string) bool { return len(value) == 64 && isGitRevision(value) }
 
+// transferSpecPathMatchesSlug accepts the spec directory of every layout: the
+// plan carries the layout of each project, and a finished plan outlives a
+// migration. validateSpecTransferPlanRoots holds the path to the live layout.
 func transferSpecPathMatchesSlug(path, slug string) bool {
 	clean := filepath.ToSlash(filepath.Clean(filepath.FromSlash(path)))
-	if !strings.HasPrefix(clean, ".pose/specs/") || !strings.HasSuffix(clean, ".md") {
-		return false
+	for _, dir := range InstanceSpellings("specs") {
+		name, ok := strings.CutPrefix(clean, dir+"/")
+		if !ok || !strings.HasSuffix(name, ".md") {
+			continue
+		}
+		if specFilenameSlug(strings.TrimSuffix(filepath.Base(name), ".md")) == slug {
+			return true
+		}
+		if strings.Count(name, "/") == 1 && filepath.Base(name) == "spec.md" && specFilenameSlug(filepath.Base(filepath.Dir(name))) == slug {
+			return true
+		}
 	}
-	if specFilenameSlug(strings.TrimSuffix(filepath.Base(clean), ".md")) == slug {
-		return true
-	}
-	return strings.Count(clean, "/") == 3 && filepath.Base(clean) == "spec.md" && specFilenameSlug(filepath.Base(filepath.Dir(clean))) == slug
+	return false
 }
 
 func transferImpactPathMatchesOwner(path string, owner ArtifactRef) bool {
@@ -1581,7 +1594,7 @@ func transferImpactPathMatchesOwner(path string, owner ArtifactRef) bool {
 	case "spec":
 		return transferSpecPathMatchesSlug(clean, owner.Slug)
 	case "roadmap":
-		return clean == filepath.ToSlash(filepath.Join(".pose", "roadmaps", owner.Slug+".md"))
+		return transferContains(InstanceSpellings("roadmaps/"+owner.Slug+".md"), clean)
 	default:
 		return false
 	}
@@ -1616,12 +1629,18 @@ func validateSpecTransferPlanRoots(plan SpecTransferPlan, affected transferInven
 			return err
 		}
 	} else {
-		expected := filepath.ToSlash(filepath.Join(".pose", "specs", plan.EffectiveDate+"-"+plan.Destination.Slug+".md"))
+		expected := InstanceRel(destinationProject.root, "specs/"+plan.EffectiveDate+"-"+plan.Destination.Slug+".md")
 		if plan.DestinationPath != expected {
 			return specTransferError("invalid-plan")
 		}
-		if err := validateTransferSpecIdentityPathAbsent(destinationProject.root, plan.Destination.Slug); err != nil {
+		candidates, err := transferSpecIdentityCandidates(destinationProject.root, plan.Destination.Slug)
+		if err != nil {
 			return err
+		}
+		// An interrupted run leaves the destination it created; only those
+		// exact bytes at the planned path are this operation's own.
+		if len(candidates) != 0 && (len(candidates) != 1 || candidates[0] != expected || !transferCreatedDestination(plan, destinationProject.root)) {
+			return specTransferError("destination-identity-conflict")
 		}
 	}
 	for _, impact := range plan.ImpactedReferences {
@@ -1638,11 +1657,23 @@ func validateSpecTransferPlanRoots(plan SpecTransferPlan, affected transferInven
 			if err != nil || path != impact.Path {
 				return specTransferError("invalid-plan")
 			}
-		} else if impact.Owner.Kind != "roadmap" || impact.Path != filepath.ToSlash(filepath.Join(".pose", "roadmaps", impact.Owner.Slug+".md")) {
+		} else if impact.Owner.Kind != "roadmap" || impact.Path != InstanceRel(project.root, "roadmaps/"+impact.Owner.Slug+".md") {
 			return specTransferError("invalid-plan")
 		}
 	}
 	return nil
+}
+
+func transferCreatedDestination(plan SpecTransferPlan, root string) bool {
+	if transferPathClean(NativeFiles(), root, plan.DestinationPath) != nil {
+		return false
+	}
+	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(plan.DestinationPath)))
+	if err != nil {
+		return false
+	}
+	digest := digestHex(raw)
+	return digest == plan.DestinationStageDigest || digest == plan.DestinationFinalDigest
 }
 
 func validateTransferReferenceInventory(projects transferInventory, plan SpecTransferPlan) error {
@@ -1947,7 +1978,7 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 	if err := invalidateTransferredActions(sourceHistory, sourceWriter, plan); err != nil {
 		return status, err
 	}
-	if err := recordTransferReceipt(sourceProject.root, plan, plan.Source.Project, "source-retired", []string{plan.SourcePath, filepath.ToSlash(filepath.Join(".pose", "transfers", plan.OperationID, "source-spec.md")), filepath.ToSlash(filepath.Join(".pose", "transfers", "redirects", plan.Source.Slug+".json"))}); err != nil {
+	if err := recordTransferReceipt(sourceProject.root, plan, plan.Source.Project, "source-retired", []string{plan.SourcePath, InstanceRel(sourceProject.root, "transfers/"+plan.OperationID+"/source-spec.md"), InstanceRel(sourceProject.root, "transfers/redirects/"+plan.Source.Slug+".json")}); err != nil {
 		return status, err
 	}
 	if failAfter != nil {
