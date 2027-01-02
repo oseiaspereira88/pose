@@ -66,7 +66,7 @@ Replace placeholders, select one alternative and check the effect before running
 
 ### E
 
-- `pose estimate [project|roadmap:slug|milestone:slug/id] [--calibrate] [--json]`
+- `pose estimate [project|roadmap:slug|milestone:slug/id] [--calibrate] [--implementers N] [--reviewers N] [--reduce-by N%] [--json]`
 - `pose events-housekeeping <list-expired|purge> [--older-than-days N] [--apply]`
 - `pose extension <install|list|remove|verify> [...]`
 
@@ -864,6 +864,35 @@ date passed with a member still open. `bounded` means an undated member closed
 early enough, or a dated one late enough, to settle a percentile. `pending`,
 `unknown` and `unforecastable` origins do not count in the score.
 An implemented spec without a recorded date is not remaining implementation.
+
+#### Capacity scenarios
+
+Add `--implementers N` or `--reviewers N` to simulate the remaining graph with
+that many slots for each role. An omitted role takes the number usually busy at
+once in the last 52 weeks. The simulation follows spec dependencies and, for a
+roadmap or milestone, its declared order. Each trial draws the time to
+implement, the number of review rounds and the time of each review and
+correction from the project's own records. Implementation and correction are
+elapsed times with idle hours included, and corrections go before new starts.
+A spec already in progress is drawn from its beginning.
+
+`flow.policy` decides the waiting. `sequential` starts nothing while a spec is
+in review. `continuous` does so above `flow.review_wip`. `batched` sends a batch
+to review at `gates.batch_ceiling` specs, when its oldest implementation passes
+`flow.batch_max_age_days`, or when no implementation is left. Dependents then
+wait for the implementation alone, as a deferred start does.
+
+`kind=forecast` means the project sustained that concurrency for at least a
+twentieth of its busy time, counting implementations and reviews but no
+corrections, which may only be waiting. Any other answer is a `scenario`, which no history
+supports. The output shows the usual and sustained numbers. Compare the dates
+with the weekly forecast above them, since `--calibrate` checks that one only.
+
+`--reduce-by 30%` looks for the fewest added slots that cut the time to the last
+acceptance by 30%, at P50 and at P85. With `reached=false` no capacity does, and
+`best` is the earliest date any reaches. The search takes an added slot never to
+delay the work. `driver` lines name the activities most often on the chain of
+steps that set the last acceptance, and `waits` what those steps waited for.
 
 ### Next work
 

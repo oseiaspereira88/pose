@@ -1,6 +1,6 @@
 ---
 slug: pose-estimate-capacity-scenarios
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -47,6 +47,9 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/forecast/capacity.go
 - created: pose-mcp/internal/forecast/capacity_test.go
 - created: pose-mcp/internal/forecast/search.go
+- created: pose-mcp/internal/forecast/README.md
+- modified: pose-mcp/ARCHITECTURE.md
+- modified: README.md
 - created: pose-mcp/internal/pose/estimate_capacity.go
 - created: pose-mcp/internal/pose/estimate_capacity_test.go
 - modified: pose-mcp/internal/pose/estimate.go
@@ -82,9 +85,9 @@ R1 confere a simulação com durações fixas, em que a data se calcula à mão,
 
 ### Requirement trace
 
-- R1 [pending] test:TestSimulateByHand
-- R2 [pending] test:TestReduceMatchesEnumeration
-- R3 [pending] test:TestDriversNameTheChain
+- R1 [satisfied] test:TestSimulateByHand
+- R2 [satisfied] test:TestReduceMatchesEnumeration
+- R3 [satisfied] test:TestDriversNameTheChain
 
 ## 7. Final Report
 

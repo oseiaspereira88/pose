@@ -98,12 +98,12 @@ func TestEstimateFromCheckout(t *testing.T) {
 	}
 	runStateTestGit(t, s.Root, "commit", "-qam", "start work")
 	now := time.Now().Add(time.Hour)
-	e, err := EstimateFromCheckout(s, "project", before, now, false)
+	e, err := EstimateFromCheckout(s, "project", before, now, EstimateOptions{})
 	if err != nil || e.Reconstructed == nil || !reflect.DeepEqual(e.Reconstructed.Work, []string{"dep"}) || !reflect.DeepEqual(e.Work, []string{"dep", "work"}) || e.Implementation.Prior == nil || e.Implementation.Prior.Members != 1 {
 		t.Fatal(e, err)
 	}
 	writeReviewFixture(t, before, ".pose/specs/uncommitted.md", "bad")
-	if _, err := EstimateFromCheckout(s, "project", before, now, false); err == nil {
+	if _, err := EstimateFromCheckout(s, "project", before, now, EstimateOptions{}); err == nil {
 		t.Fatal("accepted dirty checkout")
 	}
 }
@@ -149,7 +149,7 @@ func TestEstimateHistoricalScopeReplacement(t *testing.T) {
 	runStateTestGit(t, s.Root, "clone", "-q", "--no-hardlinks", ".", before)
 	record("work")
 	for _, scope := range []string{"roadmap:plan", "milestone:plan/delivery"} {
-		e, err := EstimateFromCheckout(s, scope, before, time.Now().Add(time.Hour), false)
+		e, err := EstimateFromCheckout(s, scope, before, time.Now().Add(time.Hour), EstimateOptions{})
 		if err != nil || e.Reconstructed == nil || !reflect.DeepEqual(e.Reconstructed.Work, []string{"dep"}) || !reflect.DeepEqual(e.Work, []string{"work"}) || !reflect.DeepEqual(e.Changes, []string{"scope"}) {
 			t.Fatal(scope, e, err)
 		}

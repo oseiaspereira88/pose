@@ -397,7 +397,7 @@ pose index [--verify]              # regenera os índices como uma geração (--
 pose report --task "..." [--outcome pass|fail|partial|skipped|unknown] [--since <ref>] [--git-stage] [...]
 pose amend <slug> [...]            # registra emenda append-only em spec
 pose next <queue> [--claim --agent <id>] [--json]
-pose estimate [project|roadmap:slug|milestone:slug/id] [--calibrate] [--json]
+pose estimate [project|roadmap:slug|milestone:slug/id] [--calibrate] [--implementers N] [--reviewers N] [--reduce-by N%] [--json]
 pose trace-replay <slug> --commit <revision>  # execute somente código confiável
 pose start spec:<slug> [--json|--apply --digest <sha256> [--json]|--status [--json]|--cancel|--recover-lock <digest do dono> [--json]]  # início atômico de spec draft
 pose adopt --list | <capability> [--off|--decline|--defer --reason <texto>] [--date YYYY-MM-DD] [--apply] | --request <act-id> [--apply]  # decide uma capacidade do catálogo

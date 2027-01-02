@@ -40,6 +40,14 @@ type Estimate struct {
 	// distribution, or by averages when its file kept no more than that.
 	Comparison  string       `json:"comparison,omitempty"`
 	Calibration *Calibration `json:"calibration,omitempty"`
+	// Capacity answers a question about slots per role, when one was asked.
+	Capacity *CapacityEstimate `json:"capacity,omitempty"`
+}
+
+// EstimateOptions asks for more than the weekly forecast.
+type EstimateOptions struct {
+	Calibrate bool
+	Capacity  *CapacityQuery
 }
 
 type deliverySample struct {
@@ -149,6 +157,14 @@ func calibratedDelivery(samples []deliverySample, asOf time.Time, count int) For
 }
 
 func (s closeoutMembers) estimateWork(scope string, all map[string]Spec) ([]string, error) {
+	g, err := s.estimateGraph(scope, all)
+	return g.work, err
+}
+
+// estimateGraph is the remaining work of a scope and, for each spec of it,
+// the remaining specs it comes after.
+func (s closeoutMembers) estimateGraph(scope string, all map[string]Spec) (workGraph, error) {
+	needs := workOrder{specs: map[string][]string{}, members: map[string][]string{}}
 	seen := map[string]bool{}
 	work := []string{}
 	queue := []string{scope}
@@ -170,7 +186,7 @@ func (s closeoutMembers) estimateWork(scope string, all map[string]Spec) ([]stri
 		if strings.HasPrefix(raw, "roadmap:") || strings.HasPrefix(raw, "milestone:") {
 			ref, err := ParseScopeRef(raw)
 			if err != nil {
-				return nil, err
+				return workGraph{}, err
 			}
 			name := ref.Roadmap
 			if ref.Kind == "roadmap" {
@@ -178,9 +194,10 @@ func (s closeoutMembers) estimateWork(scope string, all map[string]Spec) ([]stri
 			}
 			rm, err := s.roadmap(name)
 			if err != nil {
-				return nil, err
+				return workGraph{}, err
 			}
 			queue = append(queue, rm.DependsOn...)
+			needs.after(raw, rm.DependsOn...)
 			found := false
 			for _, m := range rm.Milestones {
 				if ref.Kind == "milestone" && m.ID != ref.Milestone {
@@ -188,31 +205,37 @@ func (s closeoutMembers) estimateWork(scope string, all map[string]Spec) ([]stri
 				}
 				found = true
 				queue = append(queue, m.Specs...)
+				own := "milestone:" + name + "/" + m.ID
+				needs.members[raw] = append(needs.members[raw], m.Specs...)
+				needs.members[own] = m.Specs
 				for _, prior := range m.After {
 					if strings.Contains(prior, ":") {
 						queue = append(queue, prior)
+						needs.after(own, prior)
 						continue
 					}
 					queue = append(queue, "milestone:"+name+"/"+prior)
+					needs.after(own, "milestone:"+name+"/"+prior)
 				}
 			}
 			if !found {
-				return nil, fmt.Errorf("unknown or empty scope %s", raw)
+				return workGraph{}, fmt.Errorf("unknown or empty scope %s", raw)
 			}
 			continue
 		}
 		slug, external := s.canonicalMember(raw)
 		sp, ok := all[slug]
 		if external || !ok {
-			return nil, fmt.Errorf("unresolved dependency %s", raw)
+			return workGraph{}, fmt.Errorf("unresolved dependency %s", raw)
 		}
 		if sp.Status == "done" || sp.Status == "cancelled" {
 			continue
 		}
 		work = append(work, slug)
 		queue = append(queue, sp.DependsOn...)
+		needs.specs[slug] = sp.DependsOn
 	}
-	return uniqueSorted(work), nil
+	return s.resolveOrder(uniqueSorted(work), needs), nil
 }
 
 // deliveryHistory is what the recorded phases show up to an instant.
@@ -295,7 +318,7 @@ func restoreDigests(prior *Forecast, samples []deliverySample, asOf time.Time) b
 	return true
 }
 
-func (s FlowReader) EstimateThroughput(scope string, asOf time.Time, prior *Estimate, calibrate bool) (Estimate, error) {
+func (s FlowReader) EstimateThroughput(scope string, asOf time.Time, prior *Estimate, options EstimateOptions) (Estimate, error) {
 	e := Estimate{Scope: scope, AsOf: asOf.UTC(), Fallback: "project", Changes: []string{}}
 	if scope != "project" && !strings.HasPrefix(scope, "roadmap:") && !strings.HasPrefix(scope, "milestone:") {
 		return e, fmt.Errorf("unsupported forecast scope")
@@ -316,10 +339,11 @@ func (s FlowReader) EstimateThroughput(scope string, asOf time.Time, prior *Esti
 	for _, sp := range specs {
 		all[sp.Slug] = sp
 	}
-	e.Work, err = s.estimate(scope, all)
+	graph, err := s.estimate(scope, all)
 	if err != nil {
 		return e, err
 	}
+	e.Work = graph.work
 	history, err := s.phases("project")
 	if err != nil {
 		return e, err
@@ -328,8 +352,13 @@ func (s FlowReader) EstimateThroughput(scope string, asOf time.Time, prior *Esti
 	e.History = h.done
 	e.Implementation = calibratedDelivery(h.ready, e.AsOf, h.remaining(e.Work))
 	e.Acceptance = calibratedDelivery(h.accepted, e.AsOf, len(e.Work))
-	if calibrate {
+	if options.Calibrate {
 		if e.Calibration, err = s.calibrate(scope, e.AsOf, history.Specs, all); err != nil {
+			return e, err
+		}
+	}
+	if options.Capacity != nil {
+		if e.Capacity, err = s.estimateCapacity(*options.Capacity, graph, h, history, e.AsOf); err != nil {
 			return e, err
 		}
 	}
@@ -420,7 +449,7 @@ func paceChanged(before, after Forecast) bool {
 // EstimateFromCheckout reconstructs the previous membership and training set
 // in a separate, caller-selected checkout. Never reuse today's dependency
 // graph to score an earlier week. Neither checkout is switched or updated.
-func EstimateFromCheckout[S readInput](input S, scope, previousRoot string, now time.Time, calibrate bool) (Estimate, error) {
+func EstimateFromCheckout[S readInput](input S, scope, previousRoot string, now time.Time, options EstimateOptions) (Estimate, error) {
 	s := projectRead(input)
 	old := ProjectRead{Root: previousRoot}
 	project, declared, err := ReadProjectFileIn(FilesOrNative(old.FS), old.Root)
@@ -468,11 +497,11 @@ func EstimateFromCheckout[S readInput](input S, scope, previousRoot string, now 
 	if err != nil || !origin.Before(now) {
 		return Estimate{}, fmt.Errorf("invalid historical cutoff")
 	}
-	prior, err := FlowFor(old).EstimateThroughput(scope, origin, nil, false)
+	prior, err := FlowFor(old).EstimateThroughput(scope, origin, nil, EstimateOptions{})
 	if err != nil {
 		return Estimate{}, err
 	}
-	result, err := FlowFor(s).EstimateThroughput(scope, now, &prior, calibrate)
+	result, err := FlowFor(s).EstimateThroughput(scope, now, &prior, options)
 	if err != nil {
 		return Estimate{}, err
 	}

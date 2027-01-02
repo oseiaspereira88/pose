@@ -48,6 +48,8 @@ type PhaseReport struct {
 	Partial  int                     `json:"partial_specs"`
 	Seconds  map[string]float64      `json:"observed_spec_seconds"`
 	Samples  map[string]int          `json:"samples"`
+	// reviews are the completed review runs that name a local spec, by run.
+	reviews map[string]timeSpan
 }
 
 // MarkImplementationReady corrects a metric only. It changes no lifecycle gate.
@@ -223,7 +225,7 @@ func phaseRow(sp Spec, events []ActivityEvent, commits ...PhasePoint) PhaseRow {
 }
 
 func (s PhaseReader) SpecPhases(scope string) (PhaseReport, error) {
-	report := PhaseReport{Scope: scope, Specs: []PhaseRow{}, Seconds: map[string]float64{}, Samples: map[string]int{}}
+	report := PhaseReport{Scope: scope, Specs: []PhaseRow{}, Seconds: map[string]float64{}, Samples: map[string]int{}, reviews: map[string]timeSpan{}}
 	var ref ScopeRef
 	var err error
 	if scope != "project" {
@@ -278,9 +280,15 @@ func (s PhaseReader) SpecPhases(scope string) (PhaseReport, error) {
 		if run.Status != ReviewRunCompleted {
 			continue
 		}
+		began, beganErr := time.Parse(time.RFC3339Nano, run.StartedAt)
+		ended, endedErr := time.Parse(time.RFC3339Nano, run.EndedAt)
+		timed := beganErr == nil && endedErr == nil && !ended.Before(began)
 		for _, slug := range participation[phaseRunKey{run.BundleID, run.BundleDigest, run.RunID}] {
 			if ref.Kind == "spec" && slug != ref.Slug {
 				continue
+			}
+			if timed {
+				report.reviews[run.RunID] = timeSpan{began, ended}
 			}
 			bySpec[slug] = append(bySpec[slug], ActivityEvent{Kind: settingapi.ActivityRunConcluded, OccurredAt: run.EndedAt, EventID: run.RunID, Payload: map[string]string{"run": run.RunID, "status": run.Status}})
 		}
