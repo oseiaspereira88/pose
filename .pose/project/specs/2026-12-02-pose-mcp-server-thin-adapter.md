@@ -100,7 +100,7 @@ devolvia `edges: null` para um índice sem arestas, e `surface-check --json` dev
 corrigido em ExpandIndex. Segundo achado, no próprio teste: o índice da fixture não era o
 do motor, e a comparação passou a usar um projeto indexado. Passaram internal/delivery,
 internal/mcpserver e os testes de entrega e superfície de internal/cli.
-Suíte completa: pendente. Windows e macOS nativos não foram exercitados.
+Suíte completa aprovada sobre 758e48eca e o commit seguinte da CLI. Windows e macOS nativos não foram exercitados.
 
 2026-12-28 · Continuidade 13. TestActionOpenHTTPCLI compara a gravação de ações em raízes independentes, campos do pedido, efeitos e alvos. Uma categoria desconhecida produz erro sem persistência nos dois canais. Duas rodadas passaram junto com TestCommonReadsHTTPCLI. Outras mutações continuam pendentes. Evidências e limites em knowledge:pose-continuation-13.
 
