@@ -47,6 +47,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/forecast/capacity.go
 - created: pose-mcp/internal/forecast/capacity_test.go
 - created: pose-mcp/internal/forecast/search.go
+- modified: pose-mcp/mirror-packages.txt
 - created: pose-mcp/internal/forecast/README.md
 - modified: pose-mcp/ARCHITECTURE.md
 - modified: README.md
@@ -109,6 +110,10 @@ revisão, o aceite sai em 2027-04-07 no P50 e 2027-04-20 no P85. A previsão
 semanal dá 2027-02-13 e 2027-03-20. Um implementador a mais corta 30%. As
 correções decidem a data, e a espera é quase toda por implementador. A
 calibração feita antes mostrou a previsão semanal otimista no aceite.
+
+2027-01-02 — A suíte completa passou, exceto TestProductionMirrorPackages, que
+pedia o pacote novo em mirror-packages.txt. A lista foi corrigida e o teste
+passou.
 
 ### Requirement trace
 
