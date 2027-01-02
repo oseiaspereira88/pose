@@ -52,6 +52,8 @@ func TestSimulateByHand(t *testing.T) {
 		// Nobody may start while more than one spec waits for its review.
 		{"over the review limit", []Item{{Name: "a", Implemented: true}, {Name: "b", Implemented: true}, {Name: "c"}}, 1, Policy{Name: Continuous, WIP: 1}, Capacity{1, 1}, 11, 12},
 		{"in review already", []Item{{Name: "a", Implemented: true}}, 1, wide, Capacity{1, 1}, 0, 1},
+		// An accepted spec has no work left and holds nobody.
+		{"accepted already", []Item{{Name: "a", Implemented: true, Accepted: true, Rounds: 1}, {Name: "b", Needs: []int{0}}}, 1, Policy{Name: Sequential}, Capacity{1, 1}, 10, 11},
 		// One round was had: correct 2, then the second review.
 		{"corrected already", []Item{{Name: "a", Implemented: true, Rounds: 1}}, 2, wide, Capacity{1, 1}, 0, 3},
 		// No spec went past the rounds it had, so one more is expected.

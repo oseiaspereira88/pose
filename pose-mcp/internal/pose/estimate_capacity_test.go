@@ -77,6 +77,24 @@ func TestCapacityHistory(t *testing.T) {
 	}
 }
 
+func TestCapacityItemsReadTheState(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC)
+	at := func(phase string, hours int) PhasePoint {
+		return PhasePoint{Phase: phase, At: now.Add(time.Duration(hours) * time.Hour)}
+	}
+	rows := []PhaseRow{
+		{Spec: "a", Events: []PhasePoint{at("ready", -9), at("round", -5), at("accepted", -4)}},
+		{Spec: "b", Events: []PhasePoint{at("ready", -9), at("round", -5), at("accepted", -4), at("round", -1), at("accepted", 1)}},
+		{Spec: "c", Events: []PhasePoint{at("round", -1)}},
+	}
+	got := capacityItems(workGraph{work: []string{"a", "b", "c"}, needs: map[string][]string{"c": {"a", "b"}}}, map[string]bool{"a": true, "b": true}, rows, now)
+	want := []forecast.Item{{Name: "a", Implemented: true, Accepted: true, ReadyAt: -9, Rounds: 1}, {Name: "b", Implemented: true, ReadyAt: -9, Rounds: 2}, {Name: "c", Needs: []int{0, 1}}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatal(got)
+	}
+}
+
 func TestCapacityScenarioKinds(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC)

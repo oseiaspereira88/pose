@@ -374,6 +374,10 @@ func capacityItems(graph workGraph, implemented map[string]bool, rows []PhaseRow
 			switch e.Phase {
 			case "round":
 				items[i].Rounds++
+				// A round after the acceptance asks for another.
+				items[i].Accepted = false
+			case "accepted":
+				items[i].Accepted = true
 			case "ready":
 				items[i].ReadyAt = e.At.Sub(asOf).Hours()
 			}

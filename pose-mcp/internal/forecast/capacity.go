@@ -41,10 +41,12 @@ var (
 	waitNames     = [...]string{WaitPrevious, WaitDependency, WaitImplementer, WaitReviewer, WaitPolicy}
 )
 
-// Item is one spec still to be accepted. Times are hours from now.
+// Item is one spec still open. Times are hours from now.
 type Item struct {
 	Name        string
 	Implemented bool
+	// Accepted leaves it no work, whatever its close still needs.
+	Accepted bool
 	// ReadyAt is when it was implemented, zero or negative.
 	ReadyAt float64
 	// Rounds are the review rounds it already had.
@@ -137,7 +139,7 @@ func drawable(items []Item, samples Samples) error {
 	}
 	rework := slices.Max(samples.Rounds) > 1
 	for _, it := range items {
-		if !it.Implemented && len(samples.Implementation) == 0 {
+		if !it.Accepted && !it.Implemented && len(samples.Implementation) == 0 {
 			return fmt.Errorf("no observed implementation")
 		}
 		rework = rework || it.Rounds > 0
@@ -323,11 +325,13 @@ func (t *trial) run(n uint64) (implemented, accepted float64) {
 	for i, it := range t.p.items {
 		t.round[i], t.last[i], t.waiting[i] = 0, -1, 0
 		for _, need := range it.Needs {
-			if t.p.policy.Name != Batched || !t.p.items[need].Implemented {
+			prior := t.p.items[need]
+			if !prior.Accepted && (t.p.policy.Name != Batched || !prior.Implemented) {
 				t.waiting[i]++
 			}
 		}
 		switch {
+		case it.Accepted:
 		case !it.Implemented:
 			t.unimplemented++
 			if t.waiting[i] == 0 {

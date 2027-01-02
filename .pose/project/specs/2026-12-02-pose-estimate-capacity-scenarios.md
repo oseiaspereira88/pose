@@ -72,8 +72,22 @@ O que não está nos requisitos abaixo.
 ## 4. Tasks
 
 - [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
+
+## 5. Decisions
+
+### Decision D1
+- Basis: R1
+- Uma capacidade é chamada de previsão só se o projeto manteve aquela concorrência por ao menos um vigésimo do tempo ocupado nas últimas 52 semanas. O pico de um instante não conta, nem correções simultâneas, que podem ser só espera. Fora disso a saída diz cenário.
+
+### Decision D2
+- Basis: R1
+- As durações são tempo corrido dos registros, com ociosidade, e a correção ocupa a vaga de implementador do fim de uma rodada até o começo da seguinte. Uma revisão em grupo ocupa na simulação uma vaga por spec. As duas escolhas puxam a data para mais tarde.
+
+### Decision D3
+- Basis: R2
+- A busca supõe que uma vaga a mais nunca atrasa o percentil, e toda resposta é uma capacidade que foi simulada. Todas as capacidades veem os mesmos sorteios.
 
 ## 6. Validation
 
@@ -82,6 +96,19 @@ O que não está nos requisitos abaixo.
 R1 confere a simulação com durações fixas, em que a data se calcula à mão, para dependências, vagas, rodadas e cada política de fluxo. R2 compara a busca com a enumeração de todas as capacidades em casos pequenos, e cobre a meta inalcançável. R3 confere a cadeia que determina a data em casos de resposta conhecida. A CLI e o JSON são exercitados sobre uma instância sintética, e o resultado é lido neste repositório.
 
 ### Execution log
+
+- self-review: at=2027-01-02T02:39:54Z session=same passes=2 findings=3 fixed=3 stop=clean
+
+2027-01-02 — A autorrevisão corrigiu três pontos. O pico de concorrência
+chegava a 41 implementadores porque contava correções paradas. Uma spec aceita
+e ainda não fechada voltava para revisão na simulação. A busca devolvia uma
+capacidade sem simulá-la antes.
+
+2027-01-02 — Neste repositório, com duas vagas de implementação e uma de
+revisão, o aceite sai em 2027-04-07 no P50 e 2027-04-20 no P85. A previsão
+semanal dá 2027-02-13 e 2027-03-20. Um implementador a mais corta 30%. As
+correções decidem a data, e a espera é quase toda por implementador. A
+calibração feita antes mostrou a previsão semanal otimista no aceite.
 
 ### Requirement trace
 
@@ -92,4 +119,7 @@ R1 confere a simulação com durações fixas, em que a data se calcula à mão,
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+`pose estimate` simula o grafo restante com vagas por papel, procura a menor capacidade adicional para uma meta e nomeia as atividades que mais decidem a data.
+
+### Residual risk
+O modelo por grafo não tem calibração própria contra o passado. A saída traz a previsão semanal ao lado para comparação.
