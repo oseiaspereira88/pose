@@ -131,9 +131,10 @@ type SettingDefinition struct {
 }
 
 var settingDefinitions = []SettingDefinition{
-	{Key: SettingFlowPolicy, Kind: SettingKindEnum, Default: "sequential", Allowed: []string{"sequential", "batched", "continuous"}, DescriptionEN: "review scheduling policy", Reference: "Values: `sequential`, `batched` or `continuous`. Sequential and continuous retain full gates. Batched uses deferred gates. Setting either flow.policy or gates.mode replaces the other spelling. Inconsistent overrides are refused. Dispatch stays manual."},
+	{Key: SettingFlowPolicy, Kind: SettingKindEnum, Default: "sequential", Allowed: []string{"sequential", "batched", "continuous"}, DescriptionEN: "review scheduling policy", Reference: "Values: `sequential`, `batched` or `continuous`. Sequential and continuous retain full gates. Batched uses deferred gates. Setting either flow.policy or gates.mode replaces the other spelling. Inconsistent overrides are refused. Nothing is dispatched unless `pose review batch dispatch --apply` is run."},
 	{Key: SettingFlowAge, Kind: SettingKindInt, Default: "7", Min: 1, DescriptionEN: "oldest batch age warning in days", Reference: "Values: positive integer days. Batched review counts full days from the oldest in-progress creation date. An older batch produces a warning and permits starts."},
 	{Key: SettingFlowWIP, Kind: SettingKindInt, Default: "5", Min: 1, DescriptionEN: "continuous review queue warning threshold", Reference: "Values: positive integer. Continuous review warns above this many in-progress specs with all tasks checked. The queue is advisory and does not grant start authorization."},
+	{Key: SettingFlowPriority, Kind: SettingKindInt, Default: "0", Min: 0, DescriptionEN: "spec priority at or below which a finished spec makes its batch due", Reference: "Values: integer from 0. Batched review is due for `pose review batch dispatch` as soon as a finished spec has a `priority` at or below this number, whatever the size and age of the batch. Lower means more urgent. A spec without a priority never makes the batch due."},
 	{
 		Key: SettingCIObservation, Kind: SettingKindEnum, Default: CIObservationWatch, Allowed: []string{CIObservationWatch, CIObservationSkip},
 		DescriptionEN: "whether publication watches CI for the pushed commit or finishes immediately after push",

@@ -25,6 +25,7 @@ An unknown key or an invalid value is reported by `pose check`. `pose settings` 
 | [`activity.sinks`](#activitysinks) | `[]` | the consumers the activity journal is delivered to: a JSON array of {name, url, token_env, kinds}; url is https (http only to localhost), token_env names a variable POSE_ACTIVITY_TOKEN_&lt;NAME&gt;, whose token is sent only to the origin the machine sets in &lt;token_env&gt;_ORIGIN |
 | [`delivery.ci_observation`](#deliveryci_observation) | `watch` | whether publication watches CI for the pushed commit or finishes immediately after push |
 | [`flow.batch_max_age_days`](#flowbatch_max_age_days) | `7` | oldest batch age warning in days |
+| [`flow.dispatch_priority`](#flowdispatch_priority) | `0` | spec priority at or below which a finished spec makes its batch due |
 | [`flow.policy`](#flowpolicy) | `sequential` | review scheduling policy |
 | [`flow.review_wip`](#flowreview_wip) | `5` | continuous review queue warning threshold |
 | [`gates.batch_ceiling`](#gatesbatch_ceiling) | `5` | in deferred mode, how many in-progress specs may wait before the batch closeout is due |
@@ -92,12 +93,19 @@ When to change: choose skip when a separate process monitors CI. Include the rep
 
 Values: positive integer days. Batched review counts full days from the oldest in-progress creation date. An older batch produces a warning and permits starts.
 
+## `flow.dispatch_priority`
+
+- Kind: integer
+- Default: `0`
+
+Values: integer from 0. Batched review is due for `pose review batch dispatch` as soon as a finished spec has a `priority` at or below this number, whatever the size and age of the batch. Lower means more urgent. A spec without a priority never makes the batch due.
+
 ## `flow.policy`
 
 - Kind: one of `sequential`, `batched`, `continuous`
 - Default: `sequential`
 
-Values: `sequential`, `batched` or `continuous`. Sequential and continuous retain full gates. Batched uses deferred gates. Setting either flow.policy or gates.mode replaces the other spelling. Inconsistent overrides are refused. Dispatch stays manual.
+Values: `sequential`, `batched` or `continuous`. Sequential and continuous retain full gates. Batched uses deferred gates. Setting either flow.policy or gates.mode replaces the other spelling. Inconsistent overrides are refused. Nothing is dispatched unless `pose review batch dispatch --apply` is run.
 
 ## `flow.review_wip`
 

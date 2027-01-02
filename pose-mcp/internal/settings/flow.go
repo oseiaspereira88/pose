@@ -8,6 +8,8 @@ const (
 	SettingFlowPolicy = "flow.policy"
 	SettingFlowAge    = "flow.batch_max_age_days"
 	SettingFlowWIP    = "flow.review_wip"
+	// SettingFlowPriority is the spec priority that makes a batch due.
+	SettingFlowPriority = "flow.dispatch_priority"
 )
 
 func flowAlias(key string) string {

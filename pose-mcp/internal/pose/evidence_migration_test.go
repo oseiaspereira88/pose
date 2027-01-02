@@ -2,6 +2,7 @@ package pose
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -39,6 +40,20 @@ func commitKeyedFixture(t *testing.T, root, msg string) {
 	t.Helper()
 	snapshotTestGit(t, root, "add", "-A")
 	snapshotTestGit(t, root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", msg)
+}
+
+// listedDirFiles counts the listings of one directory.
+type listedDirFiles struct {
+	Files
+	dir   string
+	lists int
+}
+
+func (f *listedDirFiles) ReadDir(name string) ([]fs.DirEntry, error) {
+	if strings.HasSuffix(filepath.ToSlash(name), f.dir) {
+		f.lists++
+	}
+	return f.Files.ReadDir(name)
 }
 
 // Spec pose-evidence-ledgers-keyed-by-scope R4, R5: the keyed migration
@@ -121,6 +136,12 @@ func TestTheKeyedMigrationMovesResumesAndKeepsTheApproval(t *testing.T) {
 	}
 	if runs, lost, err := ReviewRuns(store).ReadReviewRunsOfScope("spec:backend"); err != nil || len(lost) != 0 || len(runs) != 2 {
 		t.Fatalf("scope runs: %d %v %v", len(runs), lost, err)
+	}
+	// The whole read follows each run's moved paths, and lists the bundle's
+	// runs for its index and its own pass alone, not once for each path.
+	counted := &listedDirFiles{Files: NativeFiles(), dir: path.Join(bundleDir, "runs")}
+	if runs, lost, err := ReviewRuns(Store{Root: root, FS: counted}).ReadReviewRuns(""); err != nil || len(lost) != 0 || len(runs) != 2 || counted.lists > 2 {
+		t.Fatalf("every run: %d %v %v, listed %d time(s)", len(runs), lost, err, counted.lists)
 	}
 	// The path the sealed record recorded leads to the keyed transcript.
 	if moved, err := Evidence(store).ResolveRelocatedPath(run.TranscriptPath); err != nil || moved != runDir+"/transcript" {

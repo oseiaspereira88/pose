@@ -98,6 +98,11 @@ func (s ReviewRunReader) ListReviewRuns(bundleID string) ([]ReviewRun, error) {
 }
 
 func (s ReviewRunReader) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
+	// A whole read outside a governed view lists the keyed evidence once: it
+	// looks every run up by its id, and each look-up listed it all again.
+	if view, _ := governanceReadViewFromFiles(s.files); view == nil && bundleID == "" && s.evidence.keyedScan == nil && s.historyScan != nil {
+		s = s.historyScan()
+	}
 	// The record read and the transcript stage share one allowance, also
 	// outside a governed view (batch round 24, N503).
 	s = s.withInventory()

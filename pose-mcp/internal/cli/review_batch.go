@@ -801,6 +801,7 @@ func recordsOfRunsChecked(dir string, records []string, runs []posemodel.ReviewR
 func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	const usage = "Usage: pose review batch prepare --trailer <spec slug> --lead <vendor/model> [--supersede-interrupted] [--json]\n" +
 		"       pose review batch run [--agent <name>] [--independence vendor|model|session] [--note-file <path>] [--parallel <n>] [--now] [--json]\n" +
+		"       pose review batch dispatch [--trailer <spec slug>] [--lead <vendor/model>] [--agent <name>] [--independence vendor|model|session] [--note-file <path>] [--parallel <n>] [--now] [--apply] [--json]\n" +
 		"       pose review batch status [--json]\n" +
 		"       pose review batch triage <spec slug> <follow-up> fix|wait --reason <why> [--json]\n" +
 		"       pose review batch triage --from <file> [--json]\n" +
@@ -815,7 +816,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	flags := map[string]bool{}
 	for i := 1; i < len(args); i++ {
 		switch args[i] {
-		case "--json", "--now", "--supersede-interrupted", "--abandon":
+		case "--json", "--now", "--supersede-interrupted", "--abandon", "--apply":
 			flags[args[i]] = true
 		case "--trailer", "--lead", "--agent", "--note-file", "--independence", "--parallel":
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "-") {
@@ -829,17 +830,18 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	switch args[0] {
-	case "prepare", "run", "status", "finish":
+	case "prepare", "run", "dispatch", "status", "finish":
 	default:
 		return usageError(stderr, usage)
 	}
 	// Each verb takes only its own options: one meant for another verb is
 	// refused, not ignored (batch round 26, N805).
 	allowed := map[string][]string{
-		"prepare": {"--json", "--supersede-interrupted", "--trailer", "--lead"},
-		"run":     {"--json", "--now", "--agent", "--note-file", "--independence", "--parallel"},
-		"status":  {"--json"},
-		"finish":  {"--json", "--abandon"},
+		"prepare":  {"--json", "--supersede-interrupted", "--trailer", "--lead"},
+		"run":      {"--json", "--now", "--agent", "--note-file", "--independence", "--parallel"},
+		"dispatch": {"--json", "--apply", "--now", "--trailer", "--lead", "--agent", "--note-file", "--independence", "--parallel"},
+		"status":   {"--json"},
+		"finish":   {"--json", "--abandon"},
 	}[args[0]]
 	given := []string{}
 	for k := range flags {
@@ -857,20 +859,31 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	if v, ok := opts["--parallel"]; ok {
 		n, perr := strconv.Atoi(v)
-		if args[0] != "run" || perr != nil || n < 1 {
-			render(io.Discard, stderr).Failure("pose review batch: --parallel takes a positive number of groups, on run only")
+		if args[0] != "run" && args[0] != "dispatch" || perr != nil || n < 1 {
+			render(io.Discard, stderr).Failure("pose review batch: --parallel takes a positive number of groups, on run and dispatch only")
 			return usageError(stderr, usage)
 		}
 	}
-	if args[0] == "prepare" && opts["--trailer"] != "" {
+	if opts["--trailer"] != "" {
 		if err := posemodel.ValidateSlug(strings.TrimPrefix(opts["--trailer"], "spec:")); err != nil {
-			render(io.Discard, stderr).Failure("pose review batch prepare: --trailer: " + strings.TrimPrefix(err.Error(), "pose: "))
+			render(io.Discard, stderr).Failure("pose review batch " + args[0] + ": --trailer: " + strings.TrimPrefix(err.Error(), "pose: "))
 			return 2
 		}
 	}
 	if args[0] == "prepare" && (opts["--trailer"] == "" || opts["--lead"] == "") {
 		render(io.Discard, stderr).Failure("pose review batch prepare: --trailer and --lead are required: the batch's commits carry the trailer, and every seal names the implementing lead")
 		return usageError(stderr, usage)
+	}
+	if args[0] == "dispatch" {
+		independence, problem := batchIndependence(root, opts)
+		if problem != "" {
+			render(stdout, stderr).Failure("pose review batch dispatch: " + problem)
+			return 2
+		}
+		parallel, _ := strconv.Atoi(opts["--parallel"])
+		r, err := dispatchReviewBatch(root, dispatchOptions{trailer: strings.TrimPrefix(opts["--trailer"], "spec:"), lead: opts["--lead"], apply: flags["--apply"],
+			run: batchRunOptions{agent: opts["--agent"], noteFile: opts["--note-file"], independence: independence, parallel: parallel, now: flags["--now"]}}, stderr)
+		return reportDispatch(stdout, stderr, r, err, flags["--json"])
 	}
 	var b *reviewBatch
 	var err error
@@ -896,33 +909,15 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	if err == nil {
 		switch args[0] {
 		case "prepare":
-			b, err = prepareReviewBatch(root, strings.TrimPrefix(opts["--trailer"], "spec:"), opts["--lead"], flags["--supersede-interrupted"], stderr)
+			b, err = prepareReviewBatch(root, strings.TrimPrefix(opts["--trailer"], "spec:"), opts["--lead"], flags["--supersede-interrupted"], nil, stderr)
 			if collectAfterPrepare && err == nil && b != nil {
 				cleanup = collectBatchLeftovers(root, "", stderr)
 			}
 		case "run":
-			independence, given := opts["--independence"]
-			// An unknown level is refused before the run does anything, as
-			// pose delegate review refuses it (batch round 26, N38); an
-			// empty value given explicitly is no level either (batch round
-			// 30, N701).
-			if given && !posemodel.ValidReviewerLevel(independence) {
-				render(stdout, stderr).Failure("pose review batch run: --independence takes vendor, model or session")
+			independence, problem := batchIndependence(root, opts)
+			if problem != "" {
+				render(stdout, stderr).Failure("pose review batch run: " + problem)
 				return 2
-			}
-			// A level weaker than the project's default is refused here too,
-			// before any approval is settled or run resumed, as the dispatch
-			// refuses it (batch round 27, N401).
-			if independence != "" {
-				def, derr := posemodel.ReviewerIndependenceDefault(root)
-				if derr != nil {
-					render(stdout, stderr).Failure("pose review batch run: " + derr.Error())
-					return 2
-				}
-				if posemodel.ReviewerLevelBelow(independence, def) {
-					render(stdout, stderr).Failure("pose review batch run: --independence " + independence + " is weaker than the project's default " + def + "; it only raises the level")
-					return 2
-				}
 			}
 			parallel, _ := strconv.Atoi(opts["--parallel"])
 			b, err = runReviewBatch(root, batchRunOptions{agent: opts["--agent"], noteFile: opts["--note-file"], independence: independence, parallel: parallel, now: flags["--now"]}, stderr)
@@ -950,13 +945,8 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	if b != nil && cleanup != nil {
 		b.Cleanup = cleanup
 	}
-	// prepare, run and finish are activity events of the batch (spec
-	// pose-activity-events-journal R2); status changes nothing.
-	if kind := map[string]string{"prepare": settingapi.ActivityBatchPrepared, "run": settingapi.ActivityBatchRan, "finish": settingapi.ActivityBatchFinished}[args[0]]; kind != "" && err == nil && b != nil {
-		// The event is keyed by the state the verb left, so two runs that
-		// leave the batch open with different members advanced are two
-		// events (batch round 19, J07).
-		warnActivity(stderr, posemodel.Activities(root, "").RecordActivity(kind, "", map[string]string{"batch": b.ID, "status": b.State}, b.ID, b.State, batchActivityState(b)))
+	if err == nil {
+		recordBatchActivity(root, args[0], b, stderr)
 	}
 	if b != nil && len(b.Scopes) > 0 && args[0] != "finish" {
 		projected := *b
@@ -964,6 +954,43 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 		b = &projected
 	}
 	return reportBatch(stdout, stderr, args[0], b, err, flags["--json"])
+}
+
+// recordBatchActivity: prepare, run and finish are activity events of the
+// batch (spec pose-activity-events-journal R2); status changes nothing.
+func recordBatchActivity(root, verb string, b *reviewBatch, stderr io.Writer) {
+	kind := map[string]string{"prepare": settingapi.ActivityBatchPrepared, "run": settingapi.ActivityBatchRan, "finish": settingapi.ActivityBatchFinished}[verb]
+	if kind == "" || b == nil {
+		return
+	}
+	// The event is keyed by the state the verb left, so two runs that leave
+	// the batch open with different members advanced are two events (batch
+	// round 19, J07).
+	warnActivity(stderr, posemodel.Activities(root, "").RecordActivity(kind, "", map[string]string{"batch": b.ID, "status": b.State}, b.ID, b.State, batchActivityState(b)))
+}
+
+// batchIndependence is the --independence given, or why it is refused.
+func batchIndependence(root string, opts map[string]string) (string, string) {
+	independence, given := opts["--independence"]
+	// An unknown level is refused before the run does anything, as pose
+	// delegate review refuses it (batch round 26, N38); an empty value given
+	// explicitly is no level either (batch round 30, N701).
+	if given && !posemodel.ValidReviewerLevel(independence) {
+		return "", "--independence takes vendor, model or session"
+	}
+	// A level weaker than the project's default is refused here too, before
+	// any approval is settled or run resumed, as the dispatch refuses it
+	// (batch round 27, N401).
+	if independence != "" {
+		def, err := posemodel.ReviewerIndependenceDefault(root)
+		if err != nil {
+			return "", err.Error()
+		}
+		if posemodel.ReviewerLevelBelow(independence, def) {
+			return "", "--independence " + independence + " is weaker than the project's default " + def + "; it only raises the level"
+		}
+	}
+	return independence, ""
 }
 
 // batchesApproved names the scopes an ended batch recorded approved, or
@@ -1755,7 +1782,8 @@ func newBatchID() string {
 }
 
 // prepareReviewBatch is R1–R5 of pose-review-batch-prepares-in-a-worktree.
-func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Writer) (retBatch *reviewBatch, retErr error) {
+// leaveOut names scopes an automated dispatch does not seal, with the reason.
+func prepareReviewBatch(root, trailer, lead string, supersede bool, leaveOut map[string]string, stderr io.Writer) (retBatch *reviewBatch, retErr error) {
 	if open, err := loadOpenBatch(root); err != nil {
 		return nil, err
 	} else if open != nil {
@@ -2006,6 +2034,11 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			}
 			if blockers := posemodel.RequirementTraceCloseoutBlockers(full.Body); len(blockers) > 0 {
 				scope.State, scope.Reason = batchFailed, "not sealed: requirement trace incomplete: "+boundTraceBlockers(blockers)+" — declare each under `### Requirement trace` and commit; the next batch seals it, once this one is finished (`pose review batch finish`); an approval without it cannot close"
+				break
+			}
+			// A lapsed approval is sealed again whatever asks for the batch.
+			if why := leaveOut[spec.Slug]; why != "" && notCarried == "" {
+				scope.State, scope.Reason = batchSkipped, "left out of the dispatch: "+why
 				break
 			}
 			// Sealed below, with the others, one after another (D2). A scope
@@ -2468,6 +2501,9 @@ type batchRunOptions struct {
 	// parallel is --parallel; 0 takes the setting.
 	parallel int
 	now      bool
+	// holdGroups settles what the batch began and dispatches no group: its
+	// evidence is of a base that moved.
+	holdGroups bool
 }
 
 func runReviewBatch(root string, asked batchRunOptions, stderr io.Writer) (*reviewBatch, error) {
@@ -2762,6 +2798,9 @@ func runReviewBatch(root string, asked batchRunOptions, stderr io.Writer) (*revi
 		}
 		if len(pending) == 0 {
 			g.Done = groupSettled(b, g)
+			return groupStepSkip, nil, nil, nil
+		}
+		if asked.holdGroups {
 			return groupStepSkip, nil, nil, nil
 		}
 		// A member that stopped at a usage limit waits for its reset like an

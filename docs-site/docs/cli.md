@@ -275,6 +275,7 @@ or duplicate identity fails with exit 1, even if hidden by a filter.
 | `pose review batch prepare --trailer <slug> --lead <vendor/model> [--supersede-interrupted]` | Open a review batch in a worktree beside the repository: one validation (in a repository that holds the engine, run by the engine built from the batch head as `pose publish` builds it, so on Linux a validation publish kept for the same engine source carries; elsewhere it runs whole), the index and the seals at the batch head, committed under the batch's trailer; an approval whose follow-ups a batch decided, all as waits, is closed before the validation; one with a follow-up decided as a fix is not closed and stays out until the correction is reviewed again; an approval with undecided follow-ups comes in for triage, and resumable interrupted runs are skipped with the reason; a spec whose requirement trace is incomplete is not sealed and is listed `failed` with the declarations to add: commit them, finish the batch, and the next batch seals it. Refuses while an interrupted run can still resume, since the new validation would supersede its bundle; `--supersede-interrupted` seals those scopes anew |
 | `pose review batch run [--agent <name>] [--parallel <n>] [--now]` | Resume the batch's interrupted runs first, then review the groups, up to `review.batch_parallel_groups` at once (default one; `groups` dispatches every group at once; `--parallel` lowers it), settling them one at a time in group order; record each conclusion and close each approval once its follow-ups are decided, all as waits, ahead of any spec dependency that is not done: the closeout records each such dependency and `pose check` warns about it until it is done (a follow-up decided as a fix sends the approval back for review); stop at a usage limit (`--now` resumes before a recorded reset). A member whose reviewer answered without any tool call is dispatched again in a fresh session, at most twice, and each of those three sessions may be asked once more for its review, so it costs at most six runs; the status lists the runs dispatched again under `unengaged_runs`, while a nudge, which resumes the same session, is not listed there, and a member still unengaged after the second retry is `failed` |
 | `pose review batch triage <slug> <follow-up> fix|wait --reason <why>` / `pose review batch triage --from <file>` | Decide each follow-up of a reviewed scope, approved or with changes requested; `--from` reads tab-separated lines (slug, follow-up, fix or wait, reason), checks them all before recording any, commits each scope's decisions once and closes an approval when all its decisions are `wait`. A `fix` sends the scope back for review after the correction. A wait whose reason is shared with another follow-up of the batch, or only restates why it does not block without naming a dependency, a rollout or its cost, is refused |
+| `pose review batch dispatch [--apply] [--trailer <spec slug>] [--lead <vendor/model>] [--agent <name>]` | Show whether `flow.policy` asks for a review now, and what would be done: open a batch, continue it, or validate it again because its base moved. Nothing changes without `--apply`. See [Dispatching by policy](#dispatching-by-policy) |
 | `pose review batch status` / `finish [--abandon]` | Show each scope's state and the next command; bring the batch branch into its origin without rewriting history, then remove the worktree. `finish` refuses while a scope still waits (the worktree holds the interrupted runs' sessions); `--abandon` gives them up. On a batch still preparing, `--abandon` discards the worktree's uncommitted contents (its unsealed bundles) and deletes the branch without merging it |
 | `pose close spec:<slug> --resume --reviewer <id>` | Resume a recoverable closeout from its checkpoint |
 
@@ -893,6 +894,38 @@ acceptance by 30%, at P50 and at P85. With `reached=false` no capacity does, and
 `best` is the earliest date any reaches. The search takes an added slot never to
 delay the work. `driver` lines name the activities most often on the chain of
 steps that set the last acceptance, and `waits` what those steps waited for.
+
+### Dispatching by policy
+
+`pose review batch dispatch` reads `flow.policy` and the finished specs, which
+are the in-progress ones with every task done and every requirement traced. It
+prints the action it would take and changes nothing. `--apply` takes it. The
+command is the only thing that dispatches, and no schedule runs it for you.
+
+| Policy | Due when |
+| --- | --- |
+| `sequential` | Never. Each spec is reviewed by its own closeout |
+| `batched` | The finished specs reach `gates.batch_ceiling`, the oldest passes `flow.batch_max_age_days`, or one has a priority at or under `flow.dispatch_priority` (`0` turns that trigger off) |
+| `continuous` | Any finished spec waits |
+
+A spec leaves the count, and the batch, while a review of it runs, or after a
+review when none of its commits changed it since. `dispatch_held` lines give
+the reason.
+
+An open batch is continued first, whatever the policy:
+
+- `run` resumes its interrupted reviews and dispatches the ones left. Calling
+  again after a usage limit repeats no attempt.
+- `revalidate` means that the origin branch moved and no reviewer has seen the
+  batch, or that its preparation did not finish. The batch is discarded and
+  another is validated and sealed on the current base.
+- `settle` means that the origin moved after a review began. What began is
+  concluded and nothing else of that batch is dispatched.
+- `handoff` leaves the rest to you: follow-ups to decide, a correction, or
+  `pose review batch finish`.
+
+Opening a batch needs `--trailer` and `--lead`, as `prepare` does, and runs in
+the session that implemented the specs, because the seals name it.
 
 ### Next work
 
