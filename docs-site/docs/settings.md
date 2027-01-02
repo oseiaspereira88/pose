@@ -105,7 +105,7 @@ Values: integer from 0. Batched review is due for `pose review batch dispatch` a
 - Kind: one of `sequential`, `batched`, `continuous`
 - Default: `sequential`
 
-Values: `sequential`, `batched` or `continuous`. Sequential and continuous retain full gates. Batched uses deferred gates. Setting either flow.policy or gates.mode replaces the other spelling. Inconsistent overrides are refused. Nothing is dispatched unless `pose review batch dispatch --apply` is run.
+Values: `sequential`, `batched` or `continuous`. Sequential and continuous retain full gates. Batched uses deferred gates. Setting either flow.policy or gates.mode replaces the other spelling. Inconsistent overrides are refused. Nothing is dispatched unless pose review batch dispatch --apply is run.
 
 ## `flow.review_wip`
 
