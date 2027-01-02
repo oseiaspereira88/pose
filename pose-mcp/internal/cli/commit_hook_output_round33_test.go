@@ -21,9 +21,7 @@ func TestARejectingHookIsShownSanitized(t *testing.T) {
 	}
 	var code int
 	var out string
-	inDir(t, root, func() {
-		code, out = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: x", "lib/a.go")
-	})
+	code, out = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: x", "lib/a.go")
 	if code == 0 {
 		t.Fatal("fixture: the hook did not reject the commit")
 	}

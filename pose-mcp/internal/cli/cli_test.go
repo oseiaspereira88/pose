@@ -30,6 +30,12 @@ func TestMain(m *testing.M) {
 	for _, name := range posemodel.DelegationSessionVariables() {
 		_ = os.Unsetenv(name)
 	}
+	// They name this one session instead.
+	_ = os.Setenv("CODEX_THREAD_ID", "implementing-thread")
+	// Nor the project another checkout on this machine is bound to.
+	for _, name := range []string{"POSE_PROJECT_ROOT", "POSE_PROJECT_ROOTS", "POSE_DEFAULT_PROJECT_ID", "HARNE8_PROJECTS_DIR"} {
+		_ = os.Unsetenv(name)
+	}
 	// A detached run started in this process would run the test binary as
 	// its supervisor; the detach tests run the built pose command instead.
 	delegateExecutable = func() (string, error) {
@@ -39,7 +45,18 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic(err)
 	}
+	// Native issuer keys live beside the isolated Git configuration, never in
+	// the person's own store.
+	issuers, err := os.MkdirTemp("", "pose-issuers-")
+	if err != nil {
+		panic(err)
+	}
+	_ = os.Setenv("POSE_ISSUER_HOME", filepath.Join(issuers, "issuers"))
+	if fixtureIssuerKey, err = posemodel.CreateIssuerKey("", "fixture-executor", time.Now()); err != nil {
+		panic(err)
+	}
 	code := m.Run()
+	_ = os.RemoveAll(issuers)
 	// The pose command the detach tests built is removed with the run.
 	if builtPose != "" {
 		_ = os.RemoveAll(filepath.Dir(builtPose))
@@ -48,8 +65,12 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
+// fixtureIssuerKey is the one signing key of the fixtures, in the key store
+// TestMain sets apart.
+var fixtureIssuerKey posemodel.IssuerKey
+
 // newGitRepo creates a temp dir initialized as a git repository and returns
-// its path. Tests chdir into it so projectRoot() resolves there.
+// its path. Tests run commands there with invocationIn.
 func newGitRepo(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -57,19 +78,6 @@ func newGitRepo(t *testing.T) string {
 		t.Fatalf("git init: %v: %s", err, out)
 	}
 	return dir
-}
-
-func inDir(t *testing.T, dir string, fn func()) {
-	t.Helper()
-	old, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chdir(dir); err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = os.Chdir(old) }()
-	fn()
 }
 
 func TestVersionWorksOutsideRepo(t *testing.T) {
@@ -153,10 +161,11 @@ func TestUnknownCommandExit2(t *testing.T) {
 }
 
 func TestInitNativeCreatesStructure(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"init"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"init"}, &out, &errB); code != 0 {
 			t.Fatalf("init exit=%d stderr=%s", code, errB.String())
 		}
 		for _, rel := range instanceDirs {
@@ -166,7 +175,7 @@ func TestInitNativeCreatesStructure(t *testing.T) {
 		}
 		// Idempotent second run.
 		out.Reset()
-		if code := Main([]string{"init"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"init"}, &out, &errB); code != 0 {
 			t.Fatalf("second init exit=%d", code)
 		}
 		// The first run installed; the second finds the instance and writes
@@ -174,10 +183,11 @@ func TestInitNativeCreatesStructure(t *testing.T) {
 		if !strings.Contains(out.String(), "already installed") {
 			t.Fatalf("second init not idempotent: %q", out.String())
 		}
-	})
+	}
 }
 
 func TestNewSpecNativeCreatesTemplateAndRejectsInvalidInput(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	templateDir := instPath(repo, "templates")
 	if err := os.MkdirAll(templateDir, 0o755); err != nil {
@@ -187,9 +197,9 @@ func TestNewSpecNativeCreatesTemplateAndRejectsInvalidInput(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(templateDir, "spec.md"), []byte(template), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"new-spec", "user-auth"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"new-spec", "user-auth"}, &out, &errB); code != 0 {
 			t.Fatalf("new-spec exit=%d stderr=%s", code, errB.String())
 		}
 		today := time.Now().UTC().Format("2006-01-02")
@@ -197,16 +207,17 @@ func TestNewSpecNativeCreatesTemplateAndRejectsInvalidInput(t *testing.T) {
 		if err != nil || !strings.Contains(string(content), "slug: user-auth") || strings.Contains(string(content), "<YYYY-MM-DD>") {
 			t.Fatalf("template not materialized: %q err=%v", content, err)
 		}
-		if code := Main([]string{"new-spec", "user-auth"}, &out, &errB); code != 0 || !strings.Contains(out.String(), "Canonical spec") {
+		if code := invocationIn(repo).Main([]string{"new-spec", "user-auth"}, &out, &errB); code != 0 || !strings.Contains(out.String(), "Canonical spec") {
 			t.Fatalf("existing canonical task should be reused: exit=%d stdout=%s stderr=%s", code, out.String(), errB.String())
 		}
-		if code := Main([]string{"new-spec", "../escape"}, &out, &errB); code != 2 {
+		if code := invocationIn(repo).Main([]string{"new-spec", "../escape"}, &out, &errB); code != 2 {
 			t.Fatalf("invalid slug exit=%d, want 2", code)
 		}
-	})
+	}
 }
 
 func TestInstallMigratesOnlyLegacyMCPEntries(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	path := filepath.Join(root, ".mcp.json")
 	legacy := `{"mcpServers":{"harne8-pose":{"type":"stdio","command":"/project/.pose/bin/pose-mcp-claude","env":{"KEEP":"yes"}},"custom":{"command":"custom-mcp","args":["serve"]},"custom-same-basename":{"command":"/company/pose-mcp","args":["proxy"]}}}`
@@ -244,6 +255,7 @@ func TestInstallMigratesOnlyLegacyMCPEntries(t *testing.T) {
 }
 
 func TestInstallPreservesCustomMCPConfig(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	path := filepath.Join(root, ".mcp.json")
 	custom := []byte(`{"mcpServers":{"pose":{"command":"company-pose-proxy","args":["run"]}}}`)
@@ -261,14 +273,15 @@ func TestInstallPreservesCustomMCPConfig(t *testing.T) {
 }
 
 func TestNativeScaffoldsCreateContractArtifacts(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := cmdInstall([]string{repo, "--skip-mcp"}, &out, &errB); code != 0 {
 		t.Fatalf("install fixture exit=%d err=%s", code, errB.String())
 	}
-	inDir(t, repo, func() {
+	{
 		out.Reset()
-		if code := Main([]string{"new-roadmap", "adoption-v3"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"new-roadmap", "adoption-v3"}, &out, &errB); code != 0 {
 			t.Fatalf("new-roadmap exit=%d err=%s", code, errB.String())
 		}
 		roadmap, err := os.ReadFile(instPath(repo, "roadmaps/adoption-v3.md"))
@@ -277,7 +290,7 @@ func TestNativeScaffoldsCreateContractArtifacts(t *testing.T) {
 		}
 
 		out.Reset()
-		if code := Main([]string{"new-adr", "Structured Validation"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"new-adr", "Structured Validation"}, &out, &errB); code != 0 {
 			t.Fatalf("new-adr exit=%d err=%s", code, errB.String())
 		}
 		adrs, _ := filepath.Glob(instPath(repo, "adr/*-structured-validation.md"))
@@ -286,7 +299,7 @@ func TestNativeScaffoldsCreateContractArtifacts(t *testing.T) {
 		}
 
 		out.Reset()
-		if code := Main([]string{"new-knowledge", "handoff", "Release Readiness", "--ttl-days", "7", "--restricted"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"new-knowledge", "handoff", "Release Readiness", "--ttl-days", "7", "--restricted"}, &out, &errB); code != 0 {
 			t.Fatalf("new-knowledge exit=%d err=%s", code, errB.String())
 		}
 		knowledge, _ := filepath.Glob(instPath(repo, "knowledge/*-handoff-release-readiness.md"))
@@ -297,10 +310,11 @@ func TestNativeScaffoldsCreateContractArtifacts(t *testing.T) {
 		if !strings.Contains(string(content), "sensitivity: restricted") || strings.Contains(string(content), "<expires_at>") {
 			t.Fatalf("knowledge content=%s", content)
 		}
-	})
+	}
 }
 
 func TestFollowupsNativeOpenAllAndJSON(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	for slug, body := range map[string]string{
 		"one": "## 7. Final Report\n\n### Follow-ups\n- [open] investigate cache\n- [done] shipped\n",
@@ -314,37 +328,38 @@ func TestFollowupsNativeOpenAllAndJSON(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"followups"}, &out, &errB); code != 0 || strings.Contains(out.String(), "shipped") || !strings.Contains(out.String(), "investigate cache") {
+		if code := invocationIn(repo).Main([]string{"followups"}, &out, &errB); code != 0 || strings.Contains(out.String(), "shipped") || !strings.Contains(out.String(), "investigate cache") {
 			t.Fatalf("open output=%q code=%d err=%q", out.String(), code, errB.String())
 		}
 		out.Reset()
-		Main([]string{"followups", "--all"}, &out, &errB)
+		invocationIn(repo).Main([]string{"followups", "--all"}, &out, &errB)
 		if !strings.Contains(out.String(), "shipped") {
 			t.Fatalf("all output=%q", out.String())
 		}
 		out.Reset()
-		Main([]string{"followups", "--json"}, &out, &errB)
+		invocationIn(repo).Main([]string{"followups", "--json"}, &out, &errB)
 		if !strings.Contains(out.String(), `"total":4`) || !strings.Contains(out.String(), `"open":2`) || !strings.Contains(out.String(), "near_duplicate_candidates") {
 			t.Fatalf("json output=%q", out.String())
 		}
 		out.Reset()
-		Main([]string{"followups", "--all", "--json", "--similarity", "80"}, &out, &errB)
+		invocationIn(repo).Main([]string{"followups", "--all", "--json", "--similarity", "80"}, &out, &errB)
 		if !strings.Contains(out.String(), `"target":"cache-spec"`) || !strings.Contains(out.String(), `"spec_status":"in-progress"`) || !strings.Contains(out.String(), `"total":4`) {
 			t.Fatalf("all JSON missing parity fields: %q", out.String())
 		}
-		if code := Main([]string{"followups", "--similarity", "101"}, &out, &errB); code != 2 {
+		if code := invocationIn(repo).Main([]string{"followups", "--similarity", "101"}, &out, &errB); code != 2 {
 			t.Fatalf("invalid similarity exit=%d, want 2", code)
 		}
-	})
+	}
 }
 
 func TestReportNativeCreatesMarkdownAndValidatesArgs(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"report", "--task", "native report", "--outcome", "pass"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"report", "--task", "native report", "--outcome", "pass"}, &out, &errB); code != 0 {
 			t.Fatalf("report exit=%d stderr=%s", code, errB.String())
 		}
 		matches, err := filepath.Glob(instPath(repo, "reports/*-standard-native-report.md"))
@@ -359,16 +374,16 @@ func TestReportNativeCreatesMarkdownAndValidatesArgs(t *testing.T) {
 		if err != nil || !strings.Contains(string(history), `"outcome":"pass"`) {
 			t.Fatalf("history=%q err=%v", history, err)
 		}
-		if code := Main([]string{"report", "--task", "x", "--outcome", "bad"}, &out, &errB); code != 2 {
+		if code := invocationIn(repo).Main([]string{"report", "--task", "x", "--outcome", "bad"}, &out, &errB); code != 2 {
 			t.Fatalf("invalid outcome exit=%d", code)
 		}
-		if code := Main([]string{"report", "--task", "x", "--type", "../../escape"}, &out, &errB); code != 2 {
+		if code := invocationIn(repo).Main([]string{"report", "--task", "x", "--type", "../../escape"}, &out, &errB); code != 2 {
 			t.Fatalf("unsafe report type exit=%d", code)
 		}
-		if code := Main([]string{"report", "--task", "x", "--validate-output", "../escape.log"}, &out, &errB); code != 2 {
+		if code := invocationIn(repo).Main([]string{"report", "--task", "x", "--validate-output", "../escape.log"}, &out, &errB); code != 2 {
 			t.Fatalf("unsafe validation log exit=%d", code)
 		}
-		if code := Main([]string{"report", "--task", "x", "--unknown", "value"}, &out, &errB); code != 2 {
+		if code := invocationIn(repo).Main([]string{"report", "--task", "x", "--unknown", "value"}, &out, &errB); code != 2 {
 			t.Fatalf("unknown flag exit=%d", code)
 		}
 		logPath := filepath.Join(repo, "validate.log")
@@ -376,17 +391,18 @@ func TestReportNativeCreatesMarkdownAndValidatesArgs(t *testing.T) {
 			t.Fatal(err)
 		}
 		out.Reset()
-		if code := Main([]string{"report", "--task", "native report", "--validate-output", logPath}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"report", "--task", "native report", "--validate-output", logPath}, &out, &errB); code != 0 {
 			t.Fatalf("derived report exit=%d err=%s", code, errB.String())
 		}
 		history, _ = os.ReadFile(instPath(repo, "reports/history/standard-native-report.jsonl"))
 		if !strings.Contains(string(history), `"sequence":2`) || !strings.Contains(string(history), `"outcome":"partial"`) || !strings.Contains(string(history), `"outcome_source":"derived"`) {
 			t.Fatalf("derived history=%s", history)
 		}
-	})
+	}
 }
 
 func TestParseStructuredChecks(t *testing.T) {
+	t.Parallel()
 	checks, err := parseStructuredChecks([]byte(`{"stacks":{"go":{"checks":[{"name":"test","program":"go","args":["test","./..."],"env":{"GOCACHE":"/tmp/cache"}}]}}}`))
 	if err != nil || len(checks) != 1 || checks[0].Program != "go" || checks[0].Env["GOCACHE"] != "/tmp/cache" {
 		t.Fatalf("checks=%+v err=%v", checks, err)
@@ -397,6 +413,7 @@ func TestParseStructuredChecks(t *testing.T) {
 }
 
 func TestValidateNativeRunsStructuredChecksWithoutShell(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	module := filepath.Join(repo, "service")
 	if err := os.MkdirAll(module, 0o755); err != nil {
@@ -420,9 +437,9 @@ func TestValidateNativeRunsStructuredChecksWithoutShell(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(matrixDir, "validation-matrix.json"), []byte(matrix), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"validate", "--module", "service"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"validate", "--module", "service"}, &out, &errB); code != 0 {
 			t.Fatalf("validate exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "Result: SUCCESS") || strings.Contains(errB.String(), "deprecated script engine") {
@@ -432,31 +449,32 @@ func TestValidateNativeRunsStructuredChecksWithoutShell(t *testing.T) {
 		errB.Reset()
 		// The module header is progress and lands on stderr
 		// (spec pose-cli-output-rendering-system R4).
-		if code := Main([]string{"validate", "--module", "contracts"}, &out, &errB); code != 0 || !strings.Contains(errB.String(), "[module] contracts") {
+		if code := invocationIn(repo).Main([]string{"validate", "--module", "contracts"}, &out, &errB); code != 0 || !strings.Contains(errB.String(), "[module] contracts") {
 			t.Fatalf("override-only module not discovered: exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
-		if code := Main([]string{"validate", "--module", "../escape"}, &out, &errB); code != 2 {
+		if code := invocationIn(repo).Main([]string{"validate", "--module", "../escape"}, &out, &errB); code != 2 {
 			t.Fatalf("unsafe module exit=%d", code)
 		}
 		unsafeMatrix := fmt.Sprintf(`{"defaults":{"mode":"strict"},"stacks":{"go":{"checks":[{"name":"unsafe","program":%q,"args":[],"severity":"required","when":{"fileExists":"../../secret"}}]}},"moduleOverrides":{}}`, truePath)
 		if err := os.WriteFile(filepath.Join(matrixDir, "validation-matrix.json"), []byte(unsafeMatrix), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if code := Main([]string{"validate", "--module", "service"}, &out, &errB); code != 2 || !strings.Contains(errB.String(), "must remain inside") {
+		if code := invocationIn(repo).Main([]string{"validate", "--module", "service"}, &out, &errB); code != 2 || !strings.Contains(errB.String(), "must remain inside") {
 			t.Fatalf("unsafe when path accepted: exit=%d err=%s", code, errB.String())
 		}
-	})
+	}
 }
 
 func TestCheckNativeParityAndSchemaFailures(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var installOut, installErr bytes.Buffer
 	if code := cmdInstall([]string{repo, "--skip-mcp"}, &installOut, &installErr); code != 0 {
 		t.Fatalf("install fixture exit=%d out=%s err=%s", code, installOut.String(), installErr.String())
 	}
-	inDir(t, repo, func() {
+	{
 		var nativeOut, nativeErr bytes.Buffer
-		if code := Main([]string{"check", "--strict"}, &nativeOut, &nativeErr); code != 0 {
+		if code := invocationIn(repo).Main([]string{"check", "--strict"}, &nativeOut, &nativeErr); code != 0 {
 			t.Fatalf("native healthy exit=%d out=%s err=%s", code, nativeOut.String(), nativeErr.String())
 		}
 		// The summary line's language follows the process locale (whatever
@@ -481,7 +499,7 @@ func TestCheckNativeParityAndSchemaFailures(t *testing.T) {
 			t.Fatal(err)
 		}
 		nativeOut.Reset()
-		if code := Main([]string{"check", "--strict"}, &nativeOut, &nativeErr); code != 1 || !strings.Contains(nativeOut.String(), "unknown key") {
+		if code := invocationIn(repo).Main([]string{"check", "--strict"}, &nativeOut, &nativeErr); code != 1 || !strings.Contains(nativeOut.String(), "unknown key") {
 			t.Fatalf("unknown matrix key accepted: exit=%d out=%s", code, nativeOut.String())
 		}
 
@@ -489,10 +507,10 @@ func TestCheckNativeParityAndSchemaFailures(t *testing.T) {
 			t.Fatal(err)
 		}
 		nativeOut.Reset()
-		if code := Main([]string{"check", "--tolerant"}, &nativeOut, &nativeErr); code != 0 || !strings.Contains(nativeOut.String(), "warning schema:") {
+		if code := invocationIn(repo).Main([]string{"check", "--tolerant"}, &nativeOut, &nativeErr); code != 0 || !strings.Contains(nativeOut.String(), "warning schema:") {
 			t.Fatalf("tolerant schema behavior: exit=%d out=%s", code, nativeOut.String())
 		}
-	})
+	}
 }
 
 func TestCLILocaleSelectionAndFallback(t *testing.T) {
@@ -534,7 +552,7 @@ func TestNativeCommandLocaleMessagesAndStableAnchors(t *testing.T) {
 		}
 		out.Reset()
 		errB.Reset()
-		if code := cmdLintSpec(nil, &out, &errB); code != 2 || !strings.Contains(errB.String(), tc.wantError) {
+		if code := processInvocation().cmdLintSpec(nil, &out, &errB); code != 2 || !strings.Contains(errB.String(), tc.wantError) {
 			t.Fatalf("locale=%s lint exit=%d stderr=%q", tc.locale, code, errB.String())
 		}
 		out.Reset()
@@ -592,42 +610,44 @@ func TestNativeCommandLocaleMessagesAndStableAnchors(t *testing.T) {
 }
 
 func TestTelemetryOptInLifecycle(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"telemetry", "status"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"telemetry", "status"}, &out, &errB); code != 0 {
 			t.Fatalf("status exit=%d", code)
 		}
 		if !strings.Contains(out.String(), "disabled") {
 			t.Fatalf("default must be disabled: %q", out.String())
 		}
 		out.Reset()
-		if code := Main([]string{"telemetry", "enable"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"telemetry", "enable"}, &out, &errB); code != 0 {
 			t.Fatalf("enable exit=%d stderr=%s", code, errB.String())
 		}
 		out.Reset()
-		Main([]string{"telemetry", "status"}, &out, &errB)
+		invocationIn(repo).Main([]string{"telemetry", "status"}, &out, &errB)
 		if !strings.Contains(out.String(), "enabled") || !strings.Contains(out.String(), "anon_id") {
 			t.Fatalf("expected enabled with anon_id: %q", out.String())
 		}
 		// emit é no-op sem POSE_TELEMETRY_URL — não deve panicar nem demorar.
-		emitTelemetry("check")
+		invocationIn(repo).emitTelemetry("check")
 		out.Reset()
-		Main([]string{"telemetry", "disable"}, &out, &errB)
+		invocationIn(repo).Main([]string{"telemetry", "disable"}, &out, &errB)
 		out.Reset()
-		Main([]string{"telemetry", "status"}, &out, &errB)
+		invocationIn(repo).Main([]string{"telemetry", "status"}, &out, &errB)
 		if !strings.Contains(out.String(), "disabled") {
 			t.Fatalf("expected disabled after disable: %q", out.String())
 		}
-	})
+	}
 }
 
 func TestDoctorHealthyAndBrokenInstance(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
 		// Sem .pose/: erro com hint de install.
-		code := Main([]string{"doctor"}, &out, &errB)
+		code := invocationIn(repo).Main([]string{"doctor"}, &out, &errB)
 		if code != 1 {
 			t.Fatalf("doctor sem .pose deve falhar: exit=%d out=%s", code, out.String())
 		}
@@ -642,7 +662,7 @@ func TestDoctorHealthyAndBrokenInstance(t *testing.T) {
 			t.Fatal(err)
 		}
 		out.Reset()
-		code = Main([]string{"doctor", "--json"}, &out, &errB)
+		code = invocationIn(repo).Main([]string{"doctor", "--json"}, &out, &errB)
 		if code != 0 {
 			t.Fatalf("doctor com instância mínima: exit=%d out=%s", code, out.String())
 		}
@@ -654,13 +674,14 @@ func TestDoctorHealthyAndBrokenInstance(t *testing.T) {
 			t.Fatal(err)
 		}
 		out.Reset()
-		if code = Main([]string{"doctor"}, &out, &errB); code != 1 {
+		if code = invocationIn(repo).Main([]string{"doctor"}, &out, &errB); code != 1 {
 			t.Fatalf("instância v99 > motor v1 deve falhar: exit=%d", code)
 		}
-	})
+	}
 }
 
 func TestInstallEmbeddedFreshAndIdempotent(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := Main([]string{"install", repo, "--skip-mcp"}, &out, &errB); code != 0 {
@@ -738,6 +759,7 @@ func TestInstallEmbeddedFreshAndIdempotent(t *testing.T) {
 // failure message must say files were already written and name both
 // recovery paths (.pose-backup, git), not just "gate failed".
 func TestInstallGateFailureExplainsFilesWereAlreadyWritten(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	if err := os.MkdirAll(instPath(repo, "specs/broken"), 0o755); err != nil {
 		t.Fatal(err)
@@ -763,6 +785,7 @@ func TestInstallGateFailureExplainsFilesWereAlreadyWritten(t *testing.T) {
 }
 
 func TestInstallSeedsReviewPolicyAndProfilesWithoutOverwriting(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errOut bytes.Buffer
 	if code := cmdInstall([]string{repo, "--skip-mcp"}, &out, &errOut); code != 0 {
@@ -811,6 +834,7 @@ func hasPortugueseAccent(s string) bool {
 // said "Fill manually" and "No validation output detected" beside an outcome
 // passed in as manual (spec pose-validate-report-carries-its-run).
 func TestValidateReportRecordsTheRunItMade(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	module := filepath.Join(repo, "service")
 	if err := os.MkdirAll(module, 0o755); err != nil {
@@ -831,9 +855,9 @@ func TestValidateReportRecordsTheRunItMade(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(matrixDir, "validation-matrix.json"), []byte(matrix), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"validate", "--module", "service", "--report"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"validate", "--module", "service", "--report"}, &out, &errB); code != 0 {
 			t.Fatalf("validate --report exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		matches, _ := filepath.Glob(instPath(repo, "reports/*-standard-validate-native.md"))
@@ -854,5 +878,5 @@ func TestValidateReportRecordsTheRunItMade(t *testing.T) {
 		if _, err := os.Stat(instPath(repo, "reports/pose-validate.latest.log")); err == nil {
 			t.Error("the run's output was written to the tree; it is handed to the report in memory")
 		}
-	})
+	}
 }

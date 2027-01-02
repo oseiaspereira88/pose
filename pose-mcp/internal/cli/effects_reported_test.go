@@ -21,6 +21,7 @@ func gitIn(t *testing.T, dir string, args ...string) {
 }
 
 func TestUpdateRefusesAnEmptyGitDirectory(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, ".git"), 0o755); err != nil {
 		t.Fatal(err)
@@ -33,6 +34,7 @@ func TestUpdateRefusesAnEmptyGitDirectory(t *testing.T) {
 }
 
 func TestHooksInstallWhereGitRunsThem(t *testing.T) {
+	t.Parallel()
 	base, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -98,6 +100,7 @@ func TestAnUnsyncedInstallAdoptionSaysItAdopted(t *testing.T) {
 }
 
 func TestAnUnsyncedPolicyOutcomeIsAWarning(t *testing.T) {
+	t.Parallel()
 	var warned strings.Builder
 	durability := &posemodel.PublishDurabilityError{Path: "review.json", Err: errors.New("injected")}
 	if err := policyPublished(durability, &warned); err != nil {
@@ -232,6 +235,7 @@ func TestALostLogReadsAsAnUnfinishedEffect(t *testing.T) {
 }
 
 func TestDoctorReadsALostLogAsAnUnfinishedEffect(t *testing.T) {
+	t.Parallel()
 	root := stateTestRoot(t)
 	writeStateTestFile(t, root, ".pose/state/project-state.md", "---\nschema_version: 1\ngenerated_at: 2026-11-02T00:00:00Z\nbaseline_commit: "+strings.TrimSpace(runStateGit(t, root, "rev-parse", "HEAD"))+"\nrefresh_pending: spec_closeout published, refresh log not appended\n---\n")
 	f, ok := findDoctorFinding(doctorStateFindings(t, root), "state.freshness")

@@ -22,6 +22,7 @@ func amendmentHistoryStart(t *testing.T, root, slug, body string) {
 }
 
 func TestAmendmentHistoryFirstChangeSeedsRecordedStart(t *testing.T) {
+	t.Parallel()
 	for _, adopted := range []bool{false, true} {
 		t.Run(map[bool]string{false: "requirements", true: "nodes"}[adopted], func(t *testing.T) {
 			root := contractNodesCLIFixture(t, adopted)
@@ -47,6 +48,7 @@ func TestAmendmentHistoryFirstChangeSeedsRecordedStart(t *testing.T) {
 }
 
 func TestAmendmentHistoryInProgressFailsBeforeDone(t *testing.T) {
+	t.Parallel()
 	root, path := amendFixture(t)
 	if code, out := runAmend(t, root, "amended", "--baseline", "--author", "@core"); code != 0 {
 		t.Fatal(out)
@@ -69,6 +71,7 @@ func TestAmendmentHistoryInProgressFailsBeforeDone(t *testing.T) {
 }
 
 func TestAmendmentHistoryCloseRefusesBeforeTransition(t *testing.T) {
+	t.Parallel()
 	root := closeoutCLIFixture(t)
 	path := filepath.Join(root, ".pose/specs/alpha/spec.md")
 	if code, out := runAmend(t, root, "alpha", "--baseline", "--author", "@core"); code != 0 {
@@ -92,6 +95,7 @@ func TestAmendmentHistoryCloseRefusesBeforeTransition(t *testing.T) {
 }
 
 func TestAmendmentHistoryInvalidInputAndStartNeverSeedJournal(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []string{"invalid-option", "invalid-transition", "corrupt-start", "incomplete-start"} {
 		t.Run(tc, func(t *testing.T) {
 			root := contractNodesCLIFixture(t, true)
@@ -123,6 +127,7 @@ func TestAmendmentHistoryInvalidInputAndStartNeverSeedJournal(t *testing.T) {
 }
 
 func TestAmendmentHistoryLegacyAndExistingJournalStayAppendOnly(t *testing.T) {
+	t.Parallel()
 	root, path := amendFixture(t)
 	if code, out := runAmend(t, root, "amended", "--ids", "R1", "--change", "semantic", "--rationale", "legacy ack", "--author", "@core"); code != 0 {
 		t.Fatal(out)
@@ -148,6 +153,7 @@ func TestAmendmentHistoryLegacyAndExistingJournalStayAppendOnly(t *testing.T) {
 }
 
 func TestAmendmentHistoryFlatAddedAndTransitionKeepEarlierNodes(t *testing.T) {
+	t.Parallel()
 	for _, transition := range []bool{false, true} {
 		t.Run(map[bool]string{false: "added", true: "transition"}[transition], func(t *testing.T) {
 			root := contractNodesCLIFixture(t, true)

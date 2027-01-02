@@ -60,7 +60,7 @@ func (s actionProjection) reviewCapability(r ActionRequest, now time.Time) strin
 		if len(r.Review.Agents) > 0 && !slices.Contains(r.Review.Agents, name) {
 			continue
 		}
-		adapter, ok := policy.agentAdapter(name, r.Review.Purpose)
+		adapter, ok := policy.AgentAdapter(name, r.Review.Purpose)
 		if ok && len(adapter.Command) > 0 && a.State == DelegationAgentAvailable && r.RequestedBy.Principal != "agent:"+name {
 			return "candidate-recheck-independence-and-run-proof"
 		}

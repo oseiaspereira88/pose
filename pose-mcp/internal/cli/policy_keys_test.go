@@ -33,6 +33,7 @@ var policyFilesWithoutAModelledStruct = map[string]string{
 }
 
 func TestEveryShippedPolicyIsHeldToItsKeysOrExempted(t *testing.T) {
+	t.Parallel()
 	entries, err := fs.ReadDir(scaffold.Dist(), ".pose/policy")
 	if err != nil {
 		t.Fatalf("reading the shipped policies: %v", err)
@@ -78,6 +79,7 @@ func TestEveryShippedPolicyIsHeldToItsKeysOrExempted(t *testing.T) {
 // actually read — which is the whole reason the review list was derived rather
 // than written down.
 func TestPolicyKeyChecksDeriveTheirKeysFromTheStructs(t *testing.T) {
+	t.Parallel()
 	for _, check := range policyKeyChecks() {
 		if len(check.known) == 0 {
 			t.Errorf("%s has no known keys, so every key in the file would be reported unread", check.file)
@@ -94,6 +96,7 @@ func TestPolicyKeyChecksDeriveTheirKeysFromTheStructs(t *testing.T) {
 // which is the finding inverted: it would tell an operator to delete settings
 // the engine does use.
 func TestCapabilityPolicyKeysCoverBothReaders(t *testing.T) {
+	t.Parallel()
 	var known []string
 	for _, check := range policyKeyChecks() {
 		if check.file == "capabilities.json" {

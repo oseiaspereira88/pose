@@ -3,6 +3,8 @@ package core
 import (
 	"fmt"
 	"io/fs"
+	"path/filepath"
+	"strings"
 )
 
 // Files is what one operation reads and changes. Paths are OS paths; a
@@ -90,4 +92,39 @@ func DirectoryMetadataBytes(entries []fs.DirEntry) int64 {
 		total += int64(len(entry.Name())*2 + len(fmt.Sprintf("%s\x00%o", entry.Name(), entry.Type())) + 128)
 	}
 	return total
+}
+
+// PathResolver resolves the links of a path.
+type PathResolver interface {
+	EvalSymlinks(name string) (string, error)
+}
+
+// SameRoot reports that two paths name one project root, links resolved.
+func SameRoot(files PathResolver, a, b string) bool {
+	clean := func(p string) string {
+		if real, err := files.EvalSymlinks(p); err == nil {
+			p = real
+		}
+		abs, _ := filepath.Abs(p)
+		return filepath.Clean(abs)
+	}
+	return clean(a) == clean(b)
+}
+
+// PathWithin reports whether path resolves inside root. Callers must not
+// label a lost read, which returns an error, an escape.
+func PathWithin(files PathResolver, root, path string) (bool, error) {
+	base, err := files.EvalSymlinks(root)
+	if err != nil {
+		return false, err
+	}
+	real, err := files.EvalSymlinks(path)
+	if err != nil {
+		return false, err
+	}
+	rel, err := filepath.Rel(base, real)
+	if err != nil {
+		return false, err
+	}
+	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)), nil
 }

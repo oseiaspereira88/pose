@@ -125,49 +125,7 @@ func isAdministrativePathIn(layout int, p string) bool {
 // directory is outside this contract (ADR validation-evidence-binds-to-validated-material).
 var recordExtensions = map[string]bool{".json": true, ".jsonl": true, ".ndjson": true, ".md": true, ".txt": true, ".log": true, ".transcript": true}
 
-// TreeEntry is one entry of the validated head's tree.
-type TreeEntry struct{ Mode, Blob string }
-
 func regularMode(mode string) bool { return mode == "100644" || mode == "100755" }
-
-// MaterialInputs are what a material digest is computed from: the paths a change
-// set names (both sides of a rename, and the validation matrix) and the
-// destinations of renames. They are stored with the set so the digest can be
-// recomputed against the current tree without the commits' own records.
-type MaterialInputs struct {
-	Names []string `json:"names"`
-	Moved []string `json:"moved,omitempty"`
-}
-
-// MaterialInputsOf derives the inputs from per-commit path records. They must
-// be unmerged: folding a create and a later rename into one creation would hide
-// that the file moved into a class.
-func MaterialInputsOf(paths []ObservedPath) MaterialInputs {
-	names := map[string]bool{".pose/indexes/validation-matrix.json": true}
-	moved := map[string]bool{}
-	for _, p := range paths {
-		for _, name := range []string{p.Path, p.OldPath, p.NewPath} {
-			if name != "" {
-				names[name] = true
-			}
-		}
-		// A rename destination is material whatever directory it lands in:
-		// otherwise moving a source file into a class would hide its later edits.
-		if p.OldPath != "" && p.NewPath != "" {
-			moved[p.NewPath] = true
-		}
-	}
-	in := MaterialInputs{}
-	for name := range names {
-		in.Names = append(in.Names, name)
-	}
-	for name := range moved {
-		in.Moved = append(in.Moved, name)
-	}
-	sort.Strings(in.Names)
-	sort.Strings(in.Moved)
-	return in
-}
 
 // MaterialSetDigest digests the head state of the material a change set
 // touched: every path it names (both sides of a rename) with its mode and blob
@@ -203,11 +161,6 @@ func MaterialSetDigestIn(layout int, in MaterialInputs, tree map[string]TreeEntr
 	}
 	return "sha256:" + hex.EncodeToString(h.Sum(nil))
 }
-
-// MaterialDigestUnreadable marks a change set whose head tree could not be read
-// or whose checkout is not complete. It never binds evidence and never lets
-// evidence recorded without it pass as current.
-const MaterialDigestUnreadable = "unreadable"
 
 // MaterialBindingUnavailable is recorded for a scope whose material cannot be
 // established, so the result is stale for it instead of falling back to the
@@ -273,18 +226,6 @@ func ScopedMaterialDigest(graph DeliveryIntegrityGraph, spec string) string {
 	}{engineVersion, claims, digests})
 	sum := sha256.Sum256(raw)
 	return "sha256:" + hex.EncodeToString(sum[:])
-}
-
-// withoutMaterialDigest copies change sets without the material digest, so the
-// commit-bound digests keep the representation results were recorded against.
-func withoutMaterialDigest(sets []ChangeSet) []ChangeSet {
-	out := make([]ChangeSet, len(sets))
-	for i, set := range sets {
-		set.MaterialDigest = ""
-		set.MaterialInputs = nil
-		out[i] = set
-	}
-	return out
 }
 
 // CurrentMaterialDigests recomputes the material digest of each set from its

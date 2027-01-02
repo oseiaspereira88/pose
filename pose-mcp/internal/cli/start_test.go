@@ -24,12 +24,11 @@ func startCLIFixture(t *testing.T, adopted bool) string {
 			t.Fatalf("git %v: %v %s", args, err, out)
 		}
 	}
-	t.Setenv("POSE_PROJECT_ROOTS", "")
-	t.Setenv("POSE_DEFAULT_PROJECT_ID", "")
 	return root
 }
 
 func TestABMAtomicStartCLIPreviewApplyStatus(t *testing.T) {
+	t.Parallel()
 	root := startCLIFixture(t, true)
 	out, errOut, code := runCLI(t, root, "start", "spec:work", "--json")
 	if code != 0 {
@@ -58,6 +57,7 @@ func TestABMAtomicStartCLIPreviewApplyStatus(t *testing.T) {
 }
 
 func TestABMAtomicStartCLIApplyNeedsCapability(t *testing.T) {
+	t.Parallel()
 	root := startCLIFixture(t, false)
 	out, _, _ := runCLI(t, root, "start", "spec:work", "--json")
 	var plan posepkg.StartPlan

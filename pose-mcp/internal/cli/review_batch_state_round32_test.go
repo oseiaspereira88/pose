@@ -10,6 +10,7 @@ import (
 // Batch round 32, N406: a batch record whose state is missing or unknown is
 // not taken for a finished batch: the lookup says it cannot tell.
 func TestABatchRecordWithAnUnknownStateIsNotClosed(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	dir, err := batchGitDir(root)
 	if err != nil {

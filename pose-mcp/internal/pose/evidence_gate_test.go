@@ -118,7 +118,7 @@ func TestClosedScopeKeepsItsDerivedSeal(t *testing.T) {
 		if err != nil || !plan.Terminal {
 			t.Fatalf("%s: closeout lost the approval: %+v %v", when, plan, err)
 		}
-		_, _, _, _, _, _, blockers := federatedProofFor(s).prove(NativeFiles(), ArtifactRef{Kind: "spec", Slug: "backend", Project: "source"}, gitHeadAtRoot(root))
+		blockers := federatedProofFor(s).prove(NativeFiles(), ArtifactRef{Kind: "spec", Slug: "backend", Project: "source"}, gitHeadAtRoot(root)).Blockers
 		if len(blockers) != 0 {
 			t.Fatalf("%s: a consumer lost the proof: %v", when, blockers)
 		}

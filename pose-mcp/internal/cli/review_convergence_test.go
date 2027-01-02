@@ -14,6 +14,7 @@ import (
 // reviewer in the run's recorded brief notes (R2), and draft-check advises on
 // a blocker the rule makes a follow-up (R3).
 func TestTheConvergenceRuleReachesTheReviewer(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	path := filepath.Join(root, ".pose/policy/review.json")
 	raw, err := os.ReadFile(path)
@@ -59,6 +60,7 @@ func TestTheConvergenceRuleReachesTheReviewer(t *testing.T) {
 // Batch round 14, convergence F6: notes at the --note-file limit still
 // dispatch when the policy puts its rule before them.
 func TestNotesAtTheLimitDispatchWithTheRule(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	path := filepath.Join(root, ".pose/policy/review.json")
 	raw, err := os.ReadFile(path)
@@ -87,6 +89,7 @@ func TestNotesAtTheLimitDispatchWithTheRule(t *testing.T) {
 // Batch round 15, convergence N1: with the rule in the policy, a request
 // binds the brief the dispatch renders, and the preview shows the rule.
 func TestARequestBindsTheBriefWithTheConvergenceRule(t *testing.T) {
+	t.Parallel()
 	root, _, _ := cliProvenanceInstance(t, func(root, _ string) {
 		path := filepath.Join(root, ".pose/policy/review.json")
 		policy := map[string]any{}
@@ -116,6 +119,7 @@ func TestARequestBindsTheBriefWithTheConvergenceRule(t *testing.T) {
 // Batch round 15, N2: a bare draft outside the parser's bounds or with an
 // identifier the parser refuses gives no advice.
 func TestABareDraftOutsideTheBoundsGivesNoAdvice(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	path := filepath.Join(root, ".pose/policy/review.json")
 	raw, _ := os.ReadFile(path)

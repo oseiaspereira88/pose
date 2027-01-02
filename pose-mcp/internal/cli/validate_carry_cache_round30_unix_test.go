@@ -3,6 +3,7 @@
 package cli
 
 import (
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,6 +16,7 @@ import (
 // own files; and the seed never writes through a link nor outside the
 // administrative records.
 func TestTheCarryCacheAndSeedStayInTheirFiles(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	carryCacheGit(t, root, "init", "-q", "-b", "main")
 	os.WriteFile(filepath.Join(root, "a"), []byte("a"), 0o644)
@@ -22,7 +24,7 @@ func TestTheCarryCacheAndSeedStayInTheirFiles(t *testing.T) {
 	carryCacheGit(t, root, "commit", "-q", "-m", "a")
 	head := carryCacheGit(t, root, "rev-parse", "HEAD")
 	writeCloseoutCLIFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"enabled":true,"results_path":".pose/results/v.json"}`+"\n")
-	dir, err := validationCarryCacheDir(root)
+	dir, err := validationCheckout(root).CacheDir()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,15 +51,15 @@ func TestTheCarryCacheAndSeedStayInTheirFiles(t *testing.T) {
 	// N4: an unrelated JSON file in the cache directory is never pruned.
 	foreign := filepath.Join(dir, "notes.json")
 	os.WriteFile(foreign, []byte("{}"), 0o644)
-	for i := 0; i < validationCarryCacheKeep+2; i++ {
-		keepValidationForCarry(root, validationRunResult{Mode: "strict", GitHead: strings.Repeat("ab", 19) + string(rune('a'+i%6)) + string(rune('a'+i/6)), Outcome: "pass"})
+	for i := 0; i < valcap.CacheKeep+2; i++ {
+		keepForCarry(root, validationRunResult{Mode: "strict", GitHead: strings.Repeat("ab", 19) + string(rune('a'+i%6)) + string(rune('a'+i/6)), Outcome: "pass"})
 	}
 	if _, err := os.Stat(foreign); err != nil {
 		t.Fatalf("N4: pruning deleted a file the cache does not own: %v", err)
 	}
 	// N1: a results path that is a link to a file outside is replaced, not
 	// written through.
-	keepValidationForCarry(root, validationRunResult{Mode: "strict", GitHead: head, Outcome: "pass"})
+	keepForCarry(root, validationRunResult{Mode: "strict", GitHead: head, Outcome: "pass"})
 	outside := filepath.Join(t.TempDir(), "victim.json")
 	os.WriteFile(outside, []byte("keep"), 0o644)
 	os.MkdirAll(filepath.Join(root, ".pose/results"), 0o755)

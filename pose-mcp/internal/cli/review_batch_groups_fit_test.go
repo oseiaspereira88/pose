@@ -13,6 +13,7 @@ func (f *fieldLines) Field(name, value string) { f.lines = append(f.lines, name+
 // groups the largest group is split in two, members in order, until the
 // groups reach the workers or no group has more than one member.
 func TestGroupsAreSplitToFitTheWorkers(t *testing.T) {
+	t.Parallel()
 	groups := []reviewBatchGroup{{Name: "big", Members: []string{"a", "b", "c", "d", "e"}}, {Name: "small", Members: []string{"x", "y"}}}
 	got := splitGroupsToFit(groups, 4)
 	names := []string{}
@@ -63,9 +64,8 @@ func TestGroupsAreSplitToFitTheWorkers(t *testing.T) {
 // R2 with the setting, D2 and R3: an integer parallelism splits, groups does
 // not, and the status shows each part with its reason.
 func TestBatchGroupsFitTheResolvedParallelism(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
-	t.Cleanup(func() { reviewBatchParallel = 0 })
-	reviewBatchParallel = 0
 	groups := []reviewBatchGroup{{Name: "big", Members: []string{"a", "b", "c"}}}
 	if code, out, errOut := runPoseSplit(t, root, "settings", "set", "review.batch_parallel_groups", "3", "--apply"); code != 0 {
 		t.Fatalf("settings set: %s %s", out, errOut)
@@ -91,6 +91,7 @@ func TestBatchGroupsFitTheResolvedParallelism(t *testing.T) {
 // Batch round 28, F2: a group linked through a central spec is split so
 // each part stays linked; no part holds members with no link between them.
 func TestASplitKeepsEachPartLinked(t *testing.T) {
+	t.Parallel()
 	star := reviewBatchGroup{Name: "g", Members: []string{"a", "center", "c", "d"}, Edges: [][2]string{{"center", "a"}, {"center", "c"}, {"center", "d"}}}
 	out := splitGroupsToFit([]reviewBatchGroup{star}, 2)
 	if len(out) != 2 {
@@ -115,6 +116,7 @@ func TestASplitKeepsEachPartLinked(t *testing.T) {
 // workers the run resolves: a prepare split for four workers is joined back
 // for one, and spread again for more; a started part keeps its identity.
 func TestARunFitsTheFreshGroupsToItsWorkers(t *testing.T) {
+	t.Parallel()
 	members := []string{"a", "b", "c", "d"}
 	edges := [][2]string{{"a", "b"}, {"b", "c"}, {"c", "d"}}
 	batch := func() *reviewBatch {

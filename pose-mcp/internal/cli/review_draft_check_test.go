@@ -98,6 +98,7 @@ func TestReviewDraftCheckMatchesTheConclusionStep(t *testing.T) {
 
 // The same refusal at the conclusion step, so the check cannot drift from it.
 func TestReviewDraftCheckRefusalIsTheConclusionRefusal(t *testing.T) {
+	t.Parallel()
 	root, draftPath, bundleID := cliProvenanceInstance(t)
 	s := posemodel.ProjectRead{Root: root}
 	writeRunConclusion(t, s, bundleID, draftPath)
@@ -129,6 +130,7 @@ func TestReviewDraftCheckRefusalIsTheConclusionRefusal(t *testing.T) {
 // with its size and the limit; a completed run nothing concluded names the
 // command that concludes it.
 func TestDelegateNamesTheNoteLimitAndTheConclusionStep(t *testing.T) {
+	t.Parallel()
 	root, draftPath, bundleID := cliProvenanceInstance(t)
 	s := posemodel.ProjectRead{Root: root}
 	writeRunConclusion(t, s, bundleID, draftPath)

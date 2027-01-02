@@ -1,5 +1,7 @@
 package pose
 
+import "github.com/harne8/pose-mcp/internal/delegation"
+
 // Delegated review dispatch (spec pose-delegated-review-dispatch, roadmap
 // delegated-review).
 //
@@ -12,6 +14,7 @@ package pose
 
 import (
 	"github.com/harne8/pose-mcp/internal/core"
+	"github.com/harne8/pose-mcp/internal/delivery"
 
 	"bytes"
 	"context"
@@ -56,48 +59,7 @@ var duringBaselineSnapshot = func(stopSetup func()) {}
 // child shorten it (spec pose-cli-test-wall-time R1).
 var AdapterPipeGrace = 5 * time.Second
 
-// ReviewersPolicySchemaVersion versions .pose/policy/reviewers.json.
-const ReviewersPolicySchemaVersion = 1
-
 const reviewRunsDir = ".pose/review-runs"
-
-// ReviewerAdapter is one configured reviewer command.
-type ReviewerAdapter struct {
-	Containment *ReviewerContainment `json:"containment,omitempty"`
-	// Command is the argv; "{output}" is replaced by a file the reviewer may
-	// write its final message to. The brief arrives on stdin and the working
-	// directory is the disposable worktree.
-	Executor         string           `json:"executor,omitempty"`
-	Command          []string         `json:"command"`
-	Vendor           string           `json:"vendor"`
-	Model            string           `json:"model"`
-	Timeout          string           `json:"timeout,omitempty"`
-	MaxRunsPerBundle int              `json:"max_runs_per_bundle,omitempty"`
-	Limit            *ReviewerLimit   `json:"limit,omitempty"`
-	Session          *ReviewerSession `json:"session,omitempty"`
-	Resume           *ReviewerResume  `json:"resume,omitempty"`
-	// Events and Effort come from a delegation.json agent (schema 2); a
-	// schema 1 adapter has neither, so its projection is unchanged.
-	Events string          `json:"events,omitempty"`
-	Effort *ReviewerEffort `json:"effort,omitempty"`
-}
-
-// ReviewersPolicy is .pose/policy/reviewers.json.
-type ReviewersPolicy struct {
-	Provenance    *ReviewRunProvenancePolicy `json:"provenance,omitempty"`
-	SchemaVersion int                        `json:"schema_version"`
-	Adapters      map[string]ReviewerAdapter `json:"adapters"`
-}
-
-// ExampleReviewersPolicy is what POSE suggests and never enables by itself.
-func ExampleReviewersPolicy() ReviewersPolicy {
-	return ReviewersPolicy{SchemaVersion: ReviewersPolicySchemaVersion, Adapters: map[string]ReviewerAdapter{
-		"codex": {Command: []string{"codex", "exec", "-m", "gpt-6.1-sol", "-c", `model_reasoning_effort="medium"`, "-s", "read-only", "--skip-git-repo-check", "-o", "{output}", "-"},
-			Vendor: "openai", Model: "gpt-6.1-sol", Timeout: "60m", MaxRunsPerBundle: 3},
-		"claude": {Command: []string{"claude", "-p", "--model", "claude-opus-5-5", "--permission-mode", "plan"},
-			Vendor: "anthropic", Model: "claude-opus-5-5", Timeout: "60m", MaxRunsPerBundle: 3},
-	}}
-}
 
 // LoadReviewersPolicy reads the adapters of the review purpose; an absent
 // policy means none.
@@ -113,179 +75,20 @@ func (s ReviewSettings) LoadReviewersPolicyFor(kind string) (ReviewersPolicy, bo
 	if err != nil || !found {
 		return ReviewersPolicy{}, false, err
 	}
-	return policy.reviewersView(DelegationPurposeForKind(kind)), true, nil
+	return policy.ReviewersView(delegation.DelegationPurposeForKind(kind)), true, nil
 }
 
 // activeDelegationPolicyPath is the policy file the engine reads now.
 func activeDelegationPolicyPath(root string) string {
-	if _, err := os.Lstat(filepath.Join(InstancePath(root, delegationPolicyPath))); err == nil {
-		return delegationPolicyPath
+	if _, err := os.Lstat(filepath.Join(InstancePath(root, delegation.DelegationPolicyPath))); err == nil {
+		return delegation.DelegationPolicyPath
 	}
-	return reviewersPolicyPath
-}
-
-func parseReviewersPolicy(raw []byte) (ReviewersPolicy, error) {
-	var policy ReviewersPolicy
-	if err := json.Unmarshal(raw, &policy); err != nil {
-		return ReviewersPolicy{}, fmt.Errorf("pose: invalid .pose/policy/reviewers.json: %w", err)
-	}
-	if policy.SchemaVersion != ReviewersPolicySchemaVersion {
-		return ReviewersPolicy{}, fmt.Errorf("pose: .pose/policy/reviewers.json schema_version %d is not supported", policy.SchemaVersion)
-	}
-	if err := validateExplicitReviewBudget(raw); err != nil {
-		return ReviewersPolicy{}, err
-	}
-	if err := validateRunProvenancePolicy(policy); err != nil {
-		return ReviewersPolicy{}, err
-	}
-	for name, adapter := range policy.Adapters {
-		if adapter.Events != "" || adapter.Effort != nil {
-			return ReviewersPolicy{}, fmt.Errorf("pose: reviewer adapter %s: events and effort are delegation.json fields", name)
-		}
-		if _, err := ResolveReviewerContainment(adapter); err != nil {
-			return ReviewersPolicy{}, fmt.Errorf("adapter %s: %w", name, err)
-		}
-		if err := validateContinuityAdapter(adapter); err != nil {
-			return ReviewersPolicy{}, fmt.Errorf("pose: reviewer adapter %s: %w", name, err)
-		}
-		if len(adapter.Command) == 0 || adapter.Vendor == "" || adapter.Model == "" {
-			return ReviewersPolicy{}, fmt.Errorf("pose: reviewer adapter %s needs command, vendor and model", name)
-		}
-		if adapter.Timeout != "" {
-			if _, err := time.ParseDuration(adapter.Timeout); err != nil {
-				return ReviewersPolicy{}, fmt.Errorf("pose: reviewer adapter %s timeout: %w", name, err)
-			}
-		}
-	}
-	return policy, nil
-}
-
-// ReviewRun is one recorded dispatch.
-type ReviewRun struct {
-	Safety              *ReviewExecutionSafety `json:"safety,omitempty"`
-	Provenance          *ReviewRunProvenance   `json:"provenance,omitempty"`
-	sessionForRedaction string
-	eventsBytes         []byte
-	// answerSource is where the dispatch took the run's output from (file,
-	// stream-final, transcript-tail, none), whether or not provenance
-	// records it: the classifiers read the selected answer from it (batch
-	// round 31, N81).
-	answerSource string
-	Resumes      string `json:"resumes,omitempty"`
-	// Nudged says this continuation's brief opened with the nudge an
-	// unengaged or no-final session receives; a session is nudged once,
-	// whatever resumed it before (batch round 24 of
-	// pose-review-resumes-an-unengaged-session, Nudge-R2-History).
-	Nudged bool `json:"nudged,omitempty"`
-	// ResumesSession marks a task that continued a session POSE never
-	// recorded, named by its caller (spec pose-delegation-parity-gate SA-07).
-	ResumesSession bool `json:"resumes_session,omitempty"`
-	// HandsOffFrom names the run this one continues with another agent, and
-	// HandoffDigest the section its brief added (spec
-	// pose-delegation-handoff R4, R5).
-	HandsOffFrom  string `json:"hands_off_from,omitempty"`
-	HandoffDigest string `json:"handoff_digest,omitempty"`
-	// HandoffRenderer is the version of the renderer that listed the
-	// predecessor's commands in the section; absent on runs recorded before it.
-	HandoffRenderer int                 `json:"handoff_renderer,omitempty"`
-	Interruption    *ReviewInterruption `json:"interruption,omitempty"`
-	SessionDigest   string              `json:"session_digest,omitempty"`
-	TreeDigest      string              `json:"tree_digest,omitempty"`
-	BriefNotes      string              `json:"brief_notes,omitempty"`
-	PartialDigest   string              `json:"partial_digest,omitempty"`
-	LimitOf         string              `json:"limit_of,omitempty"`
-	LedgerVersion   int                 `json:"ledger_version,omitempty"`
-	AttemptID       string              `json:"attempt_id,omitempty"`
-	Reason          string              `json:"reason,omitempty"`
-	SchemaVersion   int                 `json:"schema_version"`
-	RunID           string              `json:"run_id"`
-	Scope           string              `json:"scope"`
-	BundleID        string              `json:"bundle_id"`
-	BundleDigest    string              `json:"bundle_digest"`
-	SealedCommit    string              `json:"sealed_commit"`
-	// CheckoutBasis is "batch-head" for a run checked out at the batch head,
-	// past the bundle's checkout commit; BatchCommits are the other specs'
-	// commits in between and BatchTouched the subject entries they changed
-	// (spec pose-batch-review-checks-out-the-batch-head).
-	CheckoutBasis string              `json:"checkout_basis,omitempty"`
-	BatchCommits  []ReviewBatchCommit `json:"batch_commits,omitempty"`
-	BatchTouched  []string            `json:"batch_touched,omitempty"`
-	// BatchCommitsRange is the size of a range past the bound, when
-	// BatchCommits holds only the commits that changed the subject entries.
-	BatchCommitsRange int    `json:"batch_commits_range,omitempty"`
-	Kind              string `json:"kind"`
-	BriefDigest       string `json:"brief_digest"`
-	Adapter           string `json:"adapter"`
-	Vendor            string `json:"vendor"`
-	Model             string `json:"model"`
-	StartedAt         string `json:"started_at"`
-	EndedAt           string `json:"ended_at"`
-	ExitCode          int    `json:"exit_code"`
-	Status            string `json:"status"`
-	Failure           string `json:"failure,omitempty"`
-	TranscriptDigest  string `json:"transcript_digest"`
-	TranscriptPath    string `json:"transcript_path"`
-	Output            string `json:"output"`
-	PolicyDigest      string `json:"policy_digest,omitempty"`
-	Supersedes        string `json:"supersedes,omitempty"`
-	// Label, Purpose and Lead are given by pose delegate; EnvRemoved names the
-	// parent session variables the child did not receive (never their values);
-	// Events and EventsDigest bind the normalized event stream kept beside
-	// the transcript (spec pose-delegation-surface R8, R9, R11).
-	Label   string `json:"label,omitempty"`
-	Purpose string `json:"purpose,omitempty"`
-	Lead    string `json:"lead,omitempty"`
-	// Independence is the --independence opt-in of the dispatch; a
-	// continuation or handoff routes under it, never under a weaker level
-	// (batch round 24 of pose-reviewer-independence-levels, F10).
-	Independence string   `json:"independence,omitempty"`
-	EnvRemoved   []string `json:"env_removed,omitempty"`
-	Events       string   `json:"events,omitempty"`
-	EventsDigest string   `json:"events_digest,omitempty"`
-	SupersededBy string   `json:"superseded_by,omitempty"`
-	// Routing is how the run's agent was chosen and IndependenceAchieved what
-	// it achieved against the implementation (spec pose-delegation-routing R8).
-	Routing              *DelegationRoutingRecord `json:"routing,omitempty"`
-	IndependenceAchieved string                   `json:"independence_achieved,omitempty"`
-	// A task run (spec pose-delegation-task) records the access it ran with,
-	// its directory and flags, the argv it ran, and the digests of the prompt
-	// and the error stream kept beside its record; Recorded is --record.
-	Access       string   `json:"access,omitempty"`
-	Dir          string   `json:"dir,omitempty"`
-	AddDirs      []string `json:"add_dirs,omitempty"`
-	NoNetwork    bool     `json:"no_network,omitempty"`
-	Recorded     bool     `json:"recorded,omitempty"`
-	Argv         []string `json:"argv,omitempty"`
-	PromptDigest string   `json:"prompt_digest,omitempty"`
-	Effort       string   `json:"effort,omitempty"`
-	StderrDigest string   `json:"stderr_digest,omitempty"`
-	// Round is the round of the scope the run reviewed, DraftProblems what
-	// keeps its draft from counting for that round, and Thread how its session
-	// relates to the previous round's (spec
-	// pose-delegated-review-round-protocol R1, R4, R6).
-	Round int `json:"round,omitempty"`
-	// BriefRound is what the run's brief said about earlier rounds; the
-	// brief is re-rendered from it to verify, resume or hand off the run
-	// (spec pose-run-verification-pins-brief-inputs R1, R2).
-	BriefRound    *ReviewBriefRound `json:"brief_round,omitempty"`
-	DraftProblems []string          `json:"draft_problems,omitempty"`
-	Thread        *ReviewThread     `json:"thread,omitempty"`
-	// Group names the review group the run belongs to: bundles reviewed in
-	// one agent session, each run continuing the previous member's (spec
-	// pose-review-groups-share-a-session).
-	Group string `json:"group,omitempty"`
-	Path  string `json:"-"`
-	// eventsDir is where a task run's files are; a review run's are in
-	// reviewRunsDir.
-	eventsDir string
+	return delegation.ReviewersPolicyPath
 }
 
 // Review run states.
 const (
-	ReviewRunCompleted   = "completed"
-	ReviewRunFailed      = "failed"
-	ReviewRunInterrupted = "interrupted"
-	ReviewRunStale       = "stale"
+	ReviewRunStale = "stale"
 )
 
 // ListReviewRuns returns the recorded runs for bundleID ("" for all).
@@ -579,7 +382,7 @@ func (s ReviewRunReader) readReviewRunsWitnessed(scope string, witnessed *[]Revi
 			// chain (a resume keeps it, a handoff changes it).
 			found := false
 			for _, a := range attempts {
-				if a.AttemptID == run.AttemptID && a.BundleDigest == run.BundleDigest && a.Scope == run.Scope && (a.Adapter == run.Adapter || run.continues() != "") && a.Reason == run.Reason {
+				if a.AttemptID == run.AttemptID && a.BundleDigest == run.BundleDigest && a.Scope == run.Scope && (a.Adapter == run.Adapter || run.Continues() != "") && a.Reason == run.Reason {
 					found = true
 					break
 				}
@@ -897,8 +700,8 @@ func (s DispatchPlanner) planReviewDispatch(ctx context.Context, target, kind, n
 	}
 	continued := map[string]bool{}
 	for _, r := range runs {
-		if r.continues() != "" {
-			continued[r.continues()] = true
+		if r.Continues() != "" {
+			continued[r.Continues()] = true
 		}
 	}
 	for _, prior := range runs {
@@ -910,7 +713,7 @@ func (s DispatchPlanner) planReviewDispatch(ctx context.Context, target, kind, n
 	if err != nil {
 		return DispatchPlan{}, err
 	}
-	if _, _, err := reviewAdapterEnvironment(config, "", brief.Text, notes); err != nil {
+	if _, _, err := delegation.ReviewAdapterEnvironment(config, "", brief.Text, notes); err != nil {
 		return DispatchPlan{}, err
 	}
 	plan.PriorRuns = currentCount
@@ -985,7 +788,7 @@ func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan D
 		}
 		return existingReviewDispatchResult(*fresh.Existing)
 	}
-	if _, _, err := reviewAdapterEnvironment(plan.Config, "", plan.Brief.Text, plan.notes); err != nil {
+	if _, _, err := delegation.ReviewAdapterEnvironment(plan.Config, "", plan.Brief.Text, plan.notes); err != nil {
 		return ReviewRun{}, err
 	}
 	run := ReviewRun{Provenance: plan.provenance, BriefNotes: plan.notes, LimitOf: plan.LimitOf, SchemaVersion: 1, Scope: plan.Brief.Scope, BundleID: plan.Bundle.BundleID, BundleDigest: plan.Bundle.BundleDigest,
@@ -997,7 +800,7 @@ func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan D
 	}
 	impl := plan.Implementation()
 	run.IndependenceAchieved = AchievedIndependence(impl.Vendor, impl.Model, plan.Config.Vendor, plan.Config.Model)
-	safety, err := ResolveReviewerContainment(plan.Config)
+	safety, err := delegation.ResolveReviewerContainment(plan.Config, ReviewHost())
 	if err != nil {
 		return ReviewRun{}, err
 	}
@@ -1019,7 +822,7 @@ func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan D
 			return
 		}
 		cleaned = true
-		outcome := NewOperationResult("review.dispatch.cleanup", run.Scope)
+		outcome := core.NewOperationResult("review.dispatch.cleanup", run.Scope)
 		outcome.StepsRun = append(outcome.StepsRun, OperationStep{ID: "cleanup", Result: "done"})
 		if terminationFailed {
 			cleanupErr = fmt.Errorf("process termination incomplete; runtime resources retained")
@@ -1059,7 +862,7 @@ func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan D
 			status, failure = ReviewRunFailed, "cancelled by pose delegate cancel"
 			run.Safety.ExecutionCause = "cancelled"
 		}
-		run.sessionForRedaction = ""
+		run.SessionForRedaction = ""
 		run.Status, run.Failure = status, failure
 		if status != ReviewRunInterrupted {
 			run.Interruption, run.PartialDigest = nil, ""
@@ -1095,7 +898,7 @@ func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan D
 		run.Provenance = fresh.provenance
 		run.AttemptID, run.Reason = fresh.predecessor.AttemptID, fresh.predecessor.Reason
 		if fresh.handoff {
-			run.HandsOffFrom, run.HandoffDigest, run.HandoffRenderer = fresh.predecessor.RunID, digestBytes([]byte(fresh.handoffSection)), handoffRenderer
+			run.HandsOffFrom, run.HandoffDigest, run.HandoffRenderer = fresh.predecessor.RunID, digestBytes([]byte(fresh.handoffSection)), delegation.HandoffRenderer
 		} else {
 			run.Resumes = fresh.predecessor.RunID
 			run.Nudged = fresh.nudged
@@ -1234,7 +1037,7 @@ func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan D
 			// 3): the thread, the brief and the provenance say so.
 			why = "the previous round's checkout path " + filepath.Join(os.TempDir(), source) + " was taken after the round was planned"
 			tmp, err = reviewRunRuntimeDir(run.AttemptID)
-			if err == nil && plan.thread.continued() {
+			if err == nil && plan.thread.Continued() {
 				if ferr := startFreshAfterLostSession(s.root, s.files, s.reviewers, &plan, &run, why, "in its own directory"); ferr != nil {
 					// The replacement directory holds nothing yet; its removal
 					// is the run's cleanup, reported with the run (review
@@ -1482,10 +1285,10 @@ func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan D
 	run.TreeDigest = digestBytes(rawTree)
 	outputFile := filepath.Join(tmp, "output.txt")
 	command := plan.Config.Command
-	if plan.predecessor != nil && !plan.handoff || plan.thread.continued() {
+	if plan.predecessor != nil && !plan.handoff || plan.thread.Continued() {
 		command = plan.Config.Resume.Command
 	}
-	argv := ReviewerArgv(command, outputFile, plan.session, plan.Effort, plan.Config.Effort)
+	argv := delegation.ReviewerArgv(command, outputFile, plan.session, plan.Effort, plan.Config.Effort)
 	timeout := time.Duration(safety.TimeoutMS) * time.Millisecond
 	execPath := argv[0]
 	if run.Provenance != nil {
@@ -1559,7 +1362,7 @@ func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan D
 	}
 	cmd.Dir = worktree
 	cmd.Stdin = strings.NewReader(plan.Brief.Text)
-	env, secrets, err := reviewAdapterEnvironment(plan.Config, tmp, plan.Brief.Text, plan.notes)
+	env, secrets, err := delegation.ReviewAdapterEnvironment(plan.Config, tmp, plan.Brief.Text, plan.notes)
 	if err != nil {
 		run.BriefNotes = ""
 		unpipe()
@@ -1812,7 +1615,7 @@ func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan D
 			run.Provenance.OutputSource = "none"
 		}
 	} else {
-		run.Output = tail(string(transcript), 20000)
+		run.Output = delegation.Tail(string(transcript), 20000)
 		if len(transcript) > 20000 || int64(len(transcript)) > safety.OutputBytes {
 			safety.CaptureComplete = false
 		}
@@ -1856,18 +1659,18 @@ func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan D
 		var redactErr error
 		raw := transcript
 		captureStage = "stdout"
-		transcript, redactErr = redactReviewCapture(transcript, secrets, run.sessionForRedaction, safety.StreamBytes)
+		transcript, redactErr = delegation.RedactReviewCapture(transcript, secrets, run.SessionForRedaction, safety.StreamBytes)
 		var output []byte
 		if redactErr == nil {
 			captureStage = "final output"
-			output, redactErr = redactReviewCapture([]byte(run.Output), secrets, run.sessionForRedaction, safety.OutputBytes)
+			output, redactErr = delegation.RedactReviewCapture([]byte(run.Output), secrets, run.SessionForRedaction, safety.OutputBytes)
 		}
 		run.Output = string(output)
 		if redactErr == nil && run.Events != "" {
 			captureStage = "normalized events"
 			// Events are parsed from the decoded stream, where a JSON escape no longer
 			// hides a value: each text is redacted again after decoding.
-			run.eventsBytes, redactErr = redactedDelegationEvents(run.Events, raw, run.Output, secrets, run.sessionForRedaction)
+			run.EventsBytes, redactErr = delegation.RedactedDelegationEvents(run.Events, raw, run.Output, secrets, run.SessionForRedaction)
 		}
 		if redactErr != nil {
 			captureErr = redactErr
@@ -1880,9 +1683,9 @@ func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan D
 		if run.Provenance != nil {
 			run.Provenance.OutputComplete = false
 		}
-		return finish(ReviewRunFailed, "adapter capture failed; unredacted output withheld; "+delegationCaptureFailure(run.Adapter, run.Events, captureStage, captureErr))
+		return finish(ReviewRunFailed, "adapter capture failed; unredacted output withheld; "+delegation.DelegationCaptureFailure(run.Adapter, run.Events, captureStage, captureErr))
 	}
-	run.sessionForRedaction = ""
+	run.SessionForRedaction = ""
 
 	if status != "" {
 		// Partial drafts are evidence only after the same containment checks.
@@ -1930,7 +1733,7 @@ func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan D
 		return finish(ReviewRunFailed, "origin or policy changed: "+err.Error())
 	}
 
-	events := run.eventsBytes
+	events := run.EventsBytes
 	if run.Kind == ReviewBriefKindReview {
 		// The round and the draft's account of it are judged when the run
 		// completes, against the rounds before it (R1, R4).
@@ -1951,7 +1754,7 @@ func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan D
 		late := published
 		late.RunID, late.Path, late.TranscriptDigest, late.TranscriptPath = "", "", "", ""
 		late.Status, late.Failure, late.Supersedes = ReviewRunFailed, why.Error(), published.RunID
-		late.eventsBytes = events
+		late.EventsBytes = events
 		late.EndedAt = now().UTC().Format(time.RFC3339Nano)
 		return s.record(late, transcript)
 	}
@@ -2024,7 +1827,7 @@ func (s dispatchOrigin) checkDispatchOrigin(plan DispatchPlan) error {
 	if plan.OriginWorktree == "" || origin != plan.OriginWorktree {
 		return fmt.Errorf("dispatch origin conflict: worktree identity changed")
 	}
-	if _, err := dispatchRegularInputPath(s.root, activeDelegationPolicyPath(s.root)); err != nil {
+	if _, err := dispatchRegularInputPath(s.root, InstanceRel(s.root, activeDelegationPolicyPath(s.root))); err != nil {
 		return err
 	}
 	policy, found, err := s.loadReviewersPolicyFor(plan.Brief.Kind)
@@ -2352,35 +2155,6 @@ func dispatchRegularInputPath(root, path string) (string, error) {
 	return full, nil
 }
 
-// ReviewerArgv expands a command template: "{effort}" becomes the argv
-// fragment of the effort level (the agent's default when level is ""), and
-// "{output}" and "{session}" become their values. Schema 2 templates hold
-// placeholders only as whole elements; schema 1 templates keep their
-// in-element replacement.
-func ReviewerArgv(command []string, output, session, level string, effort *ReviewerEffort) []string {
-	argv := make([]string, 0, len(command))
-	for _, arg := range command {
-		if arg == "{effort}" {
-			if effort != nil {
-				if level == "" {
-					level = effort.Default
-				}
-				argv = append(argv, effort.Levels[level]...)
-			}
-			continue
-		}
-		argv = append(argv, strings.ReplaceAll(strings.ReplaceAll(arg, "{output}", output), "{session}", session))
-	}
-	return argv
-}
-
-func tail(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	return s[len(s)-n:]
-}
-
 // afterRunWitnessPublished runs between a run's witness and its record;
 // tests use it to stop a recording there.
 var afterRunWitnessPublished = func(ReviewRun) error { return nil }
@@ -2401,10 +2175,10 @@ func identifiedReviewRun(run ReviewRun, transcript []byte) (ReviewRun, []byte) {
 	var events []byte
 	run.EventsDigest = ""
 	if run.Events != "" {
-		events = run.eventsBytes
+		events = run.EventsBytes
 		run.EventsDigest = digestBytes(events)
 	}
-	run.eventsBytes = nil // never part of the record or of a copy compared with it
+	run.EventsBytes = nil // never part of the record or of a copy compared with it
 	// The review group stays out of the identity: an engine that does not know
 	// the field drops it when it reads the record and derives the same id; the
 	// witness, over the record's bytes, still binds it (spec
@@ -2948,7 +2722,7 @@ func sealedInputsThatDiffer(sealed, other ReviewBundle, checkout string) []strin
 			continue
 		}
 		rel := reviewBundleEntryPath(entry)
-		if strings.HasPrefix(filepath.ToSlash(rel), pendingFragmentDir) {
+		if strings.HasPrefix(filepath.ToSlash(rel), delivery.PendingFragmentDir) {
 			continue // archived since: the ledger, not the path, holds it
 		}
 		raw, err := os.ReadFile(filepath.Join(checkout, filepath.FromSlash(rel)))
@@ -3353,7 +3127,7 @@ func runtimeSourceFor(readRuns reviewRunsReader, plan DispatchPlan, attemptID st
 	if plan.predecessor != nil {
 		return runtimeSourceOf(*plan.predecessor), ""
 	}
-	if !plan.thread.continued() {
+	if !plan.thread.Continued() {
 		return attemptID, ""
 	}
 	// A group member's predecessor was already selected and checked by the
@@ -3379,7 +3153,7 @@ func runtimeSourceAmong(plan DispatchPlan, attemptID string, runs []ReviewRun) s
 	if plan.predecessor != nil {
 		return runtimeSourceOf(*plan.predecessor)
 	}
-	if plan.thread.continued() && plan.thread.From != "" {
+	if plan.thread.Continued() && plan.thread.From != "" {
 		for _, r := range runs {
 			if r.RunID == plan.thread.From {
 				return runtimeSourceOf(r)
@@ -3534,7 +3308,7 @@ func (c *continuationRecorded) Error() string {
 // pose-review-resume-residuals R1).
 func awaitContinuationClaim(projectRoot string, readRuns reviewRunsReader, ctx context.Context, prior ReviewRun) (*ReviewRun, *PendingReviewContinuation) {
 	beforeContinuationAwait()
-	claim := filepath.Join(projectRoot, continuationPath(prior.RunID, false))
+	claim := InstancePath(projectRoot, continuationPath(prior.RunID, false))
 	for i := 0; i < 20; i++ {
 		if _, err := os.Lstat(claim); err == nil {
 			if runs, _, err := readRuns(""); err == nil {
@@ -3861,18 +3635,18 @@ func setupFailure(setupCtx context.Context, safety *ReviewExecutionSafety, err e
 func selectReviewAnswer(run *ReviewRun, raw []byte, outputErr error, events string, transcript []byte, outputBytes int64) (string, bool) {
 	if outputErr == nil && len(bytes.TrimSpace(raw)) > 0 {
 		run.Output = string(raw)
-		run.answerSource = "file"
+		run.AnswerSource = "file"
 		if run.Provenance != nil {
 			run.Provenance.OutputComplete = true
 			run.Provenance.OutputSource = "file"
 		}
 		return "", true
 	}
-	final := DelegationStreamFinal(events, transcript)
+	final := delegation.DelegationStreamFinal(events, transcript)
 	if strings.TrimSpace(final) != "" && int64(len(final)) <= outputBytes {
 		// The agent writes no output file; its stream names its final message.
 		run.Output = final
-		run.answerSource = "stream-final"
+		run.AnswerSource = "stream-final"
 		if run.Provenance != nil {
 			run.Provenance.OutputComplete = true
 			run.Provenance.OutputSource = "stream-final"

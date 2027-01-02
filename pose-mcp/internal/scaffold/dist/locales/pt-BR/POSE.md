@@ -60,6 +60,20 @@ pelo caminho relativo ao projeto. Repita a seleção com
 cobertura parcial impede a operação. O arquivamento preserva os bytes e
 registra a realocação. Nenhuma prova é expurgada.
 
+Sem `--select`, o comando planeja de uma vez todas as notas, relatórios,
+checkpoints e investigações, e lista os bytes de cada classe que não altera.
+Cada item informa a ação, o motivo e a forma de aplicação. `--apply
+--expect-plan DIGEST` executa os itens `batch`, até 64, e para no primeiro que
+não puder confirmar. Um checkpoint ou cache exige seleção própria, uma
+consolidação exige `pose storage disposition`, e uma sobra no TMPDIR exige
+`pose cleanup`.
+
+Só um relatório arquivado há mais de 365 dias pode ser removido, e apenas se o
+commit atual guardar os mesmos bytes, nenhum caminho registrado resolver para
+ele e não houver lacuna aberta. `git restore --source=COMMIT PATH` o recupera.
+Nos demais casos, uma lacuna ligada a um escopo bloqueia só esse escopo, e
+`coverage_gap` lista as que estão abertas.
+
 Ao criar um resultado, a operação registra em memória o produtor responsável,
 a classe, o tamanho em bytes, a conclusão e a ação de recuperação. O tamanho
 de um fluxo cresce com a escrita. A conclusão diz respeito à saída e independe
@@ -383,7 +397,7 @@ pose index [--verify]              # regenera os índices como uma geração (--
 pose report --task "..." [--outcome pass|fail|partial|skipped|unknown] [--since <ref>] [--git-stage] [...]
 pose amend <slug> [...]            # registra emenda append-only em spec
 pose next <queue> [--claim --agent <id>] [--json]
-pose estimate [project|roadmap:slug|milestone:slug/id] [--json]
+pose estimate [project|roadmap:slug|milestone:slug/id] [--calibrate] [--json]
 pose trace-replay <slug> --commit <revision>  # execute somente código confiável
 pose start spec:<slug> [--json|--apply --digest <sha256> [--json]|--status [--json]|--cancel|--recover-lock <digest do dono> [--json]]  # início atômico de spec draft
 pose adopt --list | <capability> [--off|--decline|--defer --reason <texto>] [--date YYYY-MM-DD] [--apply] | --request <act-id> [--apply]  # decide uma capacidade do catálogo

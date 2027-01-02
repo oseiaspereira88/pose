@@ -5,10 +5,6 @@ import (
 
 	"errors"
 	"fmt"
-
-	"path/filepath"
-
-	"strings"
 )
 
 type transferLockRoot struct {
@@ -17,8 +13,8 @@ type transferLockRoot struct {
 }
 type transferLockRoots map[string]transferLockRoot
 
-func (c transferCatalogue) lockRoot(project string) transferLockRoot {
-	return transferLockRoot{root: c.root, project: project, files: c.files}
+func transferLockRootFor(s ProjectRead) transferLockRoot {
+	return transferLockRoot{root: s.Root, project: s.Federation.ProjectID, files: s.FS}
 }
 
 func lockSpecTransferRoots(roots transferLockRoots) (func(), error) {
@@ -91,11 +87,6 @@ func withSpecTransferWriteGuard(resolver ArtifactResolver, plan SpecTransferPlan
 		guardedResolver.snapshots = nil
 		return callback(guardedResolver)
 	})
-}
-
-func cleanTransferRelative(root, path string) bool {
-	rel, err := filepath.Rel(root, path)
-	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 // lockTransferSpecs takes the lifecycle lock of the transferred spec in the

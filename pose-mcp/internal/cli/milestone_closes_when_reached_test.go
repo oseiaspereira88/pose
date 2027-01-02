@@ -32,6 +32,7 @@ func reachedMilestoneFixture(t *testing.T) string {
 }
 
 func TestCloseNamesTheNextClose(t *testing.T) {
+	t.Parallel()
 	root := reachedMilestoneFixture(t)
 	code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer")
 	if code != 0 {
@@ -49,6 +50,7 @@ func TestCloseNamesTheNextClose(t *testing.T) {
 }
 
 func TestCloseOfAnInheritingMilestonesSpecNamesTheRoadmap(t *testing.T) {
+	t.Parallel()
 	root := reachedMilestoneFixture(t)
 	writeCloseoutCLIFile(t, root, ".pose/roadmaps/program.md", "---\nslug: program\nstatus: active\n---\n\n## Milestone: first\n- specs: bundle\n")
 	artifactGit(t, root, "add", "-A")
@@ -64,6 +66,7 @@ func TestCloseOfAnInheritingMilestonesSpecNamesTheRoadmap(t *testing.T) {
 }
 
 func TestCloseOfTheLastMilestoneNamesTheRoadmap(t *testing.T) {
+	t.Parallel()
 	root := reachedMilestoneFixture(t)
 	commit := func(message string) {
 		artifactGit(t, root, "add", "-A")
@@ -99,6 +102,7 @@ func TestCloseOfTheLastMilestoneNamesTheRoadmap(t *testing.T) {
 }
 
 func TestStartPrintsItsWarning(t *testing.T) {
+	t.Parallel()
 	root := reachedMilestoneFixture(t)
 	code, out := runPose(t, root, "start", "spec:waiting")
 	if code != 0 || !strings.Contains(out, "start.warning=milestone:program/first comes before this spec and is not closed") {
@@ -107,6 +111,7 @@ func TestStartPrintsItsWarning(t *testing.T) {
 }
 
 func TestStrictLintFailsOnAnUnacknowledgedChange(t *testing.T) {
+	t.Parallel()
 	const finding = "R2 changed after its last acknowledged amendment"
 	for status, fails := range map[string]bool{"in-progress": true, "draft": false} {
 		root, path := amendFixture(t)
@@ -134,6 +139,7 @@ func TestStrictLintFailsOnAnUnacknowledgedChange(t *testing.T) {
 }
 
 func TestCloseoutSkillNamesTheMilestoneClose(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..", "..")
 	for _, rel := range []string{
 		".agents/skills/pose-spec-closeout/SKILL.md",

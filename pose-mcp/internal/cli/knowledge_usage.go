@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	specapi "github.com/harne8/pose-mcp/internal/specs"
 	"io"
 	"os"
 	"path/filepath"
@@ -190,7 +191,7 @@ func cmdKnowledgeSuggest(root string, args []string, stdout, stderr io.Writer) i
 		score    float64
 		shared   []string
 	}
-	queryTokens := followupTokens(normalizeFollowup(query))
+	queryTokens := specapi.Tokens(query)
 	var suggestions []suggestion
 	restricted := 0
 	for _, a := range artifacts {
@@ -198,9 +199,9 @@ func cmdKnowledgeSuggest(root string, args []string, stdout, stderr io.Writer) i
 			restricted++ // sensitivity filter precedes any retrieval
 			continue
 		}
-		score := followupSimilarity(query, a.Body)
+		score := specapi.Similarity(query, a.Body)
 		var shared []string
-		for token := range followupTokens(normalizeFollowup(a.Body)) {
+		for token := range specapi.Tokens(a.Body) {
 			if queryTokens[token] {
 				shared = append(shared, token)
 			}

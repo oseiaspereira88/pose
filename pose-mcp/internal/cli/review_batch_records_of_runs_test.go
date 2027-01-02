@@ -14,6 +14,7 @@ import (
 // records only, so another group's records wait for their own group's
 // commit, in group order.
 func TestAMembersRecordsAreItsRunsOnly(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	files := map[string]string{
 		".pose/review-runs/rrn-aaaaaaaaaaaaaaaa.json":          "{}",
@@ -60,6 +61,7 @@ func TestAMembersRecordsAreItsRunsOnly(t *testing.T) {
 // link or larger than the bound is reported as unresolved, never read
 // whole nor left out silently.
 func TestARecordWhoseOwnerCannotBeToldIsReported(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	runs := filepath.Join(dir, ".pose", "review-runs")
 	if err := os.MkdirAll(runs, 0o755); err != nil {
@@ -86,6 +88,7 @@ func TestARecordWhoseOwnerCannotBeToldIsReported(t *testing.T) {
 // N3: the member's commit holds its run's records and leaves another
 // group's for that group's commit.
 func TestAMembersRecordCommitLeavesTheOtherGroups(t *testing.T) {
+	t.Parallel()
 	root := commitFixtureRepo(t)
 	for _, p := range []string{".pose/review-runs/rrn-aaaaaaaaaaaaaaaa.json", ".pose/review-runs/rrn-bbbbbbbbbbbbbbbb.json"} {
 		full := filepath.Join(root, filepath.FromSlash(p))
@@ -109,6 +112,7 @@ func TestAMembersRecordCommitLeavesTheOtherGroups(t *testing.T) {
 // past the 4 MiB owner-match bound; it stays a candidate the match judges
 // by its run's name.
 func TestTheBatchSplitDoesNotDecodeAnOversizedRecord(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root reads unreadable files")
 	}
@@ -165,6 +169,7 @@ func TestAMembersRecordCommitDoesNotDecodeAnOversizedRecord(t *testing.T) {
 // still decoded, after the match, before it is committed: one cut short,
 // one that is not an object, or one holding two documents is refused.
 func TestAnOversizedRecordIsValidatedBeforeItsCommit(t *testing.T) {
+	t.Parallel()
 	root := commitFixtureRepo(t)
 	rel := ".pose/review-runs/rrn-eeeeeeeeeeeeeeee.json"
 	full := filepath.Join(root, filepath.FromSlash(rel))

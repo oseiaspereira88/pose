@@ -9,6 +9,7 @@ import (
 // Spec pose-check-strict-remaining-cost-measured R1: --timings reports every
 // phase on stderr and leaves stdout as it was.
 func TestCheckTimingsReportsEveryPhase(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var plain, plainErr, timed, timedErr bytes.Buffer
 	plainCode := cmdCheck(root, []string{"--tolerant"}, &plain, &plainErr)

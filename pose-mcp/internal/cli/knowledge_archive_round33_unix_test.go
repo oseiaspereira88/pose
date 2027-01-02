@@ -12,6 +12,7 @@ import (
 // archive time, so no move is journaled under an alias the purge would not
 // resolve.
 func TestArchivingThroughALinkedArchiveIsRefused(t *testing.T) {
+	t.Parallel()
 	root, note := archiveFixture(t)
 	archive := filepath.Join(root, ".pose", "knowledge", "archive")
 	reports := filepath.Join(root, ".pose", "reports", "archive")

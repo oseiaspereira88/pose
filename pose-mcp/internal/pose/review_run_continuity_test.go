@@ -11,6 +11,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 func continuityAdapter() ReviewerAdapter {
@@ -65,22 +67,22 @@ func TestRunContinuityClassificationAndWait(t *testing.T) {
 func TestRunContinuityPolicyAndPartialIntegrity(t *testing.T) {
 	a := continuityAdapter()
 	a.Session.Pattern = "bad["
-	if validateContinuityAdapter(a) == nil {
+	if delegation.ValidateContinuityAdapter(a) == nil {
 		t.Fatal("bad regexp accepted")
 	}
 	a = continuityAdapter()
 	a.Session.Pattern = "(a)(b)"
-	if validateContinuityAdapter(a) == nil {
+	if delegation.ValidateContinuityAdapter(a) == nil {
 		t.Fatal("ambiguous capture accepted")
 	}
 	a = continuityAdapter()
 	a.Resume.Command = []string{"sh", "-c", "{session}"}
-	if validateContinuityAdapter(a) == nil {
+	if delegation.ValidateContinuityAdapter(a) == nil {
 		t.Fatal("session executable code accepted")
 	}
 	a = continuityAdapter()
 	a.Resume.MaxResumes = 101
-	if validateContinuityAdapter(a) == nil {
+	if delegation.ValidateContinuityAdapter(a) == nil {
 		t.Fatal("unbounded resumes accepted")
 	}
 	r := ReviewRun{Status: ReviewRunInterrupted, Interruption: &ReviewInterruption{Cause: "unknown"}, Output: "decision: rejected"}
@@ -92,7 +94,7 @@ func TestRunContinuityPolicyAndPartialIntegrity(t *testing.T) {
 	if validateContinuityRun(r) == nil {
 		t.Fatal("partial rewrite accepted")
 	}
-	if _, e := captureReviewValue(`session: (\S+)`, "session: a\nsession: b"); e == nil {
+	if _, e := delegation.CaptureReviewValue(`session: (\S+)`, "session: a\nsession: b"); e == nil {
 		t.Fatal("ambiguous sessions accepted")
 	}
 }
@@ -246,7 +248,7 @@ func TestALimitMarkerPastTheDisplayBoundIsRead(t *testing.T) {
 	a := ReviewerAdapter{Command: []string{"codex"}, Vendor: "openai", Model: "m", Events: DelegationEventsCodexJSONL,
 		Limit:   &ReviewerLimit{OutputPatterns: []string{`(?i)profile-marker: quota exhausted`}},
 		Session: &ReviewerSession{Pattern: `"thread_id":"([^"]+)"`}, Resume: &ReviewerResume{Command: []string{"codex", "resume", "{session}"}}}
-	filler := strings.Repeat("x", delegationEventTextBytes+100)
+	filler := strings.Repeat("x", delegation.DelegationEventTextBytes+100)
 	limited := `{"type":"thread.started","thread_id":"t-3"}
 {"type":"turn.started"}
 {"type":"error","message":"` + filler + ` profile-marker: quota exhausted"}

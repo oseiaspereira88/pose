@@ -12,6 +12,7 @@ import (
 // validation-output-alias-collision: two outputs that name one file are
 // refused before validation runs.
 func TestValidateRefusesTwoOutputsOfOneFile(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var out, errOut bytes.Buffer
 	code := cmdValidate(root, []string{"--json-out", "results.json", "--sarif", "./results.json"}, &out, &errOut)
@@ -23,6 +24,7 @@ func TestValidateRefusesTwoOutputsOfOneFile(t *testing.T) {
 // Batch round 39, path-resolver Order22: the refusal names the flags in
 // one order, and the same spelling, every time.
 func TestTheOutputClashIsSaidTheSameWayEveryTime(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	seen := map[string]bool{}
 	for i := 0; i < 20; i++ {
@@ -41,6 +43,7 @@ func TestTheOutputClashIsSaidTheSameWayEveryTime(t *testing.T) {
 }
 
 func TestValidateKeepsDiagnosticsOffCanonicalResult(t *testing.T) {
+	t.Parallel()
 	root := resultFixture(t)
 	writeCloseoutCLIFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"enabled":true,"results_path":".pose/results/v.json"}`)
 	writeCloseoutCLIFile(t, root, ".pose/results/v.json", "original")

@@ -64,6 +64,7 @@ func TestFollowupFailOverduePolicy(t *testing.T) {
 }
 
 func TestFollowupOwnerFilter(t *testing.T) {
+	t.Parallel()
 	root := writeOwnerFixture(t)
 	var out, errB bytes.Buffer
 	if code := cmdFollowups(root, []string{"--owner", "@core"}, &out, &errB); code != 0 {
@@ -75,6 +76,7 @@ func TestFollowupOwnerFilter(t *testing.T) {
 }
 
 func TestFollowupMetaParsing(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		text    string
 		owner   string
@@ -103,6 +105,7 @@ func TestFollowupMetaParsing(t *testing.T) {
 }
 
 func TestLintCloseoutOwnershipGate(t *testing.T) {
+	t.Parallel()
 	base := `---
 slug: fixture
 status: done
@@ -147,6 +150,7 @@ Content.
 // group vanished, leaving the item silently unowned with no diagnostic
 // (spec pose-release-cycle-debt-closure, R4).
 func TestFollowupMetadataSurvivesLineWrapping(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	path := filepath.Join(root, ".pose", "specs", "wrapped", "spec.md")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -187,6 +191,7 @@ func TestFollowupMetadataSurvivesLineWrapping(t *testing.T) {
 }
 
 func TestFollowupsCollectsFlatSpecFiles(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	specsDir := filepath.Join(root, ".pose", "specs")
 	if err := os.MkdirAll(specsDir, 0o755); err != nil {
@@ -213,6 +218,7 @@ func TestFollowupsCollectsFlatSpecFiles(t *testing.T) {
 // followups` reads as owned — was reported as unowned at closeout (spec
 // pose-one-follow-up-format).
 func TestLintReadsAWrappedOwnershipGroupLikeFollowups(t *testing.T) {
+	t.Parallel()
 	spec := ownershipLintBase("done") +
 		"- [open] a follow-up whose text runs on for a while and\n" +
 		"  wraps before its metadata\n" +
@@ -231,6 +237,7 @@ func TestLintReadsAWrappedOwnershipGroupLikeFollowups(t *testing.T) {
 // the one format that works, in any status — before closeout an unowned item
 // is not reported, but metadata nothing reads is.
 func TestLintWarnsOwnershipOutsideTheTrailingGroup(t *testing.T) {
+	t.Parallel()
 	dashed := "- [open] something left — owner:unowned crit:low review:2999-01-01\n"
 	for _, status := range []string{"in-progress", "done"} {
 		rc, output := lintFixture(t, ownershipLintBase(status)+dashed)
@@ -248,6 +255,7 @@ func TestLintWarnsOwnershipOutsideTheTrailingGroup(t *testing.T) {
 }
 
 func TestFollowupMetaMisplaced(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]bool{
 		"left over (owner:@a crit:low review:2026-01-01)":             false,
 		"left over — owner:@a crit:low review:2026-01-01":             true,

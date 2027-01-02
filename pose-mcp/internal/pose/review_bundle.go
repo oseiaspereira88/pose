@@ -7,11 +7,11 @@ package pose
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/core"
+	"github.com/harne8/pose-mcp/internal/delivery"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -1037,7 +1037,7 @@ func rangeUnattributedOwners(files Files, root string, set ChangeSet) ([]string,
 	}
 	var out bytes.Buffer
 	producer := governanceProducerFromFiles(files, "review")
-	raw, err := captureGovernanceGit(files, root, producer, "log", "--no-color", "--no-renames", "--format=%x01%H%n%B%x02", "--name-only", ChangeSetRange(set.ResolvedBase, set.ResolvedHead), "--")
+	raw, err := captureGovernanceGit(files, root, producer, "log", "--no-color", "--no-renames", "--format=%x01%H%n%B%x02", "--name-only", delivery.ChangeSetRange(set.ResolvedBase, set.ResolvedHead), "--")
 	if err != nil || len(raw) > reviewAttributionMaxBytes {
 		return nil, 0
 	}
@@ -1086,7 +1086,7 @@ func rangeUnattributedOwners(files Files, root string, set ChangeSet) ([]string,
 }
 
 func gitRevListCount(root, base, head string) (int, error) {
-	out, err := engineEffects().Output(gitCommand("-C", root, "rev-list", "--count", ChangeSetRange(base, head), "--"))
+	out, err := engineEffects().Output(gitCommand("-C", root, "rev-list", "--count", delivery.ChangeSetRange(base, head), "--"))
 	if err != nil {
 		return 0, err
 	}
@@ -1095,7 +1095,7 @@ func gitRevListCount(root, base, head string) (int, error) {
 
 func gitRevListCountIn(files Files, root, producer, base, head string) (int, error) {
 	producer = governanceProducerFromFiles(files, producer)
-	out, err := captureGovernanceGit(files, root, producer, "rev-list", "--count", ChangeSetRange(base, head), "--")
+	out, err := captureGovernanceGit(files, root, producer, "rev-list", "--count", delivery.ChangeSetRange(base, head), "--")
 	if err != nil {
 		return 0, err
 	}
@@ -1265,7 +1265,7 @@ func (s reviewMaterial) reviewBundleFileDigest(rel string, set ChangeSet, graph 
 	// committed: the journal's record of the same move never stands in for
 	// it (batch round 14 of pose-instance-relocation-journal,
 	// release-witness-skipped).
-	pendingFragment := strings.HasPrefix(LayoutV1Path(filepath.ToSlash(clean)), pendingFragmentDir)
+	pendingFragment := strings.HasPrefix(LayoutV1Path(filepath.ToSlash(clean)), delivery.PendingFragmentDir)
 	pendingPath := filepath.ToSlash(clean)
 	if !pendingFragment {
 		moved, rerr := s.resolve(filepath.ToSlash(clean))
@@ -1273,7 +1273,7 @@ func (s reviewMaterial) reviewBundleFileDigest(rel string, set ChangeSet, graph 
 		switch {
 		case rerr == nil:
 			target = moved
-		case errors.As(rerr, &inheritedMissing) && strings.HasPrefix(LayoutV1Path(inheritedMissing.To), pendingFragmentDir):
+		case errors.As(rerr, &inheritedMissing) && strings.HasPrefix(LayoutV1Path(inheritedMissing.To), delivery.PendingFragmentDir):
 			// A fragment that moved with its directory and was archived
 			// later is the release ledger's to resolve, at the path the
 			// move gave it (batch round 16 of pose-instance-layout-migrator,
@@ -1288,14 +1288,14 @@ func (s reviewMaterial) reviewBundleFileDigest(rel string, set ChangeSet, graph 
 		// Archival changes the physical location, not the attributed subject
 		// path. The existing ledger supplies the owning spec and frozen bytes;
 		// both witnesses must also belong to the selected committed head.
-		ledger := newArchivalLedger(LoadArchivedFragmentsIn(s.files, s.root), func(path string) bool {
+		ledger := delivery.NewArchivalLedger(LoadArchivedFragmentsIn(s.files, s.root), func(path string) bool {
 			return reviewBundleCommittedArchive(s.root, s.files, path)
 		})
 		pending := pendingPath
 		var notes []string
 		resolved := false
 		for _, owner := range reviewBundleFragmentOwners(s.root, s.files, set, graph, pending) {
-			if witness, note, ok := ledger.resolve(owner, pending, ""); ok {
+			if witness, note, ok := ledger.Resolve(owner, pending, ""); ok {
 				raw, err = s.files.ReadFile(filepath.Join(s.root, filepath.FromSlash(ResolveInstanceRef(s.root, witness.Archived))))
 				resolved = true
 				break
@@ -2023,11 +2023,8 @@ func normalizeBundleText(value string) string {
 	return strings.TrimSpace(strings.Join(lines, "\n"))
 }
 
-func digestText(value string) string { return digestBytes([]byte(normalizeBundleText(value))) }
-func digestBytes(value []byte) string {
-	sum := sha256.Sum256(value)
-	return "sha256:" + hex.EncodeToString(sum[:])
-}
+func digestText(value string) string  { return digestBytes([]byte(normalizeBundleText(value))) }
+func digestBytes(value []byte) string { return core.DigestBytes(value) }
 
 func reviewBundlesDir(projectRoot string) string { return InstancePath(projectRoot, "review-bundles") }
 func reviewAttestationsDir(projectRoot string) string {

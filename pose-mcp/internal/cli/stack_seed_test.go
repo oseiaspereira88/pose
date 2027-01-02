@@ -19,6 +19,7 @@ import (
 )
 
 func TestInstallSeedsModuleMetadataFromRealBrownfieldStacks(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	// A brownfield repo with three non-Go modules, exercising R3's
 	// no-regression-vs-union-of-scanners requirement with real fixtures,
@@ -63,6 +64,7 @@ func TestInstallSeedsModuleMetadataFromRealBrownfieldStacks(t *testing.T) {
 }
 
 func TestInstallNeverOverwritesExistingModuleMetadataEntry(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	mustWrite(t, filepath.Join(repo, "web", "package.json"), `{"name":"web"}`)
 
@@ -106,6 +108,7 @@ func TestInstallNeverOverwritesExistingModuleMetadataEntry(t *testing.T) {
 // own real state, not pose-dist's own baked graph the embedded scaffold
 // used to ship verbatim in these files.
 func TestUpdateSeedsComputedIndexesWithTargetOwnStateNotPoseDists(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := Main([]string{"install", repo, "--skip-mcp"}, &out, &errB); code != 0 {
@@ -169,6 +172,7 @@ func TestUpdateSeedsComputedIndexesWithTargetOwnStateNotPoseDists(t *testing.T) 
 // SUCCESS" and then failed its own very next `pose check --strict` with a
 // broken reference.
 func TestUpdateSeedsEveryInstanceDirectoryNotOnlyAHandpickedFour(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := Main([]string{"install", repo, "--skip-mcp"}, &out, &errB); code != 0 {
@@ -207,6 +211,7 @@ func TestUpdateSeedsEveryInstanceDirectoryNotOnlyAHandpickedFour(t *testing.T) {
 // entry added alongside it the moment a go.mod (or any manifest) appeared
 // at the root and discovery ran.
 func TestModuleMetadataDiscoveryDoesNotDuplicateAnAliasedRoot(t *testing.T) {
+	t.Parallel()
 	parent := t.TempDir()
 	repo := filepath.Join(parent, "acme")
 	if err := os.Mkdir(repo, 0o755); err != nil {
@@ -275,6 +280,7 @@ func mustWrite(t *testing.T, path, content string) {
 }
 
 func TestStampContractAdoptionRecordsTodayOnlyWhenAbsent(t *testing.T) {
+	t.Parallel()
 	// The stamp exists because `.pose/policy/` is not machinery: an update
 	// delivers a stricter engine and never a statement of when the instance
 	// received it, so every closeout recorded under the previous contract
@@ -421,6 +427,7 @@ func TestStampContractAdoptionRecordsTodayOnlyWhenAbsent(t *testing.T) {
 }
 
 func TestStampContractAdoptionRespectsAClearedLegacyField(t *testing.T) {
+	t.Parallel()
 	// A policy that deliberately empties a legacy field is asking for its whole
 	// history to be judged by the current contract. The typed policy renders
 	// that identically to an absent field, so stamping from the typed view

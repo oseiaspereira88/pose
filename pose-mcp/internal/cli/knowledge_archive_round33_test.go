@@ -12,6 +12,7 @@ import (
 // whole-file bound still resolves: its frontmatter is read whatever the
 // body's size.
 func TestALargeArchivedNoteStillResolves(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	archive := filepath.Join(root, ".pose", "knowledge", "archive")
 	if err := os.MkdirAll(archive, 0o755); err != nil {
@@ -37,6 +38,7 @@ func TestALargeArchivedNoteStillResolves(t *testing.T) {
 // than any fixed prefix, with its slug after 70 KiB of comments, still
 // resolves once archived: the header is read through its closing line.
 func TestALongFrontmatterArchivedNoteStillResolves(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	archive := filepath.Join(root, ".pose", "knowledge", "archive")
 	if err := os.MkdirAll(archive, 0o755); err != nil {

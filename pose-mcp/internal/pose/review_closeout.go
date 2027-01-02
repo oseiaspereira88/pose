@@ -2,6 +2,7 @@ package pose
 
 import (
 	reviewcap "github.com/harne8/pose-mcp/internal/review"
+	specapi "github.com/harne8/pose-mcp/internal/specs"
 
 	"bufio"
 	"bytes"
@@ -1363,7 +1364,7 @@ func (s ReviewRecords) ReadReviewAttempts(scope string) (ReviewAttemptsRead, err
 			} else if _, timeErr := time.Parse(time.RFC3339, a.ReviewedAt); timeErr != nil {
 				// The history is selected and ordered by this field.
 				err = fmt.Errorf("pose: review record has reviewed_at %q, which is not RFC3339", a.ReviewedAt)
-			} else if raw, readErr := FilesOrNative(s.FS).ReadFile(path); readErr == nil && !frontmatterClosed(string(raw)) {
+			} else if raw, readErr := FilesOrNative(s.FS).ReadFile(path); readErr == nil && !specapi.FrontmatterClosed(string(raw)) {
 				err = fmt.Errorf("pose: review record header is not closed")
 			}
 		}

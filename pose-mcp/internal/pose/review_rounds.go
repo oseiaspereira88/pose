@@ -1,5 +1,7 @@
 package pose
 
+import "github.com/harne8/pose-mcp/internal/delegation"
+
 // Review rounds (spec pose-delegated-review-round-protocol).
 //
 // The rounds of a scope are the sealed bundles of that scope a completed
@@ -28,10 +30,9 @@ import (
 const ReviewDraftSchema = "pose.review.draft/v1"
 
 const (
-	reviewDraftFence            = "```pose-draft"
-	reviewDraftMaxFindings      = 500
-	reviewDraftMaxText          = 4000
-	ReviewRoundThresholdDefault = 5
+	reviewDraftFence       = "```pose-draft"
+	reviewDraftMaxFindings = 500
+	reviewDraftMaxText     = 4000
 )
 
 // A finding's own identifier never carries a round prefix, which the engine
@@ -208,7 +209,7 @@ func ParseReviewDraft(output string) (*ReviewDraft, error) {
 	if _, err := dec.Token(); err != io.EOF {
 		return nil, fmt.Errorf("the pose-draft block carries data after the draft")
 	}
-	if err := exactJSONKeys(json.NewDecoder(bytes.NewReader(raw)), reflect.TypeOf(draft)); err != nil {
+	if err := delegation.ExactJSONKeys(json.NewDecoder(bytes.NewReader(raw)), reflect.TypeOf(draft)); err != nil {
 		return nil, fmt.Errorf("the pose-draft block is ambiguous: %v", err)
 	}
 	if err := validateReviewDraft(draft); err != nil {
@@ -356,27 +357,6 @@ func validateReviewDraft(d ReviewDraft) error {
 	return nil
 }
 
-// ReviewOpenFinding is a finding a round must account for: its identity
-// across rounds, the round it was first reported in, its details and, when it
-// was carried, the account the last round gave it (R2, R5).
-type ReviewOpenFinding struct {
-	ID          string `json:"id"`
-	Round       int    `json:"round"`
-	Severity    string `json:"severity,omitempty"`
-	Disposition string `json:"disposition,omitempty"`
-	File        string `json:"file,omitempty"`
-	Line        int    `json:"line,omitempty"`
-	Summary     string `json:"summary,omitempty"`
-	Carried     string `json:"carried,omitempty"`
-	// Source is the run that reported the finding and Origin the id its
-	// draft gave it. They are recorded with a run's brief_round for audit
-	// and read back unchanged, since a run's identity is derived from its
-	// record; nothing judges by them (spec
-	// pose-run-verification-pins-brief-inputs D1).
-	Source string `json:"source,omitempty"`
-	Origin string `json:"origin,omitempty"`
-}
-
 // ReviewRound is the round a bundle is in and what it must account for.
 type ReviewRound struct {
 	Number int
@@ -392,20 +372,6 @@ type ReviewRound struct {
 	// when set, the brief says what it says (spec
 	// pose-run-verification-pins-brief-inputs R2).
 	pinned *ReviewBriefRound
-}
-
-// ReviewBriefRound is what a brief said about the rounds before it, recorded
-// with the run at dispatch so the brief is re-rendered from it and not from a
-// ledger that later records may have changed (spec
-// pose-run-verification-pins-brief-inputs R1, R2).
-type ReviewBriefRound struct {
-	Number           int                 `json:"number"`
-	PriorRunID       string              `json:"prior_run_id,omitempty"`
-	PriorBundleID    string              `json:"prior_bundle_id,omitempty"`
-	PriorHead        string              `json:"prior_head,omitempty"`
-	PriorDraftDigest string              `json:"prior_draft_digest,omitempty"`
-	Broken           string              `json:"broken,omitempty"`
-	Open             []ReviewOpenFinding `json:"open,omitempty"`
 }
 
 // Brief is what a brief says about round.
@@ -678,26 +644,13 @@ func renderPriorRound(r ReviewRound) string {
 
 // Rounds modes of routing.rounds (R6).
 const (
-	ReviewRoundsContinueThread = "continue-thread"
-	ReviewRoundsColdSession    = "cold-session"
+	ReviewRoundsColdSession = "cold-session"
 )
 
 // Thread modes.
 const (
-	ReviewThreadContinued = "continued"
-	ReviewThreadNew       = "new"
+	ReviewThreadNew = "new"
 )
-
-// ReviewThread is how the session of a round after the first relates to the
-// previous round's: continued from its run, or new with the reason (R6).
-type ReviewThread struct {
-	Round  int    `json:"round"`
-	Mode   string `json:"mode"`
-	From   string `json:"from,omitempty"`
-	Reason string `json:"reason,omitempty"`
-}
-
-func (t *ReviewThread) continued() bool { return t != nil && t.Mode == ReviewThreadContinued }
 
 // planReviewThread decides the session of a review round after the first:
 // with continue-thread it resumes the session the previous round ended with,
@@ -737,7 +690,7 @@ func (s ReviewRounds) planReviewThread(plan *DispatchPlan) error {
 	prior := round.Prior
 	thread := &ReviewThread{Round: round.Number, Mode: ReviewThreadNew, From: prior.RunID}
 	threshold := policy.Routing.RoundThresholdOf()
-	failed := FailedContinuation(runs, plan.Bundle.BundleID, prior.RunID)
+	failed := delegation.FailedContinuation(runs, plan.Bundle.BundleID, prior.RunID)
 	// A continuation of the same previous run by another scope, a group
 	// member, moved that session on: refused, it is unusable; completed, it no
 	// longer holds only this scope's review (review rounds 10 and 15).
@@ -746,17 +699,17 @@ func (s ReviewRounds) planReviewThread(plan *DispatchPlan) error {
 		if all, _, aerr := s.runs.reviewRunRecords(); aerr == nil {
 			for i := range all {
 				r := all[i]
-				if !r.Thread.continued() || r.Thread.From != prior.RunID || r.Scope == plan.Brief.Scope {
+				if !r.Thread.Continued() || r.Thread.From != prior.RunID || r.Scope == plan.Brief.Scope {
 					continue
 				}
-				if r.Status == ReviewRunFailed && reviewRunLaunched(r) {
+				if r.Status == ReviewRunFailed && delegation.ReviewRunLaunched(r) {
 					failed = &all[i]
 					break
 				}
 				// Completed, or interrupted after its agent started, the
 				// continuation added another scope's review to the session
 				// (review round 16, r15-interrupted-foreign-session).
-				if (r.Status == ReviewRunCompleted || r.Status == ReviewRunInterrupted && reviewRunLaunched(r)) && advancedBy == "" {
+				if (r.Status == ReviewRunCompleted || r.Status == ReviewRunInterrupted && delegation.ReviewRunLaunched(r)) && advancedBy == "" {
 					advancedBy = r.RunID
 				}
 			}
@@ -784,7 +737,7 @@ func (s ReviewRounds) planReviewThread(plan *DispatchPlan) error {
 	case prior.SessionDigest == "" || plan.Config.Resume == nil || len(plan.Config.Resume.Command) == 0:
 		thread.Reason = "the previous round's session cannot be resumed: it recorded no session or the agent declares no resume"
 	case failed != nil:
-		thread.Reason = FailedContinuationReason(failed)
+		thread.Reason = delegation.FailedContinuationReason(failed)
 	case advancedBy != "":
 		thread.Reason = "the previous round's session was continued since by run " + advancedBy + " of another scope"
 	case groupErr != nil:
@@ -810,32 +763,6 @@ func (s ReviewRounds) planReviewThread(plan *DispatchPlan) error {
 	return nil
 }
 
-// FailedContinuation is a run of the bundle that failed while continuing a
-// session: nothing says why in terms common to every vendor, and resuming what
-// just failed is not worth an attempt (spec
-// pose-delegated-review-expired-session R1, D1).
-// Only a continuation of the predecessor the round would resume counts: a
-// failed group continuation of another scope's session on the same bundle is
-// not a refusal of this scope's session (batch review group-r28-foreign-refusal).
-func FailedContinuation(runs []ReviewRun, bundleID, from string) *ReviewRun {
-	for i := range runs {
-		if runs[i].BundleID == bundleID && runs[i].Status == ReviewRunFailed && runs[i].Thread.continued() && runs[i].Thread.From == from && reviewRunLaunched(runs[i]) {
-			return &runs[i]
-		}
-	}
-	return nil
-}
-
-func FailedContinuationReason(run *ReviewRun) string {
-	reason := "the session could not be continued: run " + run.RunID + " failed"
-	if failure := []rune(run.Failure); len(failure) > 200 {
-		return reason + ": " + string(failure[:200]) + "…"
-	} else if len(failure) > 0 {
-		return reason + ": " + string(failure)
-	}
-	return reason
-}
-
 // continuationRound carries the round of a run's predecessor to its
 // continuation: a resume keeps the predecessor's thread, a handoff records a
 // new session because another agent runs (review round 1, B11).
@@ -847,7 +774,7 @@ func continuationRound(plan *DispatchPlan, prior ReviewRun, handoff bool) {
 	// A handoff is another agent: it cannot continue the session of the
 	// thread, a round's or a review group's (spec
 	// pose-review-groups-share-a-session, review round 1, group-handoff).
-	if handoff && (prior.Round >= 2 || prior.Thread.continued()) {
+	if handoff && (prior.Round >= 2 || prior.Thread.Continued()) {
 		round := prior.Round
 		if round < 1 {
 			round = 1
@@ -973,7 +900,7 @@ func reviewRoundMetrics(runs []ReviewRun) []ReviewRoundMetric {
 				continue
 			}
 			kind := &m.Cold
-			if r.Thread.continued() {
+			if r.Thread.Continued() {
 				kind = &m.Continued
 			}
 			kind.Rounds++
@@ -1053,7 +980,7 @@ func groupAttemptIsTheLast(admit reviewAdmission, plan DispatchPlan) bool {
 		return false
 	}
 	_, count, err := admit(plan)
-	return err == nil && count+1 >= effectiveReviewMaxRuns(plan.Config)
+	return err == nil && count+1 >= delegation.EffectiveReviewMaxRuns(plan.Config)
 }
 
 // planGroupThread decides the session of a group member's first round: it
@@ -1082,7 +1009,7 @@ func (s ReviewRounds) planGroupThread(plan *DispatchPlan) error {
 		for _, r := range runs {
 			// A continuation that failed before its agent started never moved
 			// the session (review round 14, N3).
-			if r.Thread.continued() && r.Thread.From == prior.RunID && r.RunID != prior.RunID && (r.Status != ReviewRunFailed || reviewRunLaunched(r)) {
+			if r.Thread.Continued() && r.Thread.From == prior.RunID && r.RunID != prior.RunID && (r.Status != ReviewRunFailed || delegation.ReviewRunLaunched(r)) {
 				continuedBy = r.RunID
 				break
 			}
@@ -1161,23 +1088,10 @@ func reviewGroupSection(group string, thread *ReviewThread, round int) string {
 	// A grouped run that continues a session continues the member before it
 	// in its group's process, in any round (D16).
 	_ = round
-	if group == "" || !thread.continued() {
+	if group == "" || !thread.Continued() {
 		return ""
 	}
 	return fmt.Sprintf("\n## Review group\n\nThis run continues, in review group %s, the session of run %s, which reviewed another bundle. This bundle has its own scope, and its checkout, at the same path, may be at another commit: read again from the current checkout anything you cite. Judge this bundle only on its own subject, evidence and requirements: nothing concluded for the earlier scope counts as evidence here, and a finding that applies to both is reported here again with this bundle's evidence.\n", group, thread.From)
-}
-
-// reviewRunLaunched reports whether the run's agent was started: a run that
-// failed before launch says nothing about the session it would have continued
-// (review round 3, group-r2-refusal-classification).
-func reviewRunLaunched(run ReviewRun) bool {
-	if run.Provenance != nil {
-		return run.Provenance.ExecutionState != "not-started"
-	}
-	// Without provenance the launch cannot be told from a signal's -1: the
-	// run counts as launched, the safe side, since the next member then starts
-	// a new session instead of retrying a refused one (accepted limit L3).
-	return true
 }
 
 // crossScopeContinuation reports whether run continued the session of a run
@@ -1185,7 +1099,7 @@ func reviewRunLaunched(run ReviewRun) bool {
 // is read from the bound records, in any round and for records written by
 // earlier engines (review round 24).
 func crossScopeContinuation(readRecords func() ([]ReviewRun, []string, error), run ReviewRun) (bool, error) {
-	if !run.Thread.continued() || run.Thread.From == "" {
+	if !run.Thread.Continued() || run.Thread.From == "" {
 		return false, nil
 	}
 	scope, err := reviewRunScope(readRecords, run.Thread.From)

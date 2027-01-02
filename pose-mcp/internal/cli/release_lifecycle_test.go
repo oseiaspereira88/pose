@@ -42,6 +42,7 @@ func releaseGit(t *testing.T, root string, args ...string) {
 }
 
 func TestReleasePrepareConsumesOnlyPendingSnapshotAndIsIdempotent(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	target := "v" + version.ReleaseBase()
 	writeReleaseFixture(t, root, ".pose/release-policy.json", `{"schema_version":1,"adopted_at":"2026-08-03","provider":"github","repository":"owner/repo"}`)
@@ -70,12 +71,13 @@ func TestReleasePrepareConsumesOnlyPendingSnapshotAndIsIdempotent(t *testing.T) 
 	if !bytes.Equal(notesBefore, notesAfter) || !strings.Contains(string(notesBefore), "Adds alpha") || strings.Contains(string(notesBefore), "Fixes beta") {
 		t.Fatal("new pending work altered prior notes")
 	}
-	if gaps, _ := checkRelease(root, target); len(gaps) != 0 {
+	if gaps, _ := posemodel.ReleaseChecks(posemodel.Store{Root: root}).Gaps(target); len(gaps) != 0 {
 		t.Fatalf("prepared release gaps=%v", gaps)
 	}
 }
 
 func TestReleaseBackfillReportsArchiveWithoutFabricatingManifest(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	releaseGit(t, root, "init", "-q")
 	writeReleaseFixture(t, root, ".pose/changelogs/v0.9.0/alpha.md", "---\nspec: alpha\ncategory: added\nbreaking: false\n---\n\nAlpha.\n")
@@ -95,8 +97,9 @@ func TestReleaseBackfillReportsArchiveWithoutFabricatingManifest(t *testing.T) {
 }
 
 func TestReleaseEvidenceRejectsCredentialsAndUnsafeAssetNames(t *testing.T) {
+	t.Parallel()
 	evidence := posemodel.ReleaseEvidence{SchemaVersion: 1, Provider: "github", Repository: "owner/repo", Version: "v1.0.0", Tag: "v1.0.0", Commit: strings.Repeat("a", 40), PublishedAt: "2026-08-03T00:00:00Z", URL: "https://token@example.com/release", Assets: map[string]string{"../pose": "sha256:" + strings.Repeat("b", 64)}}
-	if err := validateReleaseEvidence("published", "v1.0.0", evidence); err == nil {
+	if err := posemodel.ValidateReleaseEvidence("published", "v1.0.0", evidence); err == nil {
 		t.Fatal("unsafe provider evidence accepted")
 	}
 }
@@ -106,6 +109,7 @@ func TestReleaseEvidenceRejectsCredentialsAndUnsafeAssetNames(t *testing.T) {
 // the spec performed: every released spec then failed artifact-check, and a
 // spec closed before the cut had its sealed review subject changed by the cut.
 func TestReleasePrepareLeavesEverySpecByteIdentical(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	target := "v" + version.ReleaseBase()
 	writeReleaseFixture(t, root, ".pose/release-policy.json", `{"schema_version":1,"adopted_at":"2026-08-03","provider":"github","repository":"owner/repo"}`)
@@ -167,6 +171,7 @@ func releasedSpecFixture(t *testing.T) (root, target string) {
 // The released spec passes artifact-check after the cut, and says where its
 // fragment went. Against the rewriting prepare this failed with action-mismatch.
 func TestAReleasedSpecStillPassesArtifactCheckAfterTheCut(t *testing.T) {
+	t.Parallel()
 	root, target := releasedSpecFixture(t)
 	var out, errOut bytes.Buffer
 	if code := cmdArtifactCheck(root, []string{"--spec", "alpha", "--strict"}, &out, &errOut); code != 0 {
@@ -192,6 +197,7 @@ func TestAReleasedSpecStillPassesArtifactCheckAfterTheCut(t *testing.T) {
 // A spec an earlier release rewrote keeps passing, through the manifest of the
 // version its rename names, with nothing migrated.
 func TestASpecAnEarlierReleaseRewroteStillPasses(t *testing.T) {
+	t.Parallel()
 	root, target := releasedSpecFixture(t)
 	writeArtifactTestFile(t, root, ".pose/specs/alpha/spec.md", "---\nslug: alpha\nstatus: done\ncreated_at: 2026-08-03\n---\n\n# Spec: alpha\n\n## 3. Technical Plan\n\n### Artifacts\n- created: internal/alpha.go\n- renamed: .pose/changelogs/unreleased/alpha.md -> .pose/changelogs/"+target+"/alpha.md\n")
 	artifactGit(t, root, "add", "--", ".")
@@ -207,6 +213,7 @@ func TestASpecAnEarlierReleaseRewroteStillPasses(t *testing.T) {
 // look only for .pose/specs/<slug>/spec.md and refused the cut with
 // "references missing spec" (spec pose-manual-and-cli-command-parity, R5).
 func TestReleasePrepareFindsADatePrefixedSpec(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	target := "v" + version.ReleaseBase()
 	writeReleaseFixture(t, root, ".pose/release-policy.json", `{"schema_version":1,"adopted_at":"2026-08-03","provider":"github","repository":"owner/repo"}`)
@@ -235,31 +242,28 @@ func versionSourceProject(t *testing.T, policy, versionFile, versionBody string)
 	}
 	writeReleaseFixture(t, root, ".pose/specs/alpha/spec.md", "---\nslug: alpha\nstatus: done\n---\n")
 	writeReleaseFixture(t, root, ".pose/changelogs/unreleased/alpha.md", "---\nspec: alpha\ncategory: added\nbreaking: false\n---\n\nAdds alpha.\n")
-	t.Setenv("POSE_PROJECT_ROOT", "")
-	t.Setenv("POSE_PROJECT_ROOTS", "")
-	t.Setenv("POSE_DEFAULT_PROJECT_ID", "")
-	t.Chdir(root)
 	return root
 }
 
-func runReleaseMain(args ...string) (string, int) {
+func runReleaseMain(root string, args ...string) (string, int) {
 	var out, errOut bytes.Buffer
-	code := Main(append([]string{"release"}, args...), &out, &errOut)
+	code := invocationIn(root).Main(append([]string{"release"}, args...), &out, &errOut)
 	return out.String() + errOut.String(), code
 }
 
 const versionSourceTextPolicy = `{"schema_version":1,"adopted_at":"2026-10-02","provider":"github","repository":"owner/repo","version_source":{"path":"VERSION","kind":"text"}}`
 
 func TestReleaseVersionSourceCutsAProjectThatIsNotTheEngine(t *testing.T) {
+	t.Parallel()
 	root := versionSourceProject(t, versionSourceTextPolicy, "VERSION", "0.2.0\n")
-	if out, code := runReleaseMain("plan", "--version", "v0.2.0"); code != 0 {
+	if out, code := runReleaseMain(root, "plan", "--version", "v0.2.0"); code != 0 {
 		t.Fatalf("plan code=%d %s", code, out)
 	}
-	out, code := runReleaseMain("plan", "--version", "v0.3.0")
+	out, code := runReleaseMain(root, "plan", "--version", "v0.3.0")
 	if code == 0 || !strings.Contains(out, "differs from authoritative version evidence v0.2.0") {
 		t.Fatalf("a version that differs from the declared file must be refused: code=%d %s", code, out)
 	}
-	if out, code := runReleaseMain("prepare", "--version", "v0.2.0", "--apply"); code != 0 {
+	if out, code := runReleaseMain(root, "prepare", "--version", "v0.2.0", "--apply"); code != 0 {
 		t.Fatalf("prepare code=%d %s", code, out)
 	}
 	raw, err := os.ReadFile(filepath.Join(root, ".pose/releases/v0.2.0/manifest.json"))
@@ -284,21 +288,23 @@ func TestReleaseVersionSourceCutsAProjectThatIsNotTheEngine(t *testing.T) {
 	if strings.Contains(string(raw), root) {
 		t.Fatal("manifest records an absolute path")
 	}
-	if out, code := runReleaseMain("check", "--version", "v0.2.0", "--strict"); code != 0 {
+	if out, code := runReleaseMain(root, "check", "--version", "v0.2.0", "--strict"); code != 0 {
 		t.Fatalf("check code=%d %s", code, out)
 	}
 }
 
 func TestReleaseVersionSourceReadsAJSONKey(t *testing.T) {
-	versionSourceProject(t, `{"schema_version":1,"adopted_at":"2026-10-02","provider":"github","repository":"owner/repo","version_source":{"path":"app/package.json","kind":"json","key":"version"}}`, "app/package.json", `{"name":"app","version":"1.7.3"}`)
-	if out, code := runReleaseMain("plan", "--version", "v1.7.3"); code != 0 {
+	t.Parallel()
+	root := versionSourceProject(t, `{"schema_version":1,"adopted_at":"2026-10-02","provider":"github","repository":"owner/repo","version_source":{"path":"app/package.json","kind":"json","key":"version"}}`, "app/package.json", `{"name":"app","version":"1.7.3"}`)
+	if out, code := runReleaseMain(root, "plan", "--version", "v1.7.3"); code != 0 {
 		t.Fatalf("plan code=%d %s", code, out)
 	}
 }
 
 func TestReleaseVersionSourceRejectionWritesNothing(t *testing.T) {
+	t.Parallel()
 	root := versionSourceProject(t, versionSourceTextPolicy, "VERSION", "not-a-version\n")
-	out, code := runReleaseMain("prepare", "--version", "v0.2.0", "--apply")
+	out, code := runReleaseMain(root, "prepare", "--version", "v0.2.0", "--apply")
 	if code == 0 || !strings.Contains(out, "version_source") || !strings.Contains(out, "semantic version") {
 		t.Fatalf("an invalid source must be refused by name: code=%d %s", code, out)
 	}
@@ -313,18 +319,20 @@ func TestReleaseVersionSourceRejectionWritesNothing(t *testing.T) {
 }
 
 func TestReleaseVersionSourceIsRequiredOutsideTheEngineRepository(t *testing.T) {
-	versionSourceProject(t, `{"schema_version":1,"adopted_at":"2026-10-02","provider":"github","repository":"owner/repo"}`, "", "")
-	out, code := runReleaseMain("plan", "--version", "v"+version.ReleaseBase())
+	t.Parallel()
+	root := versionSourceProject(t, `{"schema_version":1,"adopted_at":"2026-10-02","provider":"github","repository":"owner/repo"}`, "", "")
+	out, code := runReleaseMain(root, "plan", "--version", "v"+version.ReleaseBase())
 	if code == 0 || !strings.Contains(out, "version_source") || !strings.Contains(out, "only inside the engine repository") {
 		t.Fatalf("the engine version must not be accepted for another project: code=%d %s", code, out)
 	}
 }
 
 func TestReleaseVersionSourceLeavesTheEngineRepositoryOnItsCompiledVersion(t *testing.T) {
+	t.Parallel()
 	root := versionSourceProject(t, `{"schema_version":1,"adopted_at":"2026-10-02","provider":"github","repository":"owner/repo"}`, "", "")
 	markAsEngineRepository(t, root)
 	target := "v" + version.ReleaseBase()
-	if out, code := runReleaseMain("prepare", "--version", target, "--apply"); code != 0 {
+	if out, code := runReleaseMain(root, "prepare", "--version", target, "--apply"); code != 0 {
 		t.Fatalf("prepare code=%d %s", code, out)
 	}
 	raw, err := os.ReadFile(filepath.Join(root, ".pose/releases", target, "manifest.json"))
@@ -340,6 +348,7 @@ func TestReleaseVersionSourceLeavesTheEngineRepositoryOnItsCompiledVersion(t *te
 // claims at its unreleased path is named by plan, refused by prepare unless
 // --allow-moved-claims, and reported by check on the prepared tree.
 func TestReleasePrepareRefusesFragmentsOtherSpecsClaim(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	target := "v" + version.ReleaseBase()
 	writeReleaseFixture(t, root, ".pose/release-policy.json", `{"schema_version":1,"adopted_at":"2026-08-03","provider":"github","repository":"owner/repo"}`)

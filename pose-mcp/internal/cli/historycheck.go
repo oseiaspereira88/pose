@@ -17,7 +17,7 @@ import (
 	"strings"
 )
 
-func cmdHistoryCheck(args []string, stdout, stderr io.Writer) int {
+func (inv Invocation) cmdHistoryCheck(args []string, stdout, stderr io.Writer) int {
 	locale := cliLocaleValue()
 	mode := "tolerant"
 	args, flags, flagErr := splitOutputFlags(args)
@@ -41,7 +41,7 @@ func cmdHistoryCheck(args []string, stdout, stderr io.Writer) int {
 	}
 	gate := newGateOutput("history-check", flags, stdout, stderr)
 	defer gate.Close()
-	root, err := projectRoot()
+	root, err := inv.projectRoot()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose history-check: %v\n", err)
 		return 2

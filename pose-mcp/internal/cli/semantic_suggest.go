@@ -6,13 +6,14 @@ package cli
 // deterministic score/rationale and declares its provider (R1). Never
 // mutates lifecycle, never gates anything (Constraint). The only approved
 // provider in this release is the deterministic lexical fallback already
-// proven by pose-knowledge-consumption-traceability (followupSimilarity/
-// followupTokens) — a real LLM-backed provider is an explicit future
+// proven by pose-knowledge-consumption-traceability (specs.Similarity/
+// specs.Tokens) — a real LLM-backed provider is an explicit future
 // extension point (SuggestionProvider), not implemented here (see ADR).
 
 import (
 	"github.com/harne8/pose-mcp/internal/core"
 	"github.com/harne8/pose-mcp/internal/pose"
+	specapi "github.com/harne8/pose-mcp/internal/specs"
 
 	"encoding/json"
 	"fmt"
@@ -109,7 +110,7 @@ func specQueryText(root, slug string) (string, error) {
 
 func computeSemanticSuggestions(root, forSpec, query string, top int) ([]governanceSuggestion, int) {
 	restrictedFiltered := 0
-	queryTokens := followupTokens(normalizeFollowup(query))
+	queryTokens := specapi.Tokens(query)
 	var out []governanceSuggestion
 
 	// Knowledge: sensitivity filtered before any retrieval (R2).
@@ -120,7 +121,7 @@ func computeSemanticSuggestions(root, forSpec, query string, top int) ([]governa
 				continue
 			}
 			body := sanitizeForPrompt(a.Body)
-			score := followupSimilarity(query, body)
+			score := specapi.Similarity(query, body)
 			shared := sharedTokens(queryTokens, body)
 			if score > 0 && len(shared) > 0 {
 				out = append(out, governanceSuggestion{
@@ -138,7 +139,7 @@ func computeSemanticSuggestions(root, forSpec, query string, top int) ([]governa
 			continue
 		}
 		body := sanitizeForPrompt(f.Text)
-		score := followupSimilarity(query, body)
+		score := specapi.Similarity(query, body)
 		shared := sharedTokens(queryTokens, body)
 		if score > 0 && len(shared) > 0 {
 			out = append(out, governanceSuggestion{
@@ -151,7 +152,7 @@ func computeSemanticSuggestions(root, forSpec, query string, top int) ([]governa
 	// Recurrence patterns.
 	for _, p := range collectRecurringPatterns(root) {
 		body := sanitizeForPrompt(p.TaskSlug + " " + p.Workflow)
-		score := followupSimilarity(query, body)
+		score := specapi.Similarity(query, body)
 		shared := sharedTokens(queryTokens, body)
 		if score > 0 && len(shared) > 0 {
 			out = append(out, governanceSuggestion{
@@ -175,7 +176,7 @@ func computeSemanticSuggestions(root, forSpec, query string, top int) ([]governa
 
 func sharedTokens(queryTokens map[string]bool, body string) []string {
 	var shared []string
-	for token := range followupTokens(normalizeFollowup(body)) {
+	for token := range specapi.Tokens(body) {
 		if queryTokens[token] {
 			shared = append(shared, token)
 		}

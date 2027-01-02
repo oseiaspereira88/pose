@@ -665,6 +665,14 @@
       "digest": "sha256:5804ac90cf1eff2821686a016a24cbc63d6ba8fdb55c28adc866e666b7785f7a"
     },
     {
+      "spec": "pose-delegation-package",
+      "category": "fixed",
+      "breaking": false,
+      "body": "Revisão delegada roda, retoma e passa a outro agente em projetos no layout 2; antes terminava com falha sem iniciar",
+      "path": "pose-delegation-package.md",
+      "digest": "sha256:b076ca4505f9aa9391f0d8f4ad651276716a8d40c1e41a4b6a5dd35ab905f2b2"
+    },
+    {
       "spec": "pose-delegation-parity-gate",
       "category": "removed",
       "breaking": true,
@@ -809,6 +817,14 @@
       "digest": "sha256:adb2043253af152110c3bee00ff446687f12b684987a859805407da12626cca6"
     },
     {
+      "spec": "pose-estimate-throughput",
+      "category": "added",
+      "breaking": false,
+      "body": "`pose estimate` forecasts P50 and P85 dates for the implementation and the\nacceptance of a project, roadmap or milestone from its weekly pace and review\nrounds, and says what changed since a previous forecast. `--calibrate` recreates\ntwelve past weekly forecasts from Git and compares them with what happened.",
+      "path": "pose-estimate-throughput.md",
+      "digest": "sha256:5754e5648b6de82c3014adfe4f25be901e520ca4c96bf99464746e01528d54c3"
+    },
+    {
       "spec": "pose-evidence-gate-means-validation",
       "category": "fixed",
       "breaking": false,
@@ -839,6 +855,14 @@
       "body": "pose-federated-source-proof-is-computed-once-per-operation",
       "path": "pose-federated-source-proof-is-computed-once-per-operation.md",
       "digest": "sha256:add6e15e2eea1d25a30ade844bb30c515be2903d6d56491566d6fee25d4a3cc7"
+    },
+    {
+      "spec": "pose-federation-package",
+      "category": "fixed",
+      "breaking": false,
+      "body": "`pose spec-transfer apply` funciona em instâncias de layout 2, e `resume` termina uma transferência interrompida depois de criar o destino",
+      "path": "pose-federation-package.md",
+      "digest": "sha256:241031583d1711fdb435001ca3113be9512512bb6076d60a7bf3cfa1898190ad"
     },
     {
       "spec": "pose-first-governed-loop-quickstart",
@@ -1153,6 +1177,14 @@
       "digest": "sha256:0a6c851b3b8d16815a31d4f53d457b036e8324c7af8e71f61ee9fbf64756b632"
     },
     {
+      "spec": "pose-mcp-server-thin-adapter",
+      "category": "fixed",
+      "breaking": false,
+      "body": "`pose_delivery_integrity` returns an empty list, not `null`, for the edges of an index that has none, as `pose surface-check --json` does.",
+      "path": "pose-mcp-server-thin-adapter.md",
+      "digest": "sha256:28511118e31e54065252d90949340884289d33c7f8949a6687892b2770a2e670"
+    },
+    {
       "spec": "pose-milestone-closes-when-reached",
       "category": "changed",
       "breaking": false,
@@ -1175,6 +1207,14 @@
       "body": "Typed module metadata fields keep the string readers working",
       "path": "pose-module-metadata-typed-fields-keep-string-readers.md",
       "digest": "sha256:c73efbda3f1bef329ab8d6804798c3e4c657f2e05e97f15765467044a6772a7d"
+    },
+    {
+      "spec": "pose-next-work-queue",
+      "category": "added",
+      "breaking": false,
+      "body": "`pose next` and the MCP tools `pose_next` and `pose_next_claim` name the next\nfree implementation or review, or the next action of one spec or review, with\nthe command that runs it. The requirement trace says when an implementation is\nfinished, and the review records say what the review needs next. A claim\nreserves the item for ten minutes in every worktree of the repository, so two\nagents never get the same one.",
+      "path": "pose-next-work-queue.md",
+      "digest": "sha256:57dd14f06303b515bd431e3d83afafe23d371d20504e4a7ba7513ade2f0cad51"
     },
     {
       "spec": "pose-open-backlog-reconciliation",
@@ -1809,12 +1849,36 @@
       "digest": "sha256:02268d760b97ad8a5f68cd21a5627aa109599464d626f064627140d0a4278649"
     },
     {
+      "spec": "pose-spec-phase-events",
+      "category": "added",
+      "breaking": false,
+      "body": "`pose stats phases` shows, for a spec, a roadmap, a milestone or the project,\nhow long the implementation, the review and the closeout took and how many\nreview rounds ran. Dates inferred from a commit are marked, and a spec with no\nevidence is partial coverage, never a zero duration. `pose activity mark-ready`\ncorrects an inferred implementation date.",
+      "path": "pose-spec-phase-events.md",
+      "digest": "sha256:bb77f8ba8ee83ce0ed01ea3bfe70773fc70c1fdd0ace1e32da1c1042c8e9703a"
+    },
+    {
       "spec": "pose-spec-transfer-completion-and-references",
       "category": "fixed",
       "breaking": false,
       "body": "Transfer completion, `after` references and redirect stubs",
       "path": "pose-spec-transfer-completion-and-references.md",
       "digest": "sha256:495c03bbb3c8d1e875c2d937bd74d85736d2075a286c03ffad792d3a722cf953"
+    },
+    {
+      "spec": "pose-storage-cleanup-plans",
+      "category": "added",
+      "breaking": false,
+      "body": "`pose storage cleanup` plans every expired note, stale report, finished\ncheckpoint and investigation in one preview, with the reason for each. With the\ndigest of that preview it archives and removes in one batch, and stops at the\nfirst item it cannot confirm. Only archived reports older than 365 days that\nthe current commit still holds are removed. A coverage gap bound to one scope\nno longer blocks unrelated documents.",
+      "path": "pose-storage-cleanup-plans.md",
+      "digest": "sha256:5b7f6ebde39e5723ff7c40f91b624b03557efe33b188ffe46115a263582cfc3e"
+    },
+    {
+      "spec": "pose-storage-housekeeping",
+      "category": "added",
+      "breaking": false,
+      "body": "Automatic maintenance after a review batch stops at its time limit even when a\nread blocks, and collects directories with many files, which the limit of 128\nentries used to leave in place. `POSE_MAINTENANCE_TREE_ENTRIES` bounds the\nfiles read. `pose doctor` shows the bytes released on disk, and\n`pose storage cleanup` lists the reproducible caches and the leftovers under\nTMPDIR.",
+      "path": "pose-storage-housekeeping.md",
+      "digest": "sha256:50aea6a19d477495edd317297acb5d103bc09a0394f85980790b085a8c83f4f5"
     },
     {
       "spec": "pose-strict-json-readers-require-the-end",

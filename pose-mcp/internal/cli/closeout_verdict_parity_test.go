@@ -113,6 +113,7 @@ func TestCloseoutVerdictKeyIsTrustedOnlyWhenPrivate(t *testing.T) {
 // size and modification time restored changes the digest; a non-regular
 // record disables reuse.
 func TestCatalogueDigestReadsRecordBytes(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "rvb-a.json")
 	os.WriteFile(path, []byte(`{"verdict":"approved"}`), 0o644)
@@ -149,6 +150,7 @@ func TestCatalogueDigestReadsRecordBytes(t *testing.T) {
 // Batch review round 6, F7: a verdict is reused only before its valid_until,
 // and one without it is reused for as long as its reads hold.
 func TestCloseoutVerdictIsNotReusedPastItsClockHorizon(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	for _, c := range []struct {
 		until   time.Time

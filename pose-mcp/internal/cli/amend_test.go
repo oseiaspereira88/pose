@@ -53,13 +53,14 @@ func runAmend(t *testing.T, root string, args ...string) (int, string) {
 	t.Helper()
 	var out, errB bytes.Buffer
 	var code int
-	inDir(t, root, func() {
-		code = Main(append([]string{"amend"}, args...), &out, &errB)
-	})
+
+	code = invocationIn(root).Main(append([]string{"amend"}, args...), &out, &errB)
+
 	return code, out.String() + errB.String()
 }
 
 func TestAmendBaselineAndCloseoutGate(t *testing.T) {
+	t.Parallel()
 	root, specPath := amendFixture(t)
 	if code, out := runAmend(t, root, "amended", "--baseline", "--author", "@core"); code != 0 {
 		t.Fatalf("baseline exit=%d: %s", code, out)
@@ -99,6 +100,7 @@ func TestAmendBaselineAndCloseoutGate(t *testing.T) {
 }
 
 func TestAmendRemovalNeedsWithdrawnEvent(t *testing.T) {
+	t.Parallel()
 	root, specPath := amendFixture(t)
 	if code, _ := runAmend(t, root, "amended", "--baseline", "--author", "@core"); code != 0 {
 		t.Fatal("baseline failed")
@@ -128,6 +130,7 @@ func TestAmendRemovalNeedsWithdrawnEvent(t *testing.T) {
 }
 
 func TestAmendValidation(t *testing.T) {
+	t.Parallel()
 	root, _ := amendFixture(t)
 	if code, out := runAmend(t, root, "amended", "--ids", "R1", "--change", "semantic", "--rationale", "x", "--author", "not-an-alias"); code == 0 {
 		t.Fatalf("author without @ must be rejected: %s", out)
@@ -144,6 +147,7 @@ func TestAmendValidation(t *testing.T) {
 }
 
 func TestAmendList(t *testing.T) {
+	t.Parallel()
 	root, _ := amendFixture(t)
 	if code, out := runAmend(t, root, "amended", "--list"); code != 0 || !strings.Contains(out, "no amendments") {
 		t.Fatalf("empty list: code=%d out=%s", code, out)

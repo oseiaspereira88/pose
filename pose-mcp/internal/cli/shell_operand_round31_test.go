@@ -5,6 +5,7 @@ import "testing"
 // Batch round 31, Operand: a results path that starts with a dash is quoted
 // as ./-path, so the suggested --json-out takes it as a value.
 func TestAShellOperandIsNeverAnOption(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]string{
 		"--results.json":                         "./--results.json",
 		"-r.json":                                "./-r.json",

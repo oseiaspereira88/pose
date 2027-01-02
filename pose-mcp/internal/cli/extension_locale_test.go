@@ -29,6 +29,7 @@ func writeExtPkgWithLocale(t *testing.T, dir, id, version, kind string, files ma
 }
 
 func TestLocalizedExtensionSourcePrefersOverlayWhenPresent(t *testing.T) {
+	t.Parallel()
 	pkg := t.TempDir()
 	base := filepath.Join(pkg, "files", ".pose", "rules", "x.md")
 	overlay := filepath.Join(pkg, "locales", "pt-BR", "files", ".pose", "rules", "x.md")

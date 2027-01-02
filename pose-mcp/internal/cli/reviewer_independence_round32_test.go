@@ -11,6 +11,7 @@ import (
 // cannot give a signed review its authority claim, whatever vendor or model
 // the reviewer has; the dispatch says so before any agent launches.
 func TestASealWithoutExecutionIsRefusedBeforeLaunch(t *testing.T) {
+	t.Parallel()
 	var b posemodel.ReviewBundle
 	b.Payload.Implementation = &posemodel.ReviewBundleImplementation{Vendor: "anthropic", Model: "m", Principal: "agent:anthropic/m"}
 	for independence, refused := range map[string]bool{"different-actor": true, "same-actor-separate-execution": true, "": false} {

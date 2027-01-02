@@ -44,15 +44,15 @@ func TestSetupReportsAnEnvironmentOnlyDeclaredIdentity(t *testing.T) {
 func setupJSON(t *testing.T, repo string) setupPlan {
 	t.Helper()
 	var plan setupPlan
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"setup", "--json"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"setup", "--json"}, &out, &errB); code != 0 {
 			t.Fatalf("setup exit=%d err=%s", code, errB.String())
 		}
 		if err := json.Unmarshal(out.Bytes(), &plan); err != nil {
 			t.Fatalf("%v\n%s", err, out.String())
 		}
-	})
+	}
 	return plan
 }
 

@@ -32,6 +32,7 @@ func guardrailFixture(t *testing.T, matrix map[string]any) string {
 }
 
 func TestGuardrailTimeoutState(t *testing.T) {
+	t.Parallel()
 	root := guardrailFixture(t, map[string]any{
 		"defaults": map[string]any{"mode": "strict"},
 		"stacks": map[string]any{"go": map[string]any{"checks": []map[string]any{
@@ -56,6 +57,7 @@ func TestGuardrailTimeoutState(t *testing.T) {
 }
 
 func TestGuardrailOutputLimitState(t *testing.T) {
+	t.Parallel()
 	root := guardrailFixture(t, map[string]any{
 		"defaults": map[string]any{"mode": "strict", "maxOutputBytes": 4096},
 		"stacks": map[string]any{"go": map[string]any{"checks": []map[string]any{
@@ -80,6 +82,7 @@ func TestGuardrailOutputLimitState(t *testing.T) {
 }
 
 func TestGuardrailIsolationDelegation(t *testing.T) {
+	t.Parallel()
 	root := guardrailFixture(t, map[string]any{
 		"defaults": map[string]any{"mode": "strict"},
 		"stacks": map[string]any{"go": map[string]any{"checks": []map[string]any{
@@ -121,6 +124,7 @@ func TestGuardrailIsolationDelegation(t *testing.T) {
 }
 
 func TestIsolationPlanCarriesTheProjectID(t *testing.T) {
+	t.Parallel()
 	root := guardrailFixture(t, map[string]any{
 		"defaults": map[string]any{"mode": "strict"},
 		"stacks": map[string]any{"go": map[string]any{"checks": []map[string]any{

@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/core"
 	"hash"
 	"io"
 	"os/exec"
@@ -365,18 +366,13 @@ func streamErrorDigest(err error) string {
 	return digestBytes([]byte(errorText(err)))
 }
 
-// errGovernanceStreamReadLimit is a streamed read that passed its own byte
-// limit: a result of that read, not a loss of the operation's view.
-var errGovernanceStreamReadLimit = errors.New("pose: a streamed Git read exceeded its own byte limit")
-
-// ErrStreamReadLimit is a streamed read past its own byte limit: the one
-// failure a smaller read can avoid (spec pose-index-streamed-budget-follows-history).
-var ErrStreamReadLimit = errGovernanceStreamReadLimit
-
-// ErrSpeculativeBudget is a speculative read the shared budget could not
-// hold, as opposed to one cut by its own limit; it is also an
-// ErrStreamReadLimit (batch round 30, Lookahead11).
-var ErrSpeculativeBudget = fmt.Errorf("%w: the shared read budget could not hold it", errGovernanceStreamReadLimit)
+// The two refusals of a bounded read are the engine core's, so a capability
+// can tell them apart without this package.
+var (
+	errGovernanceStreamReadLimit = core.ErrStreamReadLimit
+	ErrStreamReadLimit           = core.ErrStreamReadLimit
+	ErrSpeculativeBudget         = core.ErrSpeculativeBudget
+)
 
 func (op *governanceReadViewOperation) refundStreamed(size int64) {
 	if op == nil || size <= 0 {

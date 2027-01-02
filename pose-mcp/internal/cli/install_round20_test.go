@@ -15,6 +15,7 @@ import (
 // instance directory is kept; since batch round 23 (Round6Staging) the
 // declaration's own residue is kept and named too.
 func TestTheInstallKeepsStagingFilesItDidNotWrite(t *testing.T) {
+	t.Parallel()
 	repo := t.TempDir()
 	if out, err := exec.Command("git", "-C", repo, "init", "-q").CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v %s", err, out)
@@ -67,6 +68,7 @@ func TestTheNonGitInstallLockFollowsThePhysicalDirectory(t *testing.T) {
 // Batch round 20, ScaffoldWrappedInstallLock: pose update's read view over
 // the native files is native for the install's lock and cleanup.
 func TestTheUpdateReadViewWritesNativeFiles(t *testing.T) {
+	t.Parallel()
 	view := &updateReadView{Files: posemodel.NativeFiles(), seen: map[string]bool{}}
 	if !posemodel.IsNativeFiles(view) {
 		t.Fatal("ScaffoldWrappedInstallLock: the update's read view skips the install lock")
@@ -78,6 +80,7 @@ func TestTheUpdateReadViewWritesNativeFiles(t *testing.T) {
 // names and keeps (batch round 23, Round6Staging; round 27,
 // Scaffold10TestName).
 func TestOnlyTheDeclarationsExactStagingNameIsClassified(t *testing.T) {
+	t.Parallel()
 	for name, want := range map[string]bool{
 		".project.json.42.tmp":       true,
 		".project.json.notes.42.tmp": false,

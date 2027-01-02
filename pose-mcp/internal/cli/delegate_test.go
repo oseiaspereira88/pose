@@ -33,7 +33,7 @@ func runPoseSplit(t *testing.T, root string, args ...string) (int, string, strin
 	t.Helper()
 	var out, errB bytes.Buffer
 	code := 0
-	inDir(t, root, func() { code = Main(args, &out, &errB) })
+	code = invocationIn(root).Main(args, &out, &errB)
 	if err := ownDetachedFixtureOutput(root, out.Bytes()); err != nil {
 		t.Fatal(err)
 	}
@@ -43,6 +43,7 @@ func runPoseSplit(t *testing.T, root string, args ...string) (int, string, strin
 // R1, R2, R3: one tree, one vocabulary; what is not delivered yet says who
 // delivers it; the review path reads only.
 func TestDelegateTreeParsesAndRefusesAsSpecified(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	if code, out, _ := runPoseSplit(t, root, "delegate"); code != 0 || !strings.Contains(out, "pose delegate") || !strings.Contains(out, "attempt") {
 		t.Fatalf("no argument prints the help with the vocabulary: %d %s", code, out)
@@ -83,6 +84,7 @@ func TestDelegateTreeParsesAndRefusesAsSpecified(t *testing.T) {
 // declares them when the implementation is unknown; --dry-run resolves
 // everything and reserves nothing.
 func TestDelegateAutoAgentAndDryRun(t *testing.T) {
+	t.Setenv("CODEX_THREAD_ID", "")
 	root := dispatchInstance(t)
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha"); code != 1 || !strings.Contains(out+errOut, "delegation.json") {
 		t.Fatalf("no agent: %d %s %s", code, out, errOut)
@@ -113,6 +115,7 @@ func TestDelegateAutoAgentAndDryRun(t *testing.T) {
 // deprecated are gone: each exits 2 naming its replacement, runs and records
 // nothing, and the help lists none of them.
 func TestTheRemovedReviewAliasesNameTheirReplacement(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(approvingAgent))
 	for sub, replacement := range map[string]string{
@@ -173,6 +176,7 @@ func TestDelegateChildReceivesNoParentSession(t *testing.T) {
 // turns and last step; a run is named by label, by id or by attempt, and an
 // ambiguous label exits 2 with the candidates.
 func TestDelegateListsAndNamesRuns(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	stream := `{"type":"turn.started"}
 {"type":"item.started","item":{"type":"command_execution","command":"git status"}}
@@ -270,6 +274,7 @@ func TestDelegateCancelRecordsAFailedCancelledRun(t *testing.T) {
 // R14: agents shows vendor, model, whether the CLI is on the path and the
 // reset instant of the last recorded usage limit.
 func TestDelegateAgentsShowsAvailability(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(`"limited": {"vendor": "test", "model": "l-1", "cli": "sh",
       "commands": {"read": ["sh", "-c", "cat >/dev/null; echo 'LIMIT reset: 2099-01-01T00:00:00Z'; exit 1"]},
@@ -366,6 +371,7 @@ const resumableAgent = `"resumer": {"vendor": "test", "model": "r-1",
 // continuity is; the same reference returns the recorded continuation.
 // B08: the text preview names purpose, access and working directory.
 func TestDelegateResumeIsIdempotent(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(resumableAgent))
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--label", "stopper"); code != 1 || !strings.Contains(out, "interrupted") {
@@ -399,6 +405,7 @@ func TestDelegateResumeIsIdempotent(t *testing.T) {
 // B07 of the first review: every subcommand takes the common flags with one
 // meaning; on lifecycle commands they select runs.
 func TestDelegateCommonFlagsEverywhere(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(approvingAgent))
 	if code, _, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--label", "flagged", "--lead", "anthropic"); code != 0 {
@@ -447,6 +454,7 @@ func TestDelegateMessagesFollowTheLocale(t *testing.T) {
 // B10 of the first review: agents shows the reset of the last recorded
 // limit, not the largest one ever seen. F01: ls shows the interruption.
 func TestDelegateAgentsShowsTheLastLimit(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	resetFile := filepath.Join(t.TempDir(), "reset")
 	writeDelegation(t, root, delegationPolicy(`"limited": {"vendor": "test", "model": "l-1", "cli": "sh",
@@ -478,6 +486,7 @@ func TestDelegateAgentsShowsTheLastLimit(t *testing.T) {
 // governs after pose update converts it, and stops governing once
 // delegation.json is edited.
 func TestDelegateRunsRecordedBeforeTheConversionKeepGoverning(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{
 		"ok": {Command: []string{"sh", "-c", "grep -q 'Independent review of spec:alpha' && echo decision: approved"}, Vendor: "test", Model: "ok-1", Timeout: "30s", MaxRunsPerBundle: 2},
@@ -591,6 +600,7 @@ func TestDelegateReferenceErrorsNeverRepeatASession(t *testing.T) {
 // N04 of the fourth review: a named run ls cannot find may be the one an
 // unreadable marker hides, so the refusal names the loss, keeping exit 2.
 func TestDelegateLsNamesTheLossBesideAnUnknownReference(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(resumableAgent))
 	runPoseSplit(t, root, "delegate", "review", "spec:alpha")
@@ -611,6 +621,7 @@ func TestDelegateLsNamesTheLossBesideAnUnknownReference(t *testing.T) {
 // still a review, and its reviewer is given the engine's draft check as the
 // first run was.
 func TestAResumedReviewKeepsTheReviewCLI(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	agent := strings.Replace(resumableAgent, `echo resumed $0;`, `echo resumed $0; echo cli=[$POSE_REVIEW_CLI];`, 1)
 	writeDelegation(t, root, delegationPolicy(agent))

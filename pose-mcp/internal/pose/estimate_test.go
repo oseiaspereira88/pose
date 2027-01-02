@@ -2,6 +2,7 @@ package pose
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -97,12 +98,12 @@ func TestEstimateFromCheckout(t *testing.T) {
 	}
 	runStateTestGit(t, s.Root, "commit", "-qam", "start work")
 	now := time.Now().Add(time.Hour)
-	e, err := EstimateFromCheckout(s, "project", before, now)
+	e, err := EstimateFromCheckout(s, "project", before, now, false)
 	if err != nil || e.Reconstructed == nil || !reflect.DeepEqual(e.Reconstructed.Work, []string{"dep"}) || !reflect.DeepEqual(e.Work, []string{"dep", "work"}) || e.Implementation.Prior == nil || e.Implementation.Prior.Members != 1 {
 		t.Fatal(e, err)
 	}
 	writeReviewFixture(t, before, ".pose/specs/uncommitted.md", "bad")
-	if _, err := EstimateFromCheckout(s, "project", before, now); err == nil {
+	if _, err := EstimateFromCheckout(s, "project", before, now, false); err == nil {
 		t.Fatal("accepted dirty checkout")
 	}
 }
@@ -148,7 +149,7 @@ func TestEstimateHistoricalScopeReplacement(t *testing.T) {
 	runStateTestGit(t, s.Root, "clone", "-q", "--no-hardlinks", ".", before)
 	record("work")
 	for _, scope := range []string{"roadmap:plan", "milestone:plan/delivery"} {
-		e, err := EstimateFromCheckout(s, scope, before, time.Now().Add(time.Hour))
+		e, err := EstimateFromCheckout(s, scope, before, time.Now().Add(time.Hour), false)
 		if err != nil || e.Reconstructed == nil || !reflect.DeepEqual(e.Reconstructed.Work, []string{"dep"}) || !reflect.DeepEqual(e.Work, []string{"work"}) || !reflect.DeepEqual(e.Changes, []string{"scope"}) {
 			t.Fatal(scope, e, err)
 		}
@@ -157,5 +158,134 @@ func TestEstimateHistoricalScopeReplacement(t *testing.T) {
 				t.Fatal(scope, f.Prior)
 			}
 		}
+	}
+}
+
+func TestScoreReplay(t *testing.T) {
+	now := time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC)
+	day := func(n int) *time.Time { at := now.AddDate(0, 0, n); return &at }
+	yes, no := true, false
+	specs := map[string]Spec{
+		"open": {Status: "in-progress"}, "gone": {Status: "cancelled"}, "dated": {Status: "done"},
+		"closed": {Status: "done", CompletedAt: "2026-12-10"}, "undated": {Status: "done"}, "traced": {Status: "in-progress"},
+	}
+	dates := map[string]time.Time{"dated": *day(-10)}
+	for name, tc := range map[string]struct {
+		work     []string
+		p50, p85 *time.Time
+		outcome  string
+		in50     *bool
+		in85     *bool
+	}{
+		"observed between":      {[]string{"dated", "gone"}, day(-12), day(-8), "observed", &no, &yes},
+		"late for both":         {[]string{"dated", "open"}, day(-3), day(-2), "late", &no, &no},
+		"open, one date ahead":  {[]string{"open"}, day(-3), day(5), "late", &no, nil},
+		"open, both ahead":      {[]string{"open"}, day(3), day(5), "pending", nil, nil},
+		"closed in time":        {[]string{"closed"}, day(-10), day(-5), "bounded", &yes, &yes},
+		"closed after p50":      {[]string{"closed"}, day(-20), day(-5), "bounded", nil, &yes},
+		"late without closure":  {[]string{"dated", "undated"}, day(-12), day(-5), "bounded", &no, nil},
+		"nothing to go on":      {[]string{"undated"}, day(-5), day(-3), "unknown", nil, nil},
+		"absent from catalogue": {[]string{"removed"}, day(-5), day(-3), "unknown", nil, nil},
+		"all cancelled":         {[]string{"gone"}, day(-5), day(-3), "unknown", nil, nil},
+		"implemented, undated":  {[]string{"traced"}, day(-5), day(-3), "unknown", nil, nil},
+		"no forecast":           {[]string{"dated"}, nil, nil, "unforecastable", nil, nil},
+	} {
+		got := scoreReplay(Forecast{P50: tc.p50, P85: tc.p85}, tc.work, dates, map[string]bool{"traced": true}, specs, now)
+		if got.Outcome != tc.outcome || !reflect.DeepEqual(got.Within50, tc.in50) || !reflect.DeepEqual(got.Within85, tc.in85) {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
+}
+
+// Each origin takes the members Git had then, in the layout of then, and never
+// learns from what came after it.
+func TestEstimateCalibrationReplaysTheCatalogue(t *testing.T) {
+	root := t.TempDir()
+	now := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
+	week := func(n int) time.Time { return now.Add(-time.Duration(n) * forecastWeek) }
+	runStateTestGit(t, root, "init", "-q")
+	commit := func(at time.Time, files map[string]string) {
+		t.Helper()
+		for name, body := range files {
+			writeReviewFixture(t, root, name, body)
+		}
+		runStateTestGit(t, root, "add", "-A")
+		cmd := exec.Command("git", "-C", root, "-c", "user.name=F", "-c", "user.email=f@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "state")
+		cmd.Env = append(os.Environ(), "GIT_COMMITTER_DATE="+at.Format(time.RFC3339), "GIT_AUTHOR_DATE="+at.Format(time.RFC3339))
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v %s", err, out)
+		}
+	}
+	spec := func(slug, status string) string {
+		return "---\nslug: " + slug + "\nstatus: " + status + "\n---\n# Spec: " + slug + "\n"
+	}
+	plan := func(specs string) string {
+		return "---\nslug: plan\nstatus: active\n---\n## Milestone: m\n- specs: " + specs + "\n"
+	}
+	commit(week(5).Add(-time.Hour), map[string]string{
+		".pose/specs/2026-10-01-old.md": spec("old", "done"), ".pose/specs/2026-10-01-older.md": spec("older", "done"),
+		".pose/specs/first/spec.md": spec("first", "in-progress"), ".pose/specs/parts/intent.md": "# Spec: parts\n",
+		".pose/specs/parts/STATUS.md": "status: in-progress\n", ".pose/roadmaps/plan.md": plan("first, parts"),
+	})
+	commit(week(2).Add(-time.Hour), map[string]string{".pose/specs/2026-11-01-second.md": spec("second", "draft"), ".pose/roadmaps/plan.md": plan("first, second")})
+
+	point := func(slug string, at time.Time) PhaseRow {
+		return PhaseRow{Spec: slug, Events: []PhasePoint{{Phase: "ready", At: at}}}
+	}
+	rows := []PhaseRow{point("old", week(6)), point("older", week(7)), point("first", week(4)), point("second", now.Add(-time.Hour))}
+	current := map[string]Spec{"old": {Status: "done"}, "older": {Status: "done"}, "first": {Status: "done"}, "parts": {Status: "cancelled"}, "second": {Status: "in-progress"}}
+	got, err := FlowFor(ProjectRead{Root: root}).calibrate("roadmap:plan", now, rows, current)
+	if err != nil || len(got.Origins) != replayOrigins {
+		t.Fatal(got, err)
+	}
+	if o := got.Origins[4]; o.Work != 2 || o.Revision == "" || o.Implementation == nil || o.Implementation.Outcome != "observed" || !o.Implementation.Completed.Equal(week(4)) {
+		t.Fatalf("five weeks ago: %+v %+v", o, o.Implementation)
+	}
+	if o := got.Origins[1]; o.Work != 2 || o.Implementation.Outcome != "observed" || !o.Implementation.Completed.Equal(now.Add(-time.Hour)) {
+		t.Fatalf("two weeks ago: %+v %+v", o, o.Implementation)
+	}
+	if o := got.Origins[5]; o.Unavailable == "" || o.Implementation != nil {
+		t.Fatalf("before the first revision: %+v", o)
+	}
+	if got.Implementation.Scored50 != 5 || got.Acceptance.Scored50 != 0 {
+		t.Fatalf("%+v", got)
+	}
+	later := append([]PhaseRow{point("third", week(3))}, rows...)
+	current["third"] = Spec{Status: "done"}
+	again, err := FlowFor(ProjectRead{Root: root}).calibrate("roadmap:plan", now, later, current)
+	if err != nil || !reflect.DeepEqual(again.Origins[4], got.Origins[4]) {
+		t.Fatal("a later delivery changed an earlier forecast", err)
+	}
+}
+
+// A forecast saved before the digests existed is compared by distribution when
+// the evidence still gives its sample, and by averages when it does not.
+func TestEstimateRestoresMissingDigests(t *testing.T) {
+	now := time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC)
+	samples := []deliverySample{{now.Add(-2 * forecastWeek), 1}, {now.Add(-2 * forecastWeek), 3}, {now, 2}}
+	full := simulateDelivery(samples, now, 1)
+	legacy := full
+	legacy.WeeklyDigest, legacy.EffortDigest = "", ""
+	if !restoreDigests(&legacy, append(samples, deliverySample{now.Add(time.Hour), 9}), now) || !reflect.DeepEqual(legacy, full) {
+		t.Fatal(legacy)
+	}
+	legacy.WeeklyDigest, legacy.EffortDigest = "", ""
+	if restoreDigests(&legacy, samples[1:], now) || legacy.EffortDigest != "" {
+		t.Fatal("restored from another sample", legacy)
+	}
+}
+
+// A spec that only waits for its review is not implementation left to do, even
+// with no date for when it got there.
+func TestEstimateUndatedImplementation(t *testing.T) {
+	row := phaseRow(Spec{Slug: "work", Status: "in-progress", Body: tracedWorkBody}, nil, PhasePoint{Phase: "ready", At: time.Now()})
+	all := map[string]Spec{"work": {Status: "in-progress"}}
+	rows, work := []PhaseRow{row}, []string{"work", "other"}
+	h := throughputHistory(rows, all, time.Now())
+	if h.remaining(work) != 2 {
+		t.Fatal("a past forecast learned today's state", h)
+	}
+	if h = h.withUndated(rows); h.remaining(work) != 1 || len(h.ready) != 0 {
+		t.Fatal(row, h)
 	}
 }

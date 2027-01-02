@@ -234,13 +234,13 @@ func cmdSurfaceCheck(root string, args []string, stdout, stderr io.Writer) int {
 		policy.ResultsPath = filepath.ToSlash(filepath.Clean(resultsPath))
 	}
 	var op patchRead
-	baseSpecs, claims, sets, tracked, artifactPolicy, gaps, err := op.collectArtifactGraphInputsWithGapsIn(posemodel.NativeFiles(), root)
-	warnUnverifiedPatch(stderr, op.warnings(), spec)
+	baseSpecs, collected, err := op.collect(posemodel.NativeFiles(), root)
+	warnUnverifiedPatch(stderr, op.Warnings(), spec)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose surface-check: %v\n", err)
 		return 1
 	}
-	base := posemodel.BuildDeliveryIntegrityWithJournalIn(posemodel.NativeFiles(), baseSpecs, claims, sets, tracked, artifactPolicy, posemodel.LoadArchivedFragments(root), artifactRemovals(root, claims, sets, tracked, gaps), posemodel.LoadRelocationsIn(posemodel.NativeFiles(), root))
+	base := posemodel.DeclaredDeliveryGraph(posemodel.NativeFiles(), root, collected, deliveryRepository(nil, root))
 	profiles, err := loadDeliveryProfiles(root)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose surface-check: %v\n", err)

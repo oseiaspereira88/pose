@@ -11,6 +11,7 @@ import (
 // marker of a transition whose commit is still owed; a published commit
 // removes it.
 func TestAnOwedCloseCommitKeepsItsMarkerAcrossRetries(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	m := &closeCommitMarker{Ref: "spec:alpha", Transitioned: true}
 	path, err := closeCommitMarkerPath(root, m.Ref)

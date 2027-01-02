@@ -13,6 +13,7 @@ import (
 )
 
 func TestDoctorWarnsOnRedundantWorkspaceExecution(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, "package.json"), `{"name":"root","scripts":{"test":"npm test --workspaces"},"workspaces":["packages/*"]}`)
 	mustWrite(t, filepath.Join(root, "packages", "foo", "package.json"), `{"name":"foo"}`)
@@ -35,6 +36,7 @@ func TestDoctorWarnsOnRedundantWorkspaceExecution(t *testing.T) {
 }
 
 func TestDoctorSilentWhenModuleOverrideAlreadyDeclared(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, "package.json"), `{"name":"root","scripts":{"test":"npm test --workspaces"},"workspaces":["packages/*"]}`)
 	mustWrite(t, filepath.Join(root, "packages", "foo", "package.json"), `{"name":"foo"}`)
@@ -51,6 +53,7 @@ func TestDoctorSilentWhenModuleOverrideAlreadyDeclared(t *testing.T) {
 }
 
 func TestDoctorSilentWhenRootDoesNotDelegate(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	// A root package.json with a workspaces field whose OWN script does
 	// NOT delegate — mere presence of "workspaces" is not the signal

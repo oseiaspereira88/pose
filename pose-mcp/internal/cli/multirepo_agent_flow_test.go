@@ -426,6 +426,7 @@ func TestMultiRepoAgentSurfaceExposesPathFreeCLIContext(t *testing.T) {
 }
 
 func TestMultiRepoAgentInstalledJourneyUsesInstalledCLIAndRejectsStaleBinding(t *testing.T) {
+	t.Parallel()
 	parent := newGitRepo(t)
 	executor := newGitRepo(t)
 	writeAgentProject(t, parent, "", "")

@@ -10,6 +10,7 @@ import (
 // Spec pose-adaptive-assessment-freshness R4: no workflow, skill or AGENTS
 // template still tells an agent to rescan every component unconditionally.
 func TestNoWorkflowAlwaysRunsDiscovery(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..", "..")
 	unconditional := regexp.MustCompile("pose assess discover(?: --component <dir>| \\[--component <dir>\\]| --update-state)")
 	paths := []string{"AGENTS.md", "locales/pt-BR/AGENTS.md",

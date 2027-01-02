@@ -14,6 +14,7 @@ import (
 // pose-module-metadata-typed-fields-keep-string-readers): a FIFO where a
 // manifest is expected never hangs the doctor.
 func TestPackageDependencyDoesNotWaitOnAFIFO(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, "web"), 0o755); err != nil {
 		t.Fatal(err)
@@ -36,6 +37,7 @@ func TestPackageDependencyDoesNotWaitOnAFIFO(t *testing.T) {
 // Review round 12: the doctor's workspace check reads the root package.json
 // through the confined, bounded reader, so a FIFO there never hangs it.
 func TestDoctorWorkspaceCheckDoesNotWaitOnARootFIFO(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, "web", "package.json"), `{"name":"web"}`)
 	if err := syscall.Mkfifo(filepath.Join(root, "package.json"), 0o644); err != nil {

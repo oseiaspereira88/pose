@@ -9,6 +9,7 @@ import (
 // Batch round 26, ResetAdvice5: a member not started for the limit makes the
 // next action wait for the reset, or --now.
 func TestANotStartedMemberHoldsTheReset(t *testing.T) {
+	t.Parallel()
 	reset := time.Now().Add(time.Hour).UTC().Format(time.RFC3339Nano)
 	b := &reviewBatch{
 		State:  "open",

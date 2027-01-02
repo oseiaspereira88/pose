@@ -11,6 +11,7 @@ import (
 // so a run whose plan export fails after the off-path JSON was written still
 // names the canonical command.
 func TestTheEvidenceAdviceSurvivesALaterFailure(t *testing.T) {
+	t.Parallel()
 	root, _ := installedInstance(t)
 	if err := os.WriteFile(filepath.Join(root, "blocker"), []byte("a file\n"), 0o644); err != nil {
 		t.Fatal(err)

@@ -10,6 +10,7 @@ import (
 )
 
 func TestB07R3DispatchAncestorLink(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	outside := filepath.Join(t.TempDir(), "moved")
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; mv pose-mcp '" + outside + "'; ln -s '" + outside + "' pose-mcp; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
@@ -37,6 +38,7 @@ func TestB07R3SourceModeUnknown(t *testing.T) {
 	}
 }
 func TestB07R3SourceType(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; git -C '" + root + "' update-index --assume-unchanged pose-mcp/lib.go; cp '" + root + "/pose-mcp/lib.go' '" + root + "/copy.txt'; printf '\\ncopy.txt\\n' >> '" + root + "/.git/info/exclude'; rm '" + root + "/pose-mcp/lib.go'; ln -s ../copy.txt '" + root + "/pose-mcp/lib.go'; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
 	code, out := dispatchOnce(t, root, "probe")
@@ -46,6 +48,7 @@ func TestB07R3SourceType(t *testing.T) {
 	}
 }
 func TestB07R3DispatchIgnoredAncestorLink(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	outside := filepath.Join(t.TempDir(), "moved")
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; mv pose-mcp '" + outside + "'; ln -s '" + outside + "' pose-mcp; printf '\\npose-mcp\\n' >> .git-ignore-unused; rm .git-ignore-unused; git rev-parse --git-path info/exclude | xargs sh -c 'printf \"\\npose-mcp\\n\" >> \"$0\"'; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
@@ -56,6 +59,7 @@ func TestB07R3DispatchIgnoredAncestorLink(t *testing.T) {
 	}
 }
 func TestB07R3PersistedRunIdentity(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
 	code, out := dispatchOnce(t, root, "probe")

@@ -1,5 +1,7 @@
 package cli
 
+import "github.com/harne8/pose-mcp/internal/delegation"
+
 // pose delegate handoff and the choices a stopped run offers (spec
 // pose-delegation-handoff R1, R7–R9). A handoff continues a stopped run with
 // another agent under the same attempt; --to auto routes among the agents
@@ -28,8 +30,9 @@ import (
 
 const delegateHandoffUsage = "pose delegate handoff <run> --to <agent|auto> [--detach] [--dry-run] [--json]"
 
-func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) int {
+func (inv Invocation) cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) int {
 	f, problem := parseDelegateFlags(args, "--to", "--detach")
+	inv.placeDelegateFiles(&f)
 	if problem == "" && (len(f.positional) != 1 || f.to == "") {
 		problem = tr("name the run and the agent to hand it to", "nomeie o run e o agente que o recebe")
 	}
@@ -122,7 +125,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 		if plan.Existing != nil {
 			extra["recorded_continuation"] = plan.Existing.RunID
 		}
-		argv := redactArgv(posemodel.ReviewerArgv(plan.Config.Command, "{output}", "", plan.Effort, plan.Config.Effort), plan.Config)
+		argv := redactArgv(delegation.ReviewerArgv(plan.Config.Command, "{output}", "", plan.Effort, plan.Config.Effort), plan.Config)
 		return delegatePrintPlan(stdout, stderr, f.jsonOut, plan, argv, extra)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -391,9 +394,9 @@ func offerDelegateChoices(root string, run posemodel.ReviewRun, stdout, stderr i
 	fields := strings.Fields(chosen.Command)[2:]
 	switch fields[0] {
 	case "resume":
-		return cmdDelegateResume(root, fields[1:], stdout, stderr), true
+		return processInvocation().cmdDelegateResume(root, fields[1:], stdout, stderr), true
 	case "handoff":
-		return cmdDelegateHandoff(root, fields[1:], stdout, stderr), true
+		return processInvocation().cmdDelegateHandoff(root, fields[1:], stdout, stderr), true
 	}
 	return 0, false
 }

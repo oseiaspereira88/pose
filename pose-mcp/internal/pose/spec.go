@@ -4,6 +4,7 @@
 package pose
 
 import (
+	fedcap "github.com/harne8/pose-mcp/internal/federation"
 	specapi "github.com/harne8/pose-mcp/internal/specs"
 
 	"encoding/json"
@@ -60,7 +61,7 @@ type specSnapshot struct {
 	// transfers is the listing of the project's transfer plans, read once per operation
 	// (spec pose-index-input-binding-reads-each-transfer-once).
 	transfersOnce sync.Once
-	transfers     transferListing
+	transfers     fedcap.TransferListing
 }
 
 // bundleScope returns the scope ref of the bundle file name in dir, reading
@@ -235,16 +236,7 @@ func componentsMatchAny(specComponents []string, wanted []string) bool {
 	return specapi.ComponentsMatchAny(specComponents, wanted)
 }
 
-var splitSpecSectionFiles = []string{
-	"intent.md",
-	"requirements.md",
-	"technical-plan.md",
-	"tasks.md",
-	"decisions.md",
-	"validation.md",
-	"final-report.md",
-	"STATUS.md",
-}
+var splitSpecSectionFiles = specapi.SplitSectionFiles
 
 func splitSpecFiles(fsys Files, dir string) []string {
 	var files []string
@@ -302,9 +294,7 @@ func firstHeading(body string) string       { return specapi.FirstHeading(body) 
 
 type SpecIdentityConflictError = specapi.SpecIdentityConflictError
 
-var datedSpecName = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}[-_]`)
-
-func specFilenameSlug(name string) string { return datedSpecName.ReplaceAllString(name, "") }
+func specFilenameSlug(name string) string { return core.SpecFileSlug(name) }
 
 // SpecSlugForPath is the slug the index gives the spec at path when its
 // frontmatter names none: the file name of a flat spec, the directory name of

@@ -67,7 +67,7 @@ func delegateSupervised() bool { return os.Getenv(delegateHandback) != "" }
 // R11).
 func readDetachedCallerRoot() {
 	if delegateSupervised() {
-		posemodel.DetachedCallerRoot = os.Getenv(posemodel.DelegateLegacyRootEnv)
+		delegation.DetachedCallerRoot = os.Getenv(posemodel.DelegateLegacyRootEnv)
 	}
 }
 
@@ -182,6 +182,17 @@ func readHandback(path string) string {
 	return h.Attempt
 }
 
+// callerDir is the absolute directory the caller stands in, which must exist.
+func (f delegateFlags) callerDir() (string, error) {
+	if f.dir == "" || f.dir == "." {
+		return os.Getwd()
+	}
+	if _, err := os.Stat(f.dir); err != nil {
+		return "", err
+	}
+	return filepath.Abs(f.dir)
+}
+
 // detachDelegateRun starts the same command, without --detach, as a detached
 // run and returns when it has reserved its attempt (R1). A run that does not
 // reserve within the bound is stopped, and an attempt it reserved meanwhile is
@@ -232,7 +243,7 @@ func detachDelegateRun(root, purpose string, args []string, f delegateFlags, std
 	// scope reads what the caller meant; a caller whose directory cannot be
 	// read is refused rather than started somewhere else (review round 4,
 	// F2F3-R4-02).
-	wd, err := os.Getwd()
+	wd, err := f.callerDir()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, errors.New(tr("the current directory cannot be read ("+err.Error()+"); detach from an existing directory",
 			"o diretório atual não pode ser lido ("+err.Error()+"); destaque a partir de um diretório existente")))

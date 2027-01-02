@@ -26,6 +26,7 @@ const typedFieldsMetadata = `{
 `
 
 func TestIndexModuleMetadataReadsStringsBesideTypedFields(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, ".pose", "indexes", "module-metadata.json"), typedFieldsMetadata)
 	defaults, modules := loadModuleMetadata(root)
@@ -38,6 +39,7 @@ func TestIndexModuleMetadataReadsStringsBesideTypedFields(t *testing.T) {
 }
 
 func TestDoctorRecommendsExtensionBesideTypedFields(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "indexes", "module-metadata.json"), typedFieldsMetadata)
 	f, ok := findDoctorFinding(runDoctorJSON(t, root), "rules.stack-extension-available")
@@ -51,6 +53,7 @@ func seedLog(lines *[]string) func(english, portuguese string, a ...any) {
 }
 
 func TestUpdateSeedKeepsTypedFieldsWhenItAddsAModule(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	path := filepath.Join(root, ".pose", "indexes", "module-metadata.json")
 	mustWrite(t, path, typedFieldsMetadata)
@@ -116,6 +119,7 @@ func oldSeedRewrite(t *testing.T, raw []byte, added map[string]map[string]string
 // R3: a string-only document, the template the engine installs included
 // (review round 1, F1), is rewritten as the map-of-strings seed rewrote it.
 func TestUpdateSeedRewritesStringOnlyMetadataAsBefore(t *testing.T) {
+	t.Parallel()
 	for name, input := range map[string]string{
 		"engine-sorted": `{"schemaVersion":1,"defaults":{"domain":"go","owner":"core"},"modules":{"backend":{"criticality":"high","domain":"go","validationProfile":"baseline"}}}`,
 		"template":      string(distpolicy.NeutralIndexTemplates()[".pose/indexes/module-metadata.json"]),
@@ -146,6 +150,7 @@ func TestUpdateSeedRewritesStringOnlyMetadataAsBefore(t *testing.T) {
 // Review round 1, F2: a top-level key the seed does not write survives the
 // rewrite.
 func TestUpdateSeedKeepsTopLevelKeysItDoesNotWrite(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	path := filepath.Join(root, ".pose", "indexes", "module-metadata.json")
 	mustWrite(t, path, `{"$comment":"hand-curated","schemaVersion":1,"defaults":{},"modules":{"backend":{"domain":"go","selfContained":true}},"x-owner":{"team":"core"}}`)
@@ -185,6 +190,7 @@ func seedOnce(t *testing.T, input string) (string, []string) {
 
 // Review round 2, N1: an explicit null is a value the rewrite keeps.
 func TestUpdateSeedKeepsNullValues(t *testing.T) {
+	t.Parallel()
 	raw, _ := seedOnce(t, `{"schemaVersion":1,"defaults":{"owner":null},"modules":{"backend":{"domain":"go","note":null},"lib":{"domain":"go","selfContained":true}}}`)
 	var doc struct {
 		Defaults map[string]any            `json:"defaults"`
@@ -207,6 +213,7 @@ func TestUpdateSeedKeepsNullValues(t *testing.T) {
 // Review round 2, N2: a header key spelled in another case is the header,
 // never an extra key appended after it; two spellings are reported.
 func TestUpdateSeedReadsHeaderKeysInAnyCase(t *testing.T) {
+	t.Parallel()
 	raw, lines := seedOnce(t, `{"schemaVersion":1,"Modules":null}`)
 	_, modules, err := posemodel.DecodeModuleMetadataStrings([]byte(raw))
 	if err != nil || modules["svc"] == nil || strings.Contains(raw, `"Modules"`) {
@@ -221,6 +228,7 @@ func TestUpdateSeedReadsHeaderKeysInAnyCase(t *testing.T) {
 
 // Review round 2, N4: a write that fails is reported.
 func TestUpdateSeedReportsAFailedWrite(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	dir := filepath.Join(root, ".pose", "indexes")
 	mustWrite(t, filepath.Join(dir, "module-metadata.json"), typedFieldsMetadata)
@@ -243,6 +251,7 @@ func TestUpdateSeedReportsAFailedWrite(t *testing.T) {
 // Review round 2, N5: a module path outside the project never reads a
 // manifest there.
 func TestPackageDependencyStaysInsideTheProject(t *testing.T) {
+	t.Parallel()
 	parent := t.TempDir()
 	root := filepath.Join(parent, "project")
 	mustWrite(t, filepath.Join(parent, "outside", "package.json"), `{"dependencies":{"react":"1"}}`)
@@ -280,6 +289,7 @@ func TestPackageDependencyStaysInsideTheProject(t *testing.T) {
 // Review round 3, N6: repeated header keys are counted as written, before a
 // map folds them.
 func TestUpdateSeedReportsRepeatedHeaderKeys(t *testing.T) {
+	t.Parallel()
 	input := `{"schemaVersion":1,"modules":{"a":{"domain":"go"}},"modules":{"b":{"domain":"go","selfContained":true}}}`
 	raw, lines := seedOnce(t, input)
 	if raw != input || !strings.Contains(strings.Join(lines, "\n"), "module metadata discovery") {
@@ -289,6 +299,7 @@ func TestUpdateSeedReportsRepeatedHeaderKeys(t *testing.T) {
 
 // Review round 3, N11: an oversized manifest is not read.
 func TestPackageDependencySkipsAnOversizedManifest(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	big := `{"dependencies":{"react":"1"},"pad":"` + strings.Repeat("x", maxProjectManifestBytes) + `"}`
 	mustWrite(t, filepath.Join(root, "web", "package.json"), big)
@@ -300,6 +311,7 @@ func TestPackageDependencySkipsAnOversizedManifest(t *testing.T) {
 // Review round 4, N12: a key repeated inside a module entry, a repeated
 // module or a repeated extra key is reported and the file left as it was.
 func TestUpdateSeedReportsRepeatedKeysAtAnyLevel(t *testing.T) {
+	t.Parallel()
 	for name, input := range map[string]string{
 		"entry":  `{"schemaVersion":1,"modules":{"a":{"domain":"go","selfContained":true,"selfContained":"yes"}}}`,
 		"module": `{"schemaVersion":1,"modules":{"a":{"domain":"go","dependsOn":["b"]},"a":{"domain":"go"}}}`,
@@ -316,6 +328,7 @@ func TestUpdateSeedReportsRepeatedKeysAtAnyLevel(t *testing.T) {
 // Review round 5, N17: a valid number outside the range of a float64 is
 // kept, and the discovered module is added.
 func TestUpdateSeedKeepsOutOfRangeNumbers(t *testing.T) {
+	t.Parallel()
 	raw, lines := seedOnce(t, `{"schemaVersion":1,"modules":{"a":{"domain":"go","weight":1e400}},"x-big":-1e400}`)
 	if strings.Contains(strings.Join(lines, "\n"), "module metadata discovery") || !strings.Contains(raw, "1e400") || !strings.Contains(raw, "-1e400") || !strings.Contains(raw, `"svc"`) {
 		t.Fatalf("an out-of-range number stopped the seed (%q): %s", lines, raw)
@@ -324,6 +337,7 @@ func TestUpdateSeedKeepsOutOfRangeNumbers(t *testing.T) {
 
 // Review round 5, N18: the repeated-key diagnostic is bounded.
 func TestUpdateSeedBoundsTheRepeatedKeyDiagnostic(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("k", 4096)
 	_, lines := seedOnce(t, `{"schemaVersion":1,"modules":{"a":{"`+long+`":"x","`+long+`":"y"}}}`)
 	joined := strings.Join(lines, "\n")
@@ -344,6 +358,7 @@ func TestUpdateSeedBoundsTheRepeatedKeyDiagnostic(t *testing.T) {
 // Review round 8: a repeated header is reported before the type error of a
 // value, and a file holding only null gains the discovered modules.
 func TestUpdateSeedReportsRepeatedHeaderBeforeItsValue(t *testing.T) {
+	t.Parallel()
 	input := `{"modules":{},"Modules":false}`
 	raw, lines := seedOnce(t, input)
 	if raw != input || !strings.Contains(strings.Join(lines, "\n"), "keep one") {
@@ -358,6 +373,7 @@ func TestUpdateSeedReportsRepeatedHeaderBeforeItsValue(t *testing.T) {
 // Review round 9: a malformed file is never read as null, and the
 // diagnostic of an overflowing schemaVersion is bounded.
 func TestUpdateSeedKeepsAMalformedNullFile(t *testing.T) {
+	t.Parallel()
 	input := "\vnull\n"
 	raw, lines := seedOnce(t, input)
 	if raw != input || !strings.Contains(strings.Join(lines, "\n"), "module metadata discovery") {

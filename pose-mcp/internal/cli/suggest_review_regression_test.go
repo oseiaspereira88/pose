@@ -20,6 +20,7 @@ func suggestWithTaskMap(t *testing.T, taskMap string) string {
 }
 
 func TestSuggestRootModuleIsTheFallbackOfLeastSpecificity(t *testing.T) {
+	t.Parallel()
 	root := suggestFixture(t, true)
 	writeCloseoutCLIFile(t, root, ".pose/indexes/repo-map.json", `{"services":[{"path":"./","language":"go"},{"path":"web","language":"typescript"}]}`)
 	for _, hint := range []string{"main.go", "./main.go", "cmd/tool/main.go"} {
@@ -33,6 +34,7 @@ func TestSuggestRootModuleIsTheFallbackOfLeastSpecificity(t *testing.T) {
 }
 
 func TestSuggestKubernetesRuleIsAnnouncedWithItsExtension(t *testing.T) {
+	t.Parallel()
 	root := suggestFixture(t, true)
 	doc := suggestJSON(t, root, "--domain", "kubernetes")
 	statuses, _ := doc["rules_status"].([]any)
@@ -49,6 +51,7 @@ func TestSuggestKubernetesRuleIsAnnouncedWithItsExtension(t *testing.T) {
 }
 
 func TestSuggestAnUnreadableRuleIsNotInstalledOrInstallable(t *testing.T) {
+	t.Parallel()
 	root := suggestFixture(t, false)
 	// A directory where the rule file belongs, and a file that cannot be opened.
 	os.MkdirAll(filepath.Join(root, ".pose", "rules", "backend-go.md"), 0o755)
@@ -69,6 +72,7 @@ func TestSuggestAnUnreadableRuleIsNotInstalledOrInstallable(t *testing.T) {
 }
 
 func TestSuggestRefusesAMalformedRulesConfiguration(t *testing.T) {
+	t.Parallel()
 	for name, taskMap := range map[string]string{
 		"string":     `{"tasks":{"feature":{"rules":["security"],"rules_by_domain":{"backend-go":"backend-go"}}}}`,
 		"number":     `{"tasks":{"feature":{"rules":["security"],"rules_by_domain":{"backend-go":[17]}}}}`,
@@ -83,6 +87,7 @@ func TestSuggestRefusesAMalformedRulesConfiguration(t *testing.T) {
 }
 
 func TestSuggestRefusesARuleIdentifierThatIsAPath(t *testing.T) {
+	t.Parallel()
 	root := suggestWithTaskMap(t, `{"tasks":{"feature":{"rules":["../../outside"]}}}`)
 	writeCloseoutCLIFile(t, root, "outside.md", "# outside\n")
 	if code, out := runPose(t, root, "suggest", "feature"); code == 0 || strings.Contains(out, "outside.md") && strings.Contains(out, "installed") {
@@ -91,6 +96,7 @@ func TestSuggestRefusesARuleIdentifierThatIsAPath(t *testing.T) {
 }
 
 func TestSuggestSaysWhyItHasNoDomainForAPath(t *testing.T) {
+	t.Parallel()
 	root := suggestFixture(t, true)
 	for name, repoMap := range map[string]string{"malformed": "{", "absent": ""} {
 		if repoMap != "" {
@@ -108,6 +114,7 @@ func TestSuggestSaysWhyItHasNoDomainForAPath(t *testing.T) {
 }
 
 func TestSuggestRefusesNullWhereAListOrAnEntryWasConfigured(t *testing.T) {
+	t.Parallel()
 	for name, taskMap := range map[string]string{
 		"task":        `{"tasks":{"feature":null}}`,
 		"rules":       `{"tasks":{"feature":{"rules":null}}}`,
@@ -127,6 +134,7 @@ func TestSuggestRefusesNullWhereAListOrAnEntryWasConfigured(t *testing.T) {
 }
 
 func TestSuggestRefusesARepoMapWhoseShapeIsWrong(t *testing.T) {
+	t.Parallel()
 	for name, repoMap := range map[string]string{
 		"collection":  `{"services":"lost"}`,
 		"item":        `{"services":[3]}`,
@@ -147,6 +155,7 @@ func TestSuggestRefusesARepoMapWhoseShapeIsWrong(t *testing.T) {
 }
 
 func TestSuggestSaysWhenARuleOrTheRulesDirectoryIsABrokenLink(t *testing.T) {
+	t.Parallel()
 	root := suggestFixture(t, false)
 	if err := os.Symlink(filepath.Join(root, "gone.md"), filepath.Join(root, ".pose", "rules", "backend-go.md")); err != nil {
 		t.Skip("symlinks are not available")
@@ -173,6 +182,7 @@ func TestSuggestSaysWhenARuleOrTheRulesDirectoryIsABrokenLink(t *testing.T) {
 // Third review: the root of the repo-map, repeated keys, one representation of a path, and the
 // fields of the task that the command derives.
 func TestSuggestRefusesARepoMapThatIsNullOrRepeatsAKey(t *testing.T) {
+	t.Parallel()
 	for name, repoMap := range map[string]string{
 		"null root":      `null`,
 		"repeated field": `{"services":[{"path":"svc","domain":"backend-go","domain":"unknown"}]}`,
@@ -195,6 +205,7 @@ func TestSuggestRefusesARepoMapThatIsNullOrRepeatsAKey(t *testing.T) {
 }
 
 func TestSuggestRefusesATaskMapThatRepeatsAKey(t *testing.T) {
+	t.Parallel()
 	root := suggestWithTaskMap(t, `{"tasks":{"feature":{"rules":["security"],"rules":[]}}}`)
 	if code, out := runPose(t, root, "suggest", "feature"); code == 0 || !strings.Contains(out, "invalid task-map") {
 		t.Fatalf("a task-map that repeats a key was read (%d): %s", code, out)
@@ -202,6 +213,7 @@ func TestSuggestRefusesATaskMapThatRepeatsAKey(t *testing.T) {
 }
 
 func TestSuggestComparesPathsAsWrittenAndDoesNotFollowALinkOutOfTheProject(t *testing.T) {
+	t.Parallel()
 	root := suggestFixture(t, true)
 	writeCloseoutCLIFile(t, root, ".pose/indexes/repo-map.json", `{"services":[{"path":"svc","language":"go"},{"path":" svc","domain":"backend","language":"python"}]}`)
 	if doc := suggestJSON(t, root, "--path", " svc/main.py"); doc["domain_effective"] != "backend" {
@@ -220,6 +232,7 @@ func TestSuggestComparesPathsAsWrittenAndDoesNotFollowALinkOutOfTheProject(t *te
 }
 
 func TestSuggestDoesNotLetATaskOverwriteWhatItDerivesOrNameWhatIsNotThere(t *testing.T) {
+	t.Parallel()
 	for name, task := range map[string]string{
 		"derived name":   `"name":"other"`,
 		"derived domain": `"domain_effective":"backend-go"`,
@@ -259,6 +272,7 @@ func TestSuggestDoesNotLetATaskOverwriteWhatItDerivesOrNameWhatIsNotThere(t *tes
 // Fourth review: unreadable references, keys that fold to the same field, the file go.mod points
 // at, and the operational fields of a task.
 func TestSuggestSaysAReferenceThatCannotBeReadIsNotAvailable(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root reads every file")
 	}
@@ -284,6 +298,7 @@ func TestSuggestSaysAReferenceThatCannotBeReadIsNotAvailable(t *testing.T) {
 }
 
 func TestSuggestRefusesKeysThatFoldToTheTasksField(t *testing.T) {
+	t.Parallel()
 	for _, key := range []string{"Tasks", "TASKS", "TaSkS", "taſks"} {
 		for _, exactFirst := range []bool{true, false} {
 			exact := `"tasks":{"feature":{"rules":["security"]}}`
@@ -301,6 +316,7 @@ func TestSuggestRefusesKeysThatFoldToTheTasksField(t *testing.T) {
 }
 
 func TestSuggestDoesNotFollowGoModOutOfTheProject(t *testing.T) {
+	t.Parallel()
 	outside := t.TempDir()
 	writeCloseoutCLIFile(t, outside, "go.mod", "module outside\n")
 	root := suggestFixture(t, true)
@@ -322,6 +338,7 @@ func TestSuggestDoesNotFollowGoModOutOfTheProject(t *testing.T) {
 }
 
 func TestSuggestRefusesOperationalFieldsOfAnImpossibleType(t *testing.T) {
+	t.Parallel()
 	for name, field := range map[string]string{
 		"requires_spec list":  `"requires_spec":[]`,
 		"requires_adr object": `"requires_adr":{}`,
@@ -345,6 +362,7 @@ func TestSuggestRefusesOperationalFieldsOfAnImpossibleType(t *testing.T) {
 // R6-B1: the checker and suggest read the same field names; a spelling only the checker knows
 // is refused by both instead of becoming a field that was left out.
 func TestSuggestAndTheCheckerRefuseANonCanonicalSpellingOfAnOperationalField(t *testing.T) {
+	t.Parallel()
 	for _, field := range []string{`"Rules":["security"]`, `"Workflow":".pose/workflows/feature.md"`, `"Skill":"pose-feature"`, `"Validation":"x"`, `"RULES_BY_DOMAIN":{}`, `"Domain_Effective":"x"`} {
 		taskMap := `{"tasks":{"feature":{"rules":["security"],` + field + `}}}`
 		root := suggestWithTaskMap(t, taskMap)

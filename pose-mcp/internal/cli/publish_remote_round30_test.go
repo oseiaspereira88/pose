@@ -13,6 +13,7 @@ import (
 // diagnostics are shown with URL credentials redacted, terminal controls
 // removed and their length bounded.
 func TestPublishNamesOnlyConfiguredRemotesAndSanitizesGit(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	writeCloseoutCLIFile(t, root, "README.md", "x\n")
 	groupGit(t, root, "add", "README.md")

@@ -12,6 +12,7 @@ import (
 // refused with its line number, and a file that cannot be read still
 // answers --json with a JSON document.
 func TestATriageFileIsReadAsWrittenAndAnswersJSON(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "tri.tsv")
 	if err := os.WriteFile(path, []byte("alpha\tF1\twait\tfine\nalpha\tF2\twait\tbad \xff byte\n"), 0o644); err != nil {
 		t.Fatal(err)

@@ -12,6 +12,7 @@ import (
 )
 
 func TestNativeOnlyAdvertisedMaintenanceCommands(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errOut bytes.Buffer
 	if rc := cmdInstall([]string{repo, "--skip-mcp"}, &out, &errOut); rc != 0 {
@@ -20,7 +21,7 @@ func TestNativeOnlyAdvertisedMaintenanceCommands(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(repo, "go.mod"), []byte("module example.invalid/native\n\ngo 1.26\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	inDir(t, repo, func() {
+	{
 		commands := [][]string{
 			{"index"}, {"suggest", "feature", "--json"}, {"stats", "workflows", "--json"},
 			{"recurrence-check", "--strict"}, {"knowledge-check", "--strict"},
@@ -31,14 +32,15 @@ func TestNativeOnlyAdvertisedMaintenanceCommands(t *testing.T) {
 		for _, command := range commands {
 			out.Reset()
 			errOut.Reset()
-			if rc := Main(command, &out, &errOut); rc != 0 {
+			if rc := invocationIn(repo).Main(command, &out, &errOut); rc != 0 {
 				t.Errorf("%v rc=%d out=%s err=%s", command, rc, out.String(), errOut.String())
 			}
 		}
-	})
+	}
 }
 
 func TestValidateRejectsLegacyShellCommand(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	if err := os.MkdirAll(filepath.Join(repo, ".pose", "indexes"), 0o755); err != nil {
 		t.Fatal(err)
@@ -50,15 +52,16 @@ func TestValidateRejectsLegacyShellCommand(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(repo, "go.mod"), []byte("module example.invalid/test\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	inDir(t, repo, func() {
+	{
 		var out, errOut bytes.Buffer
-		if rc := Main([]string{"validate", "--strict"}, &out, &errOut); rc != 2 || !strings.Contains(errOut.String(), "program + args + env") {
+		if rc := invocationIn(repo).Main([]string{"validate", "--strict"}, &out, &errOut); rc != 2 || !strings.Contains(errOut.String(), "program + args + env") {
 			t.Fatalf("legacy command accepted rc=%d out=%s err=%s", rc, out.String(), errOut.String())
 		}
-	})
+	}
 }
 
 func TestStatsHTMLIncludesRoadmapInsightsAndEscapesHistory(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	if err := os.MkdirAll(filepath.Join(repo, ".pose", "reports", "history"), 0o755); err != nil {
 		t.Fatal(err)
@@ -95,6 +98,7 @@ func TestStatsHTMLIncludesRoadmapInsightsAndEscapesHistory(t *testing.T) {
 }
 
 func TestIndexUsesConfiguredMetadataDefaults(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	if err := os.MkdirAll(filepath.Join(repo, ".pose", "indexes"), 0o755); err != nil {
 		t.Fatal(err)
@@ -122,6 +126,7 @@ func TestIndexUsesConfiguredMetadataDefaults(t *testing.T) {
 }
 
 func TestEmbeddedDistributionContainsNoLegacyRuntime(t *testing.T) {
+	t.Parallel()
 	forbidden := []string{"pose", ".pose/scripts", ".pose/hooks", "pre-commit/run-pose-hook"}
 	err := fs.WalkDir(scaffold.Dist(), ".", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -140,6 +145,7 @@ func TestEmbeddedDistributionContainsNoLegacyRuntime(t *testing.T) {
 }
 
 func TestHooksLinkNativeExecutable(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errOut bytes.Buffer
 	if rc := cmdHooks(repo, []string{"install"}, &out, &errOut); rc != 0 {

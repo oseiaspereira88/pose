@@ -8,6 +8,7 @@ import (
 )
 
 func TestTriageRetryAfterRejectedCommit(t *testing.T) {
+	t.Parallel()
 	f := `{"id":"F1","severity":"low","disposition":"follow-up","summary":"name the package","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
 	root := batchInstance(t, "", f, strings.ReplaceAll(f, "F1", "F2"))
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
@@ -58,6 +59,7 @@ func TestTriageRetryAfterRejectedCommit(t *testing.T) {
 }
 
 func TestCommittedDecisionReadErrors(t *testing.T) {
+	t.Parallel()
 	s := &reviewBatchScope{Slug: "beta", Run: "rrn-1", Triage: []batchFollowUp{{ID: "F1"}}}
 	if err := adoptCommittedTriage(t.TempDir(), "b1", s); err == nil || !strings.Contains(err.Error(), "cannot read") {
 		t.Fatal(err)
@@ -72,6 +74,7 @@ func TestCommittedDecisionReadErrors(t *testing.T) {
 	}
 }
 func TestBatchHelpExplainsFix(t *testing.T) {
+	t.Parallel()
 	for _, sub := range commandHelpCatalog["review"].Subcommands {
 		if sub.Name == "batch" && strings.Contains(sub.SummaryEN, "fix sends the scope back for review") && strings.Contains(sub.SummaryPtBR, "fix devolve o escopo para revisão") {
 			return
@@ -81,6 +84,7 @@ func TestBatchHelpExplainsFix(t *testing.T) {
 }
 
 func TestDecidedDependencyFixPrecedesRetry(t *testing.T) {
+	t.Parallel()
 	b := &reviewBatch{State: "open", Scopes: []reviewBatchScope{
 		{Slug: "alpha", State: batchChangesRequested, Approved: true, Triage: []batchFollowUp{{ID: "F1", Disposition: triageFix, Reason: "wrong size"}}},
 		{Slug: "beta", State: batchApproved, Reason: "approved; the close waits for its dependencies: alpha; a later run closes it once they are done"},

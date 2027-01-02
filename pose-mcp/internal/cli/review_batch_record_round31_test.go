@@ -9,6 +9,7 @@ import (
 // Batch round 31, Record: a batch record is never saved larger than it reads
 // back, and an existing oversized one is named with how to set it aside.
 func TestABatchRecordIsBoundedOnWrite(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	big := strings.Repeat("x", reviewBatchRecordMaxBytes)
 	b := &reviewBatch{Schema: reviewBatchSchema, ID: "b1", State: "open", Scopes: []reviewBatchScope{{Slug: "a", Reason: big}}}

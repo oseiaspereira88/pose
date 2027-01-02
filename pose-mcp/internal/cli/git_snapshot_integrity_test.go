@@ -18,6 +18,7 @@ func commitSnapshotFixture(t *testing.T, root string) {
 }
 
 func TestReviewDispatchOriginIsSemanticAndBoundToWorktree(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"ok": {Command: []string{"sh", "-c", "cat >/dev/null; echo reviewed"}, Vendor: "test", Model: "test"}})
 	store := posemodel.Store{Root: root}
@@ -51,6 +52,7 @@ func TestReviewDispatchOriginIsSemanticAndBoundToWorktree(t *testing.T) {
 }
 
 func TestReviewDispatchOriginMutationDuringRunIsHistoricalFailure(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	// The path is a synthetic temp directory with no shell metacharacters.
 	command := "cat >/dev/null; printf 'package changed\\n' > '" + filepath.Join(root, "pose-mcp/lib.go") + "'; echo reviewer-result"
@@ -66,6 +68,7 @@ func TestReviewDispatchOriginMutationDuringRunIsHistoricalFailure(t *testing.T) 
 }
 
 func TestReviewDispatchRejectsHiddenChangesAndArbitraryEvidence(t *testing.T) {
+	t.Parallel()
 	for name, command := range map[string]string{
 		"assume":  "git update-index --assume-unchanged pose-mcp/lib.go && echo changed >> pose-mcp/lib.go",
 		"skip":    "git update-index --skip-worktree pose-mcp/lib.go && echo changed >> pose-mcp/lib.go",
@@ -86,6 +89,7 @@ func TestReviewDispatchRejectsHiddenChangesAndArbitraryEvidence(t *testing.T) {
 }
 
 func TestGitSnapshotCloseoutFailsOnUnknownGitAndHiddenChanges(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	if err := os.Rename(filepath.Join(root, ".git"), filepath.Join(root, "saved-git")); err != nil {
 		t.Fatal(err)
@@ -116,6 +120,7 @@ func dispatchOnce(t *testing.T, root, adapter string) (int, string) {
 // V2 and V4 through the dispatch: a reviewer that hides an edit from Git, or that rewrites
 // the validation matrix or the policy under a derived prefix, did not review the sealed content.
 func TestDispatchJudgesTheContentNotWhatGitWasToldToIgnore(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{
 		"hider":  {Command: []string{"sh", "-c", "cat >/dev/null; git update-index --assume-unchanged pose-mcp/lib.go && echo changed >> pose-mcp/lib.go"}, Vendor: "test", Model: "h-1", Timeout: "30s"},
@@ -138,6 +143,7 @@ func TestDispatchJudgesTheContentNotWhatGitWasToldToIgnore(t *testing.T) {
 
 // V5: a policy changed while the run was going leaves the run as history.
 func TestARunWhosePolicyChangedWhileItRanIsStale(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{
 		"racer": {Command: []string{"sh", "-c", "cat >/dev/null; echo '\n' >> '" + root + "/.pose/policy/review.json'; echo decision: approved"}, Vendor: "test", Model: "r-1", Timeout: "30s"},
@@ -154,6 +160,7 @@ func TestARunWhosePolicyChangedWhileItRanIsStale(t *testing.T) {
 
 // V6: a commit that touches none of the sealed inputs does not invalidate the run.
 func TestAnUnrelatedCommitDuringTheRunDoesNotInvalidateIt(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{
 		"committer": {Command: []string{"sh", "-c", "cat >/dev/null; cd '" + root + "' && echo docs > UNRELATED.md && git add UNRELATED.md && git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q -m docs; echo decision: approved"}, Vendor: "test", Model: "c-1", Timeout: "30s"},
@@ -206,6 +213,7 @@ func TestTheWorktreeIsComparedWithTheSealedCommitBeforeTheRun(t *testing.T) {
 }
 
 func TestReviewDispatchMaterializesSealedGitlinks(t *testing.T) {
+	t.Parallel()
 	newRepo := func(payload string) string {
 		t.Helper()
 		root := t.TempDir()

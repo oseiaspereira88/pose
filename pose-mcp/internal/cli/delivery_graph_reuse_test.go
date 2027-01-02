@@ -30,6 +30,7 @@ func twoSpecGraph() posemodel.DeliveryIntegrityGraph {
 }
 
 func TestFocusSurfaceGraphDoesNotConsumeItsInput(t *testing.T) {
+	t.Parallel()
 	graph := twoSpecGraph()
 	before := append([]posemodel.DeliveryTarget{}, graph.Deliveries...)
 	beforeFindings := append([]posemodel.DeliveryIntegrityFinding{}, graph.Findings...)
@@ -62,6 +63,7 @@ func TestFocusSurfaceGraphDoesNotConsumeItsInput(t *testing.T) {
 // The blockers of one spec are the same whether the graph is built for it alone
 // or shared across specs. This is the property the hoist rests on.
 func TestDeliverySpecBlockersFromSharedGraph(t *testing.T) {
+	t.Parallel()
 	graph := twoSpecGraph()
 	for _, slug := range []string{"alpha", "beta", "alpha"} {
 		shared := deliverySpecBlockersFromGraph(graph, slug)

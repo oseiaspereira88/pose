@@ -48,6 +48,7 @@ func installFreshInstance(t *testing.T) (string, map[string]any) {
 }
 
 func TestInstallStampsItsOwnReviewAdoption(t *testing.T) {
+	t.Parallel()
 	root, doc := installFreshInstance(t)
 	today := time.Now().UTC().Format(time.DateOnly)
 
@@ -94,6 +95,7 @@ func TestInstallStampsItsOwnReviewAdoption(t *testing.T) {
 // stamps today too, so comparing the two results cannot tell inheritance from
 // coincidence. The template is the thing that either carries a date or does not.
 func TestShippedReviewPolicyCarriesNoAdoptionDate(t *testing.T) {
+	t.Parallel()
 	raw, err := fs.ReadFile(scaffold.Dist(), ".pose/policy/review.json")
 	if err != nil {
 		t.Fatal(err)
@@ -127,6 +129,7 @@ func TestShippedReviewPolicyCarriesNoAdoptionDate(t *testing.T) {
 // An instance that already recorded its dates keeps them: update is additive,
 // and the stamp never overwrites a decision the instance already made.
 func TestUpdateKeepsRecordedAdoption(t *testing.T) {
+	t.Parallel()
 	root, _ := installFreshInstance(t)
 	path := instPath(root, "policy/review.json")
 	doc := readInstalledReviewPolicy(t, root)
@@ -140,11 +143,11 @@ func TestUpdateKeepsRecordedAdoption(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer
-	inDir(t, root, func() {
-		if code := Main([]string{"update", "--no-self"}, &out, &errOut); code != 0 {
-			t.Fatalf("update code=%d err=%s", code, errOut.String())
-		}
-	})
+
+	if code := invocationIn(root).Main([]string{"update", "--no-self"}, &out, &errOut); code != 0 {
+		t.Fatalf("update code=%d err=%s", code, errOut.String())
+	}
+
 	after := readInstalledReviewPolicy(t, root)
 	if got, _ := after["explicit_judgment_adopted_at"].(string); got != "2026-01-02" {
 		t.Errorf("update rewrote a recorded adoption: explicit_judgment_adopted_at=%q", got)

@@ -9,6 +9,7 @@ import (
 // identity even when its members show no run yet, and a split names the
 // workers the run has, not the room left beside groups under way.
 func TestARefitKeepsStartedGroupsAndNamesTheWorkers(t *testing.T) {
+	t.Parallel()
 	b := &reviewBatch{}
 	for _, m := range []string{"a", "b", "c", "d"} {
 		b.Scopes = append(b.Scopes, reviewBatchScope{Slug: m, State: batchSealed, Group: "g"})

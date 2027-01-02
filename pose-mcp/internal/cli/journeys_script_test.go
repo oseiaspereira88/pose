@@ -11,6 +11,7 @@ import (
 // published release, so they run when POSE_JOURNEYS=1 (the validation matrix
 // sets it; CI also runs the script directly).
 func TestJourneysInstallAndUpgradeFromThePublishedRelease(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("POSE_JOURNEYS") != "1" {
 		t.Skip("set POSE_JOURNEYS=1: the upgrade journey downloads the latest published release")
 	}

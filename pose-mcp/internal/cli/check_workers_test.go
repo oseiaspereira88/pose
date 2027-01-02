@@ -95,6 +95,7 @@ func TestCheckWorkersFollowAFixedMachineJobs(t *testing.T) {
 }
 
 func TestAllValidationJobsUsesEveryCoreTheMemoryAllows(t *testing.T) {
+	t.Parallel()
 	gib := uint64(1 << 30)
 	if got := valcap.AllJobs(valcap.Resources{CPUs: 16, Memory: 30 * gib, MemoryKnown: true}); got != 16 {
 		t.Fatalf("16 cores and 30 GiB: %d", got)

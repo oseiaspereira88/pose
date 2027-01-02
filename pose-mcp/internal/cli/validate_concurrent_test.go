@@ -41,6 +41,7 @@ func rendezvous(dir, self, peer string) string {
 // R1, R3: two checks that need each other pass at --jobs 2 and fail at
 // --jobs 1, and the report records the concurrency.
 func TestValidateRunsChecksConcurrentlyWithinJobs(t *testing.T) {
+	t.Parallel()
 	for jobs, want := range map[int]int{2: 0, 1: 1} {
 		dir := t.TempDir()
 		root := checksFixture(t, shellCheck("a", rendezvous(dir, "a", "b")), shellCheck("b", rendezvous(dir, "b", "a")))
@@ -58,6 +59,7 @@ func TestValidateRunsChecksConcurrentlyWithinJobs(t *testing.T) {
 // R1: results keep matrix order, whatever order the checks finish in; R5: a
 // failure, a timeout and an optional failure read as in a serial run.
 func TestValidateKeepsMatrixOrderAndOutcomes(t *testing.T) {
+	t.Parallel()
 	checks := func() []map[string]any {
 		timeout := map[string]any{"name": "times-out", "program": "sleep", "args": []string{"5"}, "severity": "required", "timeoutSeconds": 1}
 		optional := shellCheck("optional", "exit 3")
@@ -95,6 +97,7 @@ func TestValidateKeepsMatrixOrderAndOutcomes(t *testing.T) {
 
 // R2: an exclusive check runs with no other check running.
 func TestValidateExclusiveCheckRunsAlone(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	busy := func(name string) map[string]any {
 		return shellCheck(name, fmt.Sprintf(`touch %[1]s/%[2]s; sleep 0.3; rm %[1]s/%[2]s`, shellQuote(dir), name))
@@ -110,6 +113,7 @@ func TestValidateExclusiveCheckRunsAlone(t *testing.T) {
 // R5: a cancelled run stops every running check's process group, and starts
 // nothing more.
 func TestValidateCancelStopsRunningChecks(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	hold := func(name string) map[string]any {
 		return shellCheck(name, fmt.Sprintf(`echo $$ > %[1]s/%[2]s.pid; sleep 60`, shellQuote(dir), name))
@@ -169,6 +173,7 @@ func TestValidateCancelStopsRunningChecks(t *testing.T) {
 // memory headroom and CPU quota, v2 and v1, ancestors included — and stays
 // bounded when nothing can be read.
 func TestDefaultValidationJobsFollowsTheBudget(t *testing.T) {
+	t.Parallel()
 	const gib = uint64(1) << 30
 	meminfo := fmt.Sprintf("MemTotal: 1 kB\nMemAvailable: %d kB\n", 64*gib/1024)
 	v2 := "30 20 0:26 / /sys/fs/cgroup rw - cgroup2 cgroup2 rw\n"
@@ -241,6 +246,7 @@ func TestDefaultValidationJobsFollowsTheBudget(t *testing.T) {
 // earlier check decides it — serially, with --verbose, and past an exclusive
 // barrier.
 func TestValidateWhenIsReadBeforeTheCheckStarts(t *testing.T) {
+	t.Parallel()
 	when := func(check map[string]any, key string) map[string]any {
 		check["when"] = map[string]any{key: "generated"}
 		return check
@@ -280,6 +286,7 @@ func TestValidateWhenIsReadBeforeTheCheckStarts(t *testing.T) {
 // Review round 1, B2: changed-scope skips keep matrix order among the checks
 // that ran.
 func TestChangedScopeSkipsKeepMatrixOrder(t *testing.T) {
+	t.Parallel()
 	for _, changed := range []string{"a", "b"} {
 		for _, jobs := range []string{"1", "4"} {
 			root := scopeFixture(t, false)
@@ -303,6 +310,7 @@ func TestChangedScopeSkipsKeepMatrixOrder(t *testing.T) {
 // Review round 1, B3: exclusive is a key of the matrix check accepts, as a
 // boolean.
 func TestCheckAcceptsExclusiveAsABoolean(t *testing.T) {
+	t.Parallel()
 	exclusive := shellCheck("alone", "true")
 	exclusive["exclusive"] = true
 	_, out := runPose(t, checksFixture(t, exclusive), "check", "--strict")
@@ -317,6 +325,7 @@ func TestCheckAcceptsExclusiveAsABoolean(t *testing.T) {
 
 // Review round 1, B4: the preparatory go list stops with the run.
 func TestValidateCancelStopsThePreparatoryGoList(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "bin")
 	if err := os.MkdirAll(bin, 0o755); err != nil {
@@ -367,6 +376,7 @@ func TestValidateCancelStopsThePreparatoryGoList(t *testing.T) {
 // Review round 1, B5: a cancelled run is never a success, whatever the
 // severity of what it stopped.
 func TestACancelledRunIsNeverASuccess(t *testing.T) {
+	t.Parallel()
 	for _, jobs := range []string{"1", "2"} {
 		dir := t.TempDir()
 		optional := shellCheck("optional", fmt.Sprintf(`echo $$ > %s/pid; sleep 60`, shellQuote(dir)))
@@ -411,6 +421,7 @@ func TestACancelledRunIsNeverASuccess(t *testing.T) {
 
 // --jobs refuses what is not a positive count.
 func TestValidateJobsFlagRefusesBadValues(t *testing.T) {
+	t.Parallel()
 	root := checksFixture(t, shellCheck("a", "true"))
 	for _, value := range []string{"0", "-1", "x"} {
 		if code, _ := runValidate(t, root, "--jobs", value); code != 2 {

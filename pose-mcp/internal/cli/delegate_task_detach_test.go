@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/delegation"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -484,17 +485,17 @@ func mustResolve(t *testing.T, path string) string {
 // R11: only a detached run takes its caller's spelling of the root; a stray
 // value elsewhere is ignored.
 func TestOnlyADetachedRunTakesItsCallersRootSpelling(t *testing.T) {
-	defer func() { posemodel.DetachedCallerRoot = "" }()
+	defer func() { delegation.DetachedCallerRoot = "" }()
 	t.Setenv(posemodel.DelegateLegacyRootEnv, "/elsewhere/project")
 	t.Setenv(delegateHandback, "")
 	readDetachedCallerRoot()
-	if posemodel.DetachedCallerRoot != "" {
-		t.Fatalf("a foreground command took %q", posemodel.DetachedCallerRoot)
+	if delegation.DetachedCallerRoot != "" {
+		t.Fatalf("a foreground command took %q", delegation.DetachedCallerRoot)
 	}
 	t.Setenv(delegateHandback, filepath.Join(t.TempDir(), "h"))
 	readDetachedCallerRoot()
-	if posemodel.DetachedCallerRoot != "/elsewhere/project" {
-		t.Fatalf("a detached run did not take its caller's spelling: %q", posemodel.DetachedCallerRoot)
+	if delegation.DetachedCallerRoot != "/elsewhere/project" {
+		t.Fatalf("a detached run did not take its caller's spelling: %q", delegation.DetachedCallerRoot)
 	}
 }
 
@@ -529,6 +530,7 @@ func TestDelegateTaskDetachIgnoresAnInheritedLegacyRoot(t *testing.T) {
 
 // F2F3-R6-01: a detached run's control variables are never inherited.
 func TestADetachedRunInheritsNoControlVariable(t *testing.T) {
+	t.Parallel()
 	env := withoutDelegateControl([]string{"PATH=/bin", delegateHandback + "=x", delegatePromptPiped + "=1", posemodel.DelegateRootEnv + "=/a", posemodel.DelegateLegacyRootEnv + "=/b", "HOME=/h"})
 	if strings.Join(env, " ") != "PATH=/bin HOME=/h" {
 		t.Fatalf("inherited: %v", env)

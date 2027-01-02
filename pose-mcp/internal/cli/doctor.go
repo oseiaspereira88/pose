@@ -489,9 +489,9 @@ func (inv doctorInvocation) runDoctorDiagnostics(locale cliLocale) (root string,
 	// graph.ChangeSets (`.pose/indexes/delivery-integrity.json`), which
 	// `pose index` builds solely from change sets persisted via
 	// `pose report --spec <slug> --change-from <rev> --change-to <rev>`
-	// (loadRecordedChangeSets, reports/history/*.jsonl). A commit carrying
+	// (reports/history/*.jsonl). A commit carrying
 	// the `POSE-Spec: <slug>` trailer does NOT by itself make a spec
-	// sealable — that trailer only feeds resolveGitChangeSet's live
+	// sealable — that trailer only feeds ResolveChangeSet's live
 	// auto-discovery fallback used by `pose artifact-check`/
 	// `artifact-backfill --from-git` when called without --from/--to, which
 	// is a different, ephemeral code path that never persists into the
@@ -502,12 +502,14 @@ func (inv doctorInvocation) runDoctorDiagnostics(locale cliLocale) (root string,
 	// "no immutable attributed change set exists" at seal time.
 	if specs, err := posemodel.Specs((posemodel.Store{Root: root})).List("", ""); err == nil {
 		recorded := map[string]bool{}
-		for _, set := range loadRecordedChangeSets(root) {
+		repo := deliveryRepository(nil, root)
+		history, _ := repo.Host.RecordedChangeSets()
+		for _, set := range history {
 			if set.Spec != "" {
 				recorded[set.Spec] = true
 			}
 		}
-		if trailers, err := allCommitsWithSpecTrailers(root); err == nil {
+		if trailers, _, err := repo.TrailerCommits(); err == nil {
 			for spec := range trailers {
 				recorded[spec] = true
 			}
@@ -1697,6 +1699,9 @@ func doctorLeftovers(root string, locale cliLocale) (level, message, hint string
 			message += fmt.Sprintf(cliText(locale, ". Last maintenance %d ms, %d entries, %d logical bytes removed", ". Última manutenção %d ms, %d entradas, %d bytes lógicos removidos"), last.ElapsedMS, last.Entries, last.LogicalBytes)
 			if last.ExpiredClaims > 0 {
 				message += fmt.Sprintf(cliText(locale, ", %d expired queue reservations removed", ", %d reservas expiradas removidas"), last.ExpiredClaims)
+			}
+			if last.Allocated != nil {
+				message += fmt.Sprintf(cliText(locale, ", %d bytes released on disk", ", %d bytes liberados em disco"), *last.Allocated)
 			}
 			if last.FreeDelta != nil {
 				message += fmt.Sprintf(cliText(locale, ", observed filesystem free space change %+d bytes", ", variação observada de espaço livre no volume %+d bytes"), *last.FreeDelta)

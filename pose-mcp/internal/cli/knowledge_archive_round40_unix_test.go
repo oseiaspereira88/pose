@@ -80,6 +80,7 @@ func TestAnArchiveUninspectableAtResolutionKeepsItsEntry(t *testing.T) {
 // Batch round 40, knowledge Access10: only another object at the archive's
 // name is a replacement, in every move.
 func TestOnlyAnotherObjectIsAReplacement(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root searches a directory without search permission")
 	}
@@ -137,6 +138,7 @@ func TestAnUndoBeforePublicationSaysWhereTheOriginalWent(t *testing.T) {
 // Batch round 40, knowledge Long10: a name near the limit still has a
 // recovery name, cut at a whole character.
 func TestARecoveryNameFitsTheLimit(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{strings.Repeat("a", 251) + ".md", strings.Repeat("é", 125) + ".md", strings.Repeat("b", 255)} {
 		for _, got := range []string{archiveRecoveryName(name), archiveKeptName(name)} {
 			if len(got) > archiveNameMax || !utf8.ValidString(got) {
@@ -233,6 +235,7 @@ func TestAnUndoNamesWhereTheOriginalIsLeft(t *testing.T) {
 // Batch round 40, knowledge Read10: a FIFO named like a note stalls neither
 // the archive nor the purge.
 func TestAFIFONoteStallsNoHousekeeping(t *testing.T) {
+	t.Parallel()
 	root, _ := archiveFixture(t)
 	for _, dir := range []string{filepath.Join(root, ".pose", "knowledge"), filepath.Join(root, ".pose", "knowledge", "archive")} {
 		if err := unix.Mkfifo(filepath.Join(dir, "2020-01-01-fifo.md"), 0o644); err != nil {

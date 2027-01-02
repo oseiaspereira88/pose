@@ -437,13 +437,13 @@ func (s ComponentAssessments) DiscoverComponent(relPath string) (*ComponentDisco
 		}
 		if entry.IsDir() {
 			if path != absPath && shouldSkipAssessmentDir(entry.Name()) {
-				coverage.addExclusion("component-discovery", "skipped-directory", "directories that hold dependencies, build output or tool state are not scanned", entry.Name())
+				coverage.AddExclusion("component-discovery", "skipped-directory", "directories that hold dependencies, build output or tool state are not scanned", entry.Name())
 				return filepath.SkipDir
 			}
 			return nil
 		}
 		if entry.Type()&os.ModeSymlink != 0 {
-			coverage.addExclusion("component-discovery", "symlink", "links are not followed", relOf(path))
+			coverage.AddExclusion("component-discovery", "symlink", "links are not followed", relOf(path))
 			return nil
 		}
 
@@ -460,7 +460,7 @@ func (s ComponentAssessments) DiscoverComponent(relPath string) (*ComponentDisco
 			return nil
 		}
 		if info.Size() > maxAssessmentFileSize {
-			coverage.addExclusion("component-discovery", "over-size-limit", fmt.Sprintf("files larger than %d bytes are not scanned", maxAssessmentFileSize), relOf(path))
+			coverage.AddExclusion("component-discovery", "over-size-limit", fmt.Sprintf("files larger than %d bytes are not scanned", maxAssessmentFileSize), relOf(path))
 			return nil
 		}
 		name := strings.ToLower(entry.Name())
@@ -470,7 +470,7 @@ func (s ComponentAssessments) DiscoverComponent(relPath string) (*ComponentDisco
 			return nil
 		}
 		if generated {
-			coverage.addExclusion("component-discovery", "generated-or-binary", "generated and binary files are not scanned", relOf(path))
+			coverage.AddExclusion("component-discovery", "generated-or-binary", "generated and binary files are not scanned", relOf(path))
 			return nil
 		}
 

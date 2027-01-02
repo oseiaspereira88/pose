@@ -43,6 +43,7 @@ type WorkPlanner struct {
 	projectID   func() (string, error)
 	claim       func(NextWork, string) (NextWork, error)
 	statuses    func() (map[string]string, error)
+	runs        func(scope, bundle string) (reviewRunFacts, error)
 }
 
 // WorkFor binds the queue to its project. ClaimNextWork recomputes the
@@ -60,5 +61,6 @@ func WorkFor[S readInput](input S) WorkPlanner {
 		projectID: ProjectFor(s.Root, s.FS).WriteProjectID,
 		claim:     func(item NextWork, agent string) (NextWork, error) { return ClaimNextWork(s, item, agent) },
 		statuses:  specDependencyReaderFor(s).specStatuses,
+		runs:      reviewRunFactsFor(s),
 	}
 }

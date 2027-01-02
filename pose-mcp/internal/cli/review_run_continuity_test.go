@@ -35,6 +35,7 @@ func runContinuityFixture(t *testing.T, changes ...func(*posemodel.ReviewerAdapt
 	return root, s, runs[0]
 }
 func TestRunContinuityInterruptedResumeAndAccounting(t *testing.T) {
+	t.Parallel()
 	root, s, prior := runContinuityFixture(t)
 	if prior.PartialDigest == "" || prior.Interruption.Cause != "usage-limit" || !prior.Interruption.Resumable {
 		t.Fatalf("partial: %+v", prior)
@@ -95,6 +96,7 @@ func TestRunContinuityInterruptedResumeAndAccounting(t *testing.T) {
 	}
 }
 func TestRunContinuityRefusalAndExplicitFallback(t *testing.T) {
+	t.Parallel()
 	root, s, prior := runContinuityFixture(t)
 	if code, out := runPose(t, root, "delegate", "resume", prior.RunID, "--wait-until-reset=1s"); code != 1 || !strings.Contains(out, "maximum wait") {
 		t.Fatal(code, out)
@@ -122,6 +124,7 @@ func TestRunContinuityRefusalAndExplicitFallback(t *testing.T) {
 }
 
 func TestRunContinuityOutputCaptureAndConflicts(t *testing.T) {
+	t.Parallel()
 	root, s, r := runContinuityFixture(t, func(a *posemodel.ReviewerAdapter) {
 		a.Command = []string{"sh", "-c", `printf 'session: fixture-private-session\nreset: 2030-01-01T00:00:00Z\nLIMIT\n' > "$1"`, "sh", "{output}"}
 		a.Limit.OutputPatterns = []string{"LIMIT"}
@@ -150,6 +153,7 @@ func TestRunContinuityOutputCaptureAndConflicts(t *testing.T) {
 	}
 }
 func TestRunContinuityBudgetsAndChangedInputs(t *testing.T) {
+	t.Parallel()
 	_, s, r := runContinuityFixture(t, func(a *posemodel.ReviewerAdapter) { a.Resume.MaxWallTime = "1ns" })
 	if _, e := posemodel.DispatchPlans(s).PlanReviewResume(r.RunID); e == nil || !strings.Contains(e.Error(), "budget exhausted") {
 		t.Fatal("wall budget accepted", e)
@@ -196,6 +200,7 @@ func TestRunContinuityBudgetsAndChangedInputs(t *testing.T) {
 }
 
 func TestRunContinuityLaunchFailureAndSessionRotation(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"missing": {Command: []string{"/nonexistent/pose-fixture-command"}, Vendor: "fixture", Model: "fixture"}})
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "missing"); code != 1 || !strings.Contains(out, "status=failed") {
@@ -225,6 +230,7 @@ func TestRunContinuityLaunchFailureAndSessionRotation(t *testing.T) {
 	}
 }
 func TestRunContinuityDoctorStatusAndPending(t *testing.T) {
+	t.Parallel()
 	root, s, r := runContinuityFixture(t)
 	warns := 0
 	diagnoseReviewContinuity(root, func(check, level, message, hint string) {
@@ -259,6 +265,7 @@ func TestRunContinuityDoctorStatusAndPending(t *testing.T) {
 }
 
 func TestRunContinuityConcurrentResumeLaunchesOnce(t *testing.T) {
+	t.Parallel()
 	marker := filepath.Join(t.TempDir(), "launches")
 	_, s, r := runContinuityFixture(t, func(a *posemodel.ReviewerAdapter) {
 		a.Resume.Command = []string{"sh", "-c", `printf 'start\n' >> "$2"; sleep 0.05; printf 'decision: approved\n'`, "sh", "{session}", marker}
@@ -283,6 +290,7 @@ func TestRunContinuityConcurrentResumeLaunchesOnce(t *testing.T) {
 	}
 }
 func TestRunContinuityObservedProcessLoss(t *testing.T) {
+	t.Parallel()
 	_, s, r := runContinuityFixture(t, func(a *posemodel.ReviewerAdapter) {
 		a.Command = []string{"sh", "-c", `printf 'session: fixture-private-session\n'; kill -KILL $$`}
 	})
@@ -298,6 +306,7 @@ func TestRunContinuityObservedProcessLoss(t *testing.T) {
 // works in the sealed checkout it saw before the interruption, recreated at
 // the same path after the interrupted run removed it.
 func TestRunContinuityResumedReviewFindsItsSealedCheckoutAtTheSamePath(t *testing.T) {
+	t.Parallel()
 	marks := t.TempDir()
 	first := filepath.Join(marks, "first")
 	root, _, prior := runContinuityFixture(t, func(a *posemodel.ReviewerAdapter) {
@@ -356,6 +365,7 @@ func TestRunContinuityResumedReviewFindsItsSealedCheckoutAtTheSamePath(t *testin
 // continuation that fails before it owns its cleanup removes the runtime
 // directory it took, so nothing is left for a later continuation to meet.
 func TestRunContinuityAFailedContinuationLeavesNoRuntimeDirectory(t *testing.T) {
+	t.Parallel()
 	marks := t.TempDir()
 	first := filepath.Join(marks, "first")
 	root, _, prior := runContinuityFixture(t, func(a *posemodel.ReviewerAdapter) {

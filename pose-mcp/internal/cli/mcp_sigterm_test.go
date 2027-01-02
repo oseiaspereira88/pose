@@ -21,6 +21,7 @@ import (
 )
 
 func TestStdioMCPServerExitsOnSIGTERMWhileIdle(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("builds a binary")
 	}

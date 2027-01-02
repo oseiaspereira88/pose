@@ -35,7 +35,7 @@ func runPoseJSON(t *testing.T, root string, into any, args ...string) (int, stri
 	t.Helper()
 	var out, errB bytes.Buffer
 	code := 0
-	inDir(t, root, func() { code = Main(args, &out, &errB) })
+	code = invocationIn(root).Main(args, &out, &errB)
 	decoder := json.NewDecoder(bytes.NewReader(out.Bytes()))
 	if err := decoder.Decode(into); err != nil {
 		t.Fatalf("%v: stdout is not a JSON document: %v\n%s", args, err, out.String())
@@ -56,6 +56,7 @@ func effectNames(result posemodel.OperationResult) []string {
 }
 
 func TestCloseApplyJSONReportsWaitingWithPendingAndNextAction(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	writeCloseoutCLIFile(t, root, ".pose/review-profiles/spec-closeout.json", `{
   "schema_version":2,"id":"spec-closeout","version":2,"scope":"spec",
@@ -90,6 +91,7 @@ func TestCloseApplyJSONReportsWaitingWithPendingAndNextAction(t *testing.T) {
 }
 
 func TestCloseApplyJSONSeparatesCompletionFromAlreadySatisfied(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	var result closeApplyJSON
 	code, stderr := runPoseJSON(t, root, &result, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer", "--json")
@@ -105,6 +107,29 @@ func TestCloseApplyJSONSeparatesCompletionFromAlreadySatisfied(t *testing.T) {
 	if len(result.StepsRun) == 0 || len(result.Unconfirmed) != 0 {
 		t.Fatalf("steps run or unconfirmed effects are wrong: %+v", result.OperationResult)
 	}
+	// The close and the decision before it date those phases of the spec, once
+	// each, with the no-op below adding none (spec pose-spec-phase-events R1).
+	phases := func() map[string]int {
+		events, err := posemodel.ReadActivity(root, posemodel.ActivityFilter{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen := map[string]int{}
+		for _, e := range events {
+			if e.Spec == "bundle" && e.OccurredAt != "" {
+				seen[e.Kind]++
+			}
+		}
+		return seen
+	}
+	if got := phases(); got[settingapi.ActivitySpecClosed] != 1 || got[settingapi.ActivityReviewDecided] != 1 {
+		t.Fatalf("the close left no dated phases: %v", got)
+	}
+	defer func() {
+		if got := phases(); got[settingapi.ActivitySpecClosed] != 1 {
+			t.Errorf("a no-op recorded another close: %v", got)
+		}
+	}()
 	// A done spec: nothing runs, and that is not a fresh verification (P03).
 	var again closeApplyJSON
 	code, _ = runPoseJSON(t, root, &again, "close", "spec:bundle", "--resume", "--reviewer", "agent:closeout-reviewer", "--json")
@@ -124,6 +149,7 @@ func TestCloseApplyJSONSeparatesCompletionFromAlreadySatisfied(t *testing.T) {
 }
 
 func TestCloseApplyJSONFailureKeepsConfirmedEffectsAndOneDocument(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	var result closeApplyJSON
 	code, stderr := runPoseJSON(t, root, &result, "close", "spec:bundle", "--apply", "--json")
@@ -146,6 +172,7 @@ func TestCloseApplyJSONFailureKeepsConfirmedEffectsAndOneDocument(t *testing.T) 
 }
 
 func TestCloseAndStartRefuseAmbiguousModesWithoutWriting(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	for _, args := range [][]string{
 		{"close", "spec:bundle", "--apply", "--plan", "--json"},
@@ -198,6 +225,7 @@ func TestCloseAndStartRefuseAmbiguousModesWithoutWriting(t *testing.T) {
 }
 
 func TestSpecsRefusesInvalidFiltersAndKeepsAliases(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	for _, args := range [][]string{
 		{"specs", "--sttaus", "done", "--json"},
@@ -212,7 +240,7 @@ func TestSpecsRefusesInvalidFiltersAndKeepsAliases(t *testing.T) {
 	} {
 		var out, errB bytes.Buffer
 		code := 0
-		inDir(t, root, func() { code = Main(args, &out, &errB) })
+		code = invocationIn(root).Main(args, &out, &errB)
 		if code != 2 || out.Len() != 0 {
 			t.Fatalf("%v was not refused before listing: %d %s", args, code, out.String())
 		}
@@ -232,6 +260,7 @@ func TestSpecsRefusesInvalidFiltersAndKeepsAliases(t *testing.T) {
 }
 
 func TestContinuousCloseoutStatusJSONSeparatesQueryFromReadiness(t *testing.T) {
+	t.Parallel()
 	root := closeoutCLIFixture(t)
 	var out, errOut bytes.Buffer
 	if code := cmdContinuousCloseout(root, []string{"status", "--json"}, &out, &errOut); code != 0 {
@@ -336,6 +365,7 @@ func TestEvidenceThatValidateCouldNotPublishIsNotAConfirmedEffect(t *testing.T) 
 }
 
 func TestJSONRoutesReportOperationalFailuresAsOneDocument(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	start := startCLIFixture(t, true)
 	for _, c := range []struct {
@@ -365,6 +395,7 @@ func TestJSONRoutesReportOperationalFailuresAsOneDocument(t *testing.T) {
 }
 
 func TestSpecFactsRefusesUnknownFlagsWhereverJSONIs(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	for _, args := range [][]string{
 		{"specs", "facts", "bundle", "--bogus", "--json"},
@@ -374,7 +405,7 @@ func TestSpecFactsRefusesUnknownFlagsWhereverJSONIs(t *testing.T) {
 	} {
 		var out, errB bytes.Buffer
 		code := 0
-		inDir(t, root, func() { code = Main(args, &out, &errB) })
+		code = invocationIn(root).Main(args, &out, &errB)
 		if code != 2 || out.Len() != 0 {
 			t.Fatalf("%v was not refused: %d %s", args, code, out.String())
 		}
@@ -423,6 +454,7 @@ func TestResultsThisRunPublishedAreConfirmed(t *testing.T) {
 }
 
 func TestAStartThatFailsAfterRecordingItsBaselineSaysSoAndResumes(t *testing.T) {
+	t.Parallel()
 	testgit.SkipUnlessModesBind(t)
 	root := startCLIFixture(t, true)
 	out, _, _ := runCLI(t, root, "start", "spec:work", "--json")
@@ -627,6 +659,7 @@ func staleBaselineFixture(t *testing.T, change func(root string)) (string, strin
 }
 
 func TestAStaleStartBaselineIsNotAdvertisedAsResumable(t *testing.T) {
+	t.Parallel()
 	testgit.SkipUnlessModesBind(t)
 	for name, c := range map[string]struct {
 		change func(root string)
@@ -723,6 +756,7 @@ func TestAStartReceiptNamesThePublishedTransitionAndOnlyItsOwnSteps(t *testing.T
 }
 
 func TestAStartWhoseTransitionFailsClaimsNoSpecEffect(t *testing.T) {
+	t.Parallel()
 	testgit.SkipUnlessModesBind(t)
 	root := startCLIFixture(t, true)
 	var plan posemodel.StartPlan
@@ -784,6 +818,7 @@ func runPoseUnderFileSizeLimit(t *testing.T, root string, args ...string) (int, 
 }
 
 func TestAStartBaselineWriteCutShortPublishesNothing(t *testing.T) {
+	t.Parallel()
 	root := startCLIFixture(t, true)
 	var plan posemodel.StartPlan
 	if code, _ := runPoseJSON(t, root, &plan, "start", "spec:work", "--json"); code != 0 {
@@ -810,6 +845,7 @@ func TestAStartBaselineWriteCutShortPublishesNothing(t *testing.T) {
 // damaged — is reported for inspection and kept byte for byte (seventh-round
 // F13 of B12).
 func TestAnUnreadableStartRecordIsReportedForInspection(t *testing.T) {
+	t.Parallel()
 	root := startCLIFixture(t, true)
 	var plan posemodel.StartPlan
 	if code, _ := runPoseJSON(t, root, &plan, "start", "spec:work", "--json"); code != 0 {

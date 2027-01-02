@@ -152,7 +152,7 @@ func TestAPendingAsideWaitsForItsOwnRemoval(t *testing.T) {
 	os.Chtimes(aside, old, old)
 	var out, errB bytes.Buffer
 	var code int
-	inDir(t, root, func() { code = cmdCleanup([]string{"--apply", "--json"}, &out, &errB) })
+	code = invocationIn(root).cmdCleanup([]string{"--apply", "--json"}, &out, &errB)
 	if code != 0 {
 		t.Fatalf("cleanup: %d %s", code, errB.String())
 	}

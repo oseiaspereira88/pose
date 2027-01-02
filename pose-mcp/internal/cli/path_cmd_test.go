@@ -12,6 +12,7 @@ import (
 // layout keeps a path through pose path, in either layout and from either
 // spelling.
 func TestPathPrintsWhereTheLayoutKeepsAPath(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		layout int
 		want   []string

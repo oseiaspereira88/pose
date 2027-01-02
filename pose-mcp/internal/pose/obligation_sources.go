@@ -3,6 +3,7 @@ package pose
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	specapi "github.com/harne8/pose-mcp/internal/specs"
 	"sort"
 	"strings"
 	"time"
@@ -236,7 +237,7 @@ func findingObligations(readAttempts func(string) (ReviewAttemptsRead, error), p
 			}
 			o := newObligation(project, "findings", projectNode(project, "finding", obligationNodeID(scope+"/"+finding.ID)), "finding-review-due", attempt.ReviewID+"/"+finding.ID)
 			o.Category = ObligationJudgment
-			d := unknownDimensions("review:" + attempt.ReviewID + "#" + finding.ID)
+			d := specapi.UnknownDimensions("review:" + attempt.ReviewID + "#" + finding.ID)
 			d.Source = scope
 			d.Severity, d.TriageOwner, d.Review = finding.Severity, finding.Owner, finding.ReviewBy
 			o.Observation.Dimensions = &d

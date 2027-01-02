@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"io"
 	"os"
 	"os/exec"
@@ -15,6 +16,7 @@ import (
 )
 
 func TestStorageProducerReport(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	run := func(extra ...string) int {
 		return cmdReport(root, append([]string{"--task", "alpha", "--outcome", "pass", "--git-stage"}, extra...), io.Discard, io.Discard)
@@ -49,6 +51,7 @@ func TestStorageProducerReport(t *testing.T) {
 }
 
 func TestStorageProducerExports(t *testing.T) {
+	t.Parallel()
 	root := resultFixture(t)
 	canonical := ".pose/results/v.json"
 	writeCloseoutCLIFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"enabled":true,"results_path":".pose/results/v.json"}`)
@@ -83,6 +86,7 @@ func TestStorageProducerExports(t *testing.T) {
 }
 
 func TestStorageProducerScratch(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	v := publishValidationRecord(root)
 	if v == nil {
@@ -126,24 +130,24 @@ func TestStorageProducerScratch(t *testing.T) {
 
 func TestStorageProducerRecords(t *testing.T) {
 	root := t.TempDir()
-	t.Setenv(validateTestRecordEnv, filepath.Join(root, "inherited"))
+	t.Setenv(valcap.TestRecordEnv, filepath.Join(root, "inherited"))
 	script := `umask 077
  printf 'pose-validate-test-record 1\nTestA\nok  \tfixture/pkg\t0.01s\n' > "$POSE_VALIDATE_TEST_RECORD"`
-	entry := func(script string) *validationEntry {
-		return &validationEntry{moduleDir: root, check: validationCheck{Program: "sh", Args: []string{"-c", script}, Env: map[string]string{validateTestRecordEnv: filepath.Join(root, "override")}}, done: make(chan struct{})}
+	entry := func(script string) *valcap.Entry {
+		return &valcap.Entry{Dir: root, Check: validationCheck{Program: "sh", Args: []string{"-c", script}, Env: map[string]string{valcap.TestRecordEnv: filepath.Join(root, "override")}}}
 	}
 	good, bad, failed := entry(script), entry("echo truncated > \"$POSE_VALIDATE_TEST_RECORD\""), entry(script+"\nexit 1")
-	dispatchValidationEntries(context.Background(), []*validationEntry{good, bad, failed}, 3, validationMatrix{})
-	if good.record == nil || !good.recordOutput.Complete || good.recordOutput.Size == 0 || good.recordOutput.Class != "ephemeral" || good.recordOutput.Recovery == "" {
-		t.Fatal(good.recordOutput, good.result)
+	dispatchValidation(context.Background(), []*valcap.Entry{good, bad, failed}, 3, validationMatrix{}, nil)
+	if !good.Record.Complete || good.Record.Size == 0 || good.Record.Class != "ephemeral" || good.Record.Recovery == "" {
+		t.Fatal(good.Record, good.Result)
 	}
-	if bad.record != nil || bad.recordOutput.Complete || failed.record != nil || failed.recordOutput.Complete {
+	if bad.Record.Complete || failed.Record.Complete {
 		t.Fatal("trusted failed or invalid check")
 	}
-	if good.recordPath == bad.recordPath || good.recordOutput.Owner == bad.recordOutput.Owner {
+	if good.RecordPath == bad.RecordPath || good.Record.Owner == bad.Record.Owner {
 		t.Fatal("shared ownership")
 	}
-	for _, p := range []string{good.recordPath, bad.recordPath, failed.recordPath, filepath.Dir(good.recordPath), filepath.Join(root, "override"), filepath.Join(root, "inherited")} {
+	for _, p := range []string{good.RecordPath, bad.RecordPath, failed.RecordPath, filepath.Dir(good.RecordPath), filepath.Join(root, "override"), filepath.Join(root, "inherited")} {
 		if _, err := os.Stat(p); !os.IsNotExist(err) {
 			t.Fatal("residue", p, err)
 		}
@@ -151,9 +155,9 @@ func TestStorageProducerRecords(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	stopped := entry(script)
-	dispatchValidationEntries(ctx, []*validationEntry{stopped}, 1, validationMatrix{})
-	if stopped.recordOutput.Complete || stopped.result.LimitState != "cancelled" {
-		t.Fatal(stopped.result)
+	dispatchValidation(ctx, []*valcap.Entry{stopped}, 1, validationMatrix{}, nil)
+	if stopped.Record.Complete || stopped.Result.LimitState != "cancelled" {
+		t.Fatal(stopped.Result)
 	}
 	if err := os.WriteFile(filepath.Join(root, "file"), []byte("pose-validate-test-record 1\nTestA\nok  \tfixture/pkg\t0.01s\n"), 0600); err != nil {
 		t.Fatal(err)
@@ -167,7 +171,7 @@ func TestStorageProducerRecords(t *testing.T) {
 	}
 	defer held.Close()
 	for _, name := range []string{"second", "file"} {
-		if _, ok := readTestRecord(held, filepath.Join(root, name), &pose.ProducerOutput{}); ok {
+		if _, _, ok := readExclusiveRecord(held, name, 1<<20); ok {
 			t.Fatal(name)
 		}
 	}
@@ -175,15 +179,16 @@ func TestStorageProducerRecords(t *testing.T) {
 	if err := os.WriteFile(oversized, nil, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Truncate(oversized, testRecordMaxBytes+1); err != nil {
+	if err := os.Truncate(oversized, (1<<20)+1); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := readTestRecord(held, oversized, &pose.ProducerOutput{}); ok {
+	if _, _, ok := readExclusiveRecord(held, filepath.Base(oversized), 1<<20); ok {
 		t.Fatal("oversized")
 	}
 }
 
 func TestStorageProducerExternalListing(t *testing.T) {
+	t.Parallel()
 	script, err := os.ReadFile("../../../scripts/test-engine-go.sh")
 	if err != nil {
 		t.Fatal(err)
@@ -215,9 +220,8 @@ func TestStorageProducerExternalListing(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer held.Close()
-	out := pose.ProducerOutput{}
-	if _, ok := readTestRecord(held, path, &out); !ok || !out.Complete {
-		t.Fatal(out)
+	if raw, _, ok := readExclusiveRecord(held, filepath.Base(path), 1<<20); !ok || !valcap.ValidRecord(raw) {
+		t.Fatal(string(raw))
 	}
 	if info, err := os.Stat(path); err != nil || info.Mode().Perm()&0077 != 0 {
 		t.Fatal("not private", err)
@@ -235,6 +239,7 @@ func TestStorageProducerExternalListing(t *testing.T) {
 }
 
 func TestStorageProducerLocalCache(t *testing.T) {
+	t.Parallel()
 	dir, err := os.OpenRoot(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -251,16 +256,16 @@ func TestStorageProducerLocalCache(t *testing.T) {
 func TestStorageProducerRecordDirectoryReplacement(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("TMPDIR", root)
-	e := &validationEntry{moduleDir: root, done: make(chan struct{}), check: validationCheck{Program: "sh", Args: []string{"-c", `
+	e := &valcap.Entry{Dir: root, Check: validationCheck{Program: "sh", Args: []string{"-c", `
  dir=$(dirname "$POSE_VALIDATE_TEST_RECORD")
  mv "$dir" "$dir-old" && mkdir "$dir" || exit 1
  printf 'pose-validate-test-record 1\nTestA\nok  \tfixture/pkg\t0.01s\n' > "$POSE_VALIDATE_TEST_RECORD"
  `}}}
-	dispatchValidationEntries(context.Background(), []*validationEntry{e}, 1, validationMatrix{})
-	if e.result.Outcome != "pass" || e.recordOutput.Complete || e.record != nil {
-		t.Fatal(e.result, e.recordOutput)
+	dispatchValidation(context.Background(), []*valcap.Entry{e}, 1, validationMatrix{}, nil)
+	if e.Result.Outcome != "pass" || e.Record.Complete {
+		t.Fatal(e.Result, e.Record)
 	}
-	if _, err := os.Stat(e.recordPath); err != nil {
+	if _, err := os.Stat(e.RecordPath); err != nil {
 		t.Fatal("removed another directory's record", err)
 	}
 }
@@ -268,6 +273,7 @@ func TestStorageProducerRecordDirectoryReplacement(t *testing.T) {
 // An abrupt exit skips defers. A later successful run may clean only
 // its own scratch, never the interrupted producer's unsealed segments.
 func TestStorageProducerInterruption(t *testing.T) {
+	t.Parallel()
 	const key = "POSE_TEST_R1_INTERRUPTED_PUBLISH"
 	if root := os.Getenv(key); root != "" {
 		v := publishValidationRecord(root)

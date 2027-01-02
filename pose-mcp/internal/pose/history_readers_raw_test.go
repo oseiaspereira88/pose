@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"github.com/harne8/pose-mcp/internal/delivery"
 	"os"
 	"path/filepath"
 	"strings"
@@ -106,26 +107,27 @@ func TestReviewReadersReadRawHistory(t *testing.T) {
 // The readers of a change set's range take a root change set's base (R3).
 func TestRangeReadersTakeTheEmptyTree(t *testing.T) {
 	root, first, second := rawHistoryFixture(t)
-	if got, err := gitRevListCount(root, GitEmptyTree(first), second); err != nil || got != 2 {
+	if got, err := gitRevListCount(root, delivery.GitEmptyTree(first), second); err != nil || got != 2 {
 		t.Fatalf("%d %v", got, err)
 	}
-	baseline, err := resolveReviewPolicyBaseline(root, FilesOrNative(nil), GitEmptyTree(first), "spec")
+	baseline, err := resolveReviewPolicyBaseline(root, FilesOrNative(nil), delivery.GitEmptyTree(first), "spec")
 	if err != nil || !baseline.Resolved || baseline.Policy.Enabled {
 		t.Fatalf("no contract governed before the first commit: %+v %v", baseline, err)
 	}
 }
 
 func TestChangeSetRange(t *testing.T) {
+	const emptySHA1, emptySHA256 = "4b825dc642cb6eb9a060e54bf8d69288fbee4904", "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321"
 	for _, c := range []struct{ base, want string }{
 		{"abc", "abc..h"},
-		{gitEmptyTreeSHA1, "h"},
-		{gitEmptyTreeSHA256, "h"},
+		{emptySHA1, "h"},
+		{emptySHA256, "h"},
 	} {
-		if got := ChangeSetRange(c.base, "h"); got != c.want {
+		if got := delivery.ChangeSetRange(c.base, "h"); got != c.want {
 			t.Errorf("%s: %s", c.base, got)
 		}
 	}
-	if GitEmptyTree(strings.Repeat("a", 40)) != gitEmptyTreeSHA1 || GitEmptyTree(strings.Repeat("a", 64)) != gitEmptyTreeSHA256 {
+	if delivery.GitEmptyTree(strings.Repeat("a", 40)) != emptySHA1 || delivery.GitEmptyTree(strings.Repeat("a", 64)) != emptySHA256 {
 		t.Fatal("the object format")
 	}
 }

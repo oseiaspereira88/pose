@@ -1,5 +1,7 @@
 package cli
 
+import "github.com/harne8/pose-mcp/internal/core"
+
 import (
 	"os"
 	"path/filepath"
@@ -20,6 +22,7 @@ func unstablePlan(done bool, freshness string) posemodel.CloseoutPlan {
 }
 
 func TestAStopOnAnUnknownViewOfADoneScopeLeavesNoCheckpoint(t *testing.T) {
+	t.Parallel()
 	verify := posemodel.CloseoutPlanStep{ID: posemodel.CloseoutStepVerify, State: posemodel.CloseoutStateBlocked}
 	if !closeoutStopLeavesNoCheckpoint(unstablePlan(true, posemodel.ReadViewFreshnessUnknown), verify) {
 		t.Fatal("the verification of a done scope stopped on an unknown read view must leave no checkpoint")
@@ -27,6 +30,7 @@ func TestAStopOnAnUnknownViewOfADoneScopeLeavesNoCheckpoint(t *testing.T) {
 }
 
 func TestEveryOtherStopStillRecordsItsCheckpoint(t *testing.T) {
+	t.Parallel()
 	blocked := func(id string) posemodel.CloseoutPlanStep {
 		return posemodel.CloseoutPlanStep{ID: id, State: posemodel.CloseoutStateBlocked}
 	}
@@ -50,12 +54,13 @@ func TestEveryOtherStopStillRecordsItsCheckpoint(t *testing.T) {
 // R4, on the path both modes share: a call that ends at the stop clears a checkpoint an
 // earlier stop left and says where the state is.
 func TestTheStopOnUnstableInputsClearsAnOlderCheckpointAndSaysWhereTheStateIs(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	store := posemodel.Store{Root: root}
 	checkpoint := filepath.Join(root, ".pose/closeout-plans/spec-bundle.json")
 	for _, resume := range []string{"`pose close spec:bundle --resume`"} {
 		mustWrite(t, checkpoint, `{"schema_version":1,"scope":"spec:bundle","started_at":"2026-11-08T00:00:00Z","plan_digest":"sha256:old","completed":["context"],"last_error":"verify: unknown"}`)
-		result := posemodel.NewOperationResult("close.apply", "spec:bundle")
+		result := core.NewOperationResult("close.apply", "spec:bundle")
 		out := stopOnUnstableInputs(posemodel.Checkpoints(store), "spec:bundle", resume, &result, posemodel.CloseoutStepVerify, "governance read view is unknown")
 		if out.Outcome != posemodel.OutcomeBlocked || out.Error == nil || out.Error.Cause != "terminal-verification-unstable-inputs" || !out.Resumable {
 			t.Fatalf("the stop was not reported as one on unstable inputs: %+v", out)
@@ -70,12 +75,13 @@ func TestTheStopOnUnstableInputsClearsAnOlderCheckpointAndSaysWhereTheStateIs(t 
 }
 
 func TestAStopWhoseCheckpointCannotBeRemovedSaysSo(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	store := posemodel.Store{Root: root}
 	// A directory where the checkpoint file would be: it cannot be removed as a file.
 	dir := filepath.Join(root, ".pose/closeout-plans/spec-bundle.json")
 	mustWrite(t, filepath.Join(dir, "keep"), "x")
-	result := posemodel.NewOperationResult("close.apply", "spec:bundle")
+	result := core.NewOperationResult("close.apply", "spec:bundle")
 	out := stopOnUnstableInputs(posemodel.Checkpoints(store), "spec:bundle", "`pose close spec:bundle --resume`", &result, posemodel.CloseoutStepVerify, "governance read view is unknown")
 	if strings.Contains(out.NextAction, "no checkpoint is kept") || !strings.Contains(out.NextAction, "could not be removed") || len(out.Unconfirmed) == 0 {
 		t.Fatalf("the result claims a state it is not in: %q %+v", out.NextAction, out.Unconfirmed)
@@ -83,6 +89,7 @@ func TestAStopWhoseCheckpointCannotBeRemovedSaysSo(t *testing.T) {
 }
 
 func TestStorageResidueUnstableStopPreservesSharedRecord(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	store := posemodel.Store{Root: root}
 	checkpoint := filepath.Join(root, ".pose/closeout-plans/spec-bundle.json")
@@ -90,7 +97,7 @@ func TestStorageResidueUnstableStopPreservesSharedRecord(t *testing.T) {
 	if err := os.Link(checkpoint, checkpoint+".shared"); err != nil {
 		t.Fatal(err)
 	}
-	result := posemodel.NewOperationResult("close.apply", "spec:bundle")
+	result := core.NewOperationResult("close.apply", "spec:bundle")
 	out := stopOnUnstableInputs(posemodel.Checkpoints(store), "spec:bundle", "resume", &result, posemodel.CloseoutStepVerify, "unstable")
 	if _, err := os.Stat(checkpoint); err != nil || len(out.Unconfirmed) != 1 || strings.Contains(out.NextAction, "by hand") {
 		t.Fatal(out, err)

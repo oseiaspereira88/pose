@@ -49,10 +49,11 @@ func progressFixture(t *testing.T) string {
 }
 
 func TestValidatePrintsAStepPerCheckAndCapturesTheirOutput(t *testing.T) {
+	t.Parallel()
 	repo := progressFixture(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"validate", "--module", "service", "--json", ".pose/results/validate.json"}, &out, &errB); code != 1 {
+		if code := invocationIn(repo).Main([]string{"validate", "--module", "service", "--json", ".pose/results/validate.json"}, &out, &errB); code != 1 {
 			t.Fatalf("a failing required check must fail the gate: exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		progress, result := errB.String(), out.String()
@@ -102,32 +103,34 @@ func TestValidatePrintsAStepPerCheckAndCapturesTheirOutput(t *testing.T) {
 		if !strings.Contains(string(raw), "failing-check-noise") {
 			t.Error("the validation result must keep each check's captured output")
 		}
-	})
+	}
 }
 
 func TestValidateVerboseStreamsTheCheckOutputAgain(t *testing.T) {
+	t.Parallel()
 	repo := progressFixture(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"validate", "--module", "service", "--verbose"}, &out, &errB); code != 1 {
+		if code := invocationIn(repo).Main([]string{"validate", "--module", "service", "--verbose"}, &out, &errB); code != 1 {
 			t.Fatalf("exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "passing-check-noise") {
 			t.Errorf("--verbose must stream a check's output as it runs:\n%s", out.String())
 		}
-	})
+	}
 }
 
 // Nothing the run prints carries an escape sequence when the destination is not
 // a terminal: these buffers are what CI and an agent see.
 func TestValidateWritesNoEscapesOutsideATerminal(t *testing.T) {
+	t.Parallel()
 	repo := progressFixture(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		Main([]string{"validate", "--module", "service"}, &out, &errB)
+		invocationIn(repo).Main([]string{"validate", "--module", "service"}, &out, &errB)
 		escapes := regexp.MustCompile(`\x1b\[`)
 		if escapes.MatchString(out.String()) || escapes.MatchString(errB.String()) {
 			t.Errorf("no terminal, no escapes:\nout=%q\nerr=%q", out.String(), errB.String())
 		}
-	})
+	}
 }

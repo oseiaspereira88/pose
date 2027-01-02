@@ -14,6 +14,7 @@ import (
 // Batch round 36, operator Pipe9: an idle FIFO given to --from is refused
 // at once.
 func TestAFIFOTriageFileDoesNotStall(t *testing.T) {
+	t.Parallel()
 	fifo := filepath.Join(t.TempDir(), "decisions")
 	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
 		t.Fatal(err)

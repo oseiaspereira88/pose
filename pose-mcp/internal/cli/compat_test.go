@@ -46,6 +46,7 @@ func loadMatrix(t *testing.T) compatMatrix {
 
 // R1: the published matrix must agree with the candidate engine and schema.
 func TestCompatibilityMatrixContract(t *testing.T) {
+	t.Parallel()
 	m := loadMatrix(t)
 	if m.MatrixVersion != 1 {
 		t.Errorf("matrix_version = %d, want 1", m.MatrixVersion)
@@ -98,10 +99,11 @@ func compatInstance(t *testing.T, schema string) string {
 // R2: a legacy (unversioned) instance upgrades to the engine schema, and the
 // operation is idempotent.
 func TestCompatibilityUpgradeFromLegacyInstance(t *testing.T) {
+	t.Parallel()
 	dir := compatInstance(t, "")
-	inDir(t, dir, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"update"}, &out, &errB); code != 0 {
+		if code := invocationIn(dir).Main([]string{"update"}, &out, &errB); code != 0 {
 			t.Fatalf("update exit=%d stderr=%s", code, errB.String())
 		}
 		b, err := os.ReadFile(instPath(dir, "schema-version"))
@@ -110,7 +112,7 @@ func TestCompatibilityUpgradeFromLegacyInstance(t *testing.T) {
 			t.Fatalf("schema-version after update = %q (err=%v), want %s", b, err, want)
 		}
 		out.Reset()
-		if code := Main([]string{"update"}, &out, &errB); code != 0 {
+		if code := invocationIn(dir).Main([]string{"update"}, &out, &errB); code != 0 {
 			t.Fatalf("second update exit=%d", code)
 		}
 		// A legacy instance has never reviewed its capabilities, so the
@@ -119,20 +121,21 @@ func TestCompatibilityUpgradeFromLegacyInstance(t *testing.T) {
 		if !strings.Contains(out.String(), "manuals and machinery are current") && !strings.Contains(out.String(), "capability decision(s) pending") {
 			t.Errorf("update is not idempotent: %s", out.String())
 		}
-	})
+	}
 }
 
 // Unsupported pair: an instance newer than the engine fails with an
 // actionable diagnostic instead of corrupting state (downgrade unsupported).
 func TestCompatibilityDowngradeRejected(t *testing.T) {
+	t.Parallel()
 	dir := compatInstance(t, "999")
-	inDir(t, dir, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"update"}, &out, &errB); code == 0 {
+		if code := invocationIn(dir).Main([]string{"update"}, &out, &errB); code == 0 {
 			t.Fatal("update accepted an instance newer than the engine")
 		}
 		if !strings.Contains(errB.String(), "downgrade is unsupported") {
 			t.Errorf("diagnostic should state downgrade is unsupported, got: %s", errB.String())
 		}
-	})
+	}
 }

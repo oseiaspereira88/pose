@@ -9,6 +9,7 @@ import (
 )
 
 func TestGovernanceReplayCLIReachability(t *testing.T) {
+	t.Parallel()
 	root := closeoutCLIFixture(t)
 	var out, errOut bytes.Buffer
 	if code := cmdStats(root, []string{"replay", "--json"}, &out, &errOut); code != 0 {

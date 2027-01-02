@@ -14,6 +14,7 @@ import (
 // that ended are not shown as running; while a batch command holds the
 // lock they are.
 func TestStatusDoesNotShowAnAbandonedPassAsRunning(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatalf("prepare: %s", out)
@@ -44,6 +45,7 @@ func TestStatusDoesNotShowAnAbandonedPassAsRunning(t *testing.T) {
 // Batch round 28, Round3ResetAdvice: the advice is the latest future reset
 // of the limited members, the one the run waits for.
 func TestTheResetAdviceIsTheLatestReset(t *testing.T) {
+	t.Parallel()
 	later := time.Now().Add(3 * time.Hour).UTC().Format(time.RFC3339Nano)
 	sooner := time.Now().Add(time.Hour).UTC().Format(time.RFC3339Nano)
 	b := &reviewBatch{State: "open", Scopes: []reviewBatchScope{
@@ -60,6 +62,7 @@ func TestTheResetAdviceIsTheLatestReset(t *testing.T) {
 // cannot rule out a usage limit, and a readable empty report is not
 // unknown.
 func TestAnUnreadableGroupReportStopsAdmission(t *testing.T) {
+	t.Parallel()
 	// A worktree whose ledger cannot be read: a file where the directory
 	// would be.
 	missing := filepath.Join(t.TempDir(), "worktree")
@@ -113,6 +116,7 @@ func TestALimitReachedDuringAdmissionWithdrawsIt(t *testing.T) {
 // refused continuation is read from the group report and its records are
 // bound to the member with the final run's.
 func TestARetriedRunsRecordsAreTheMembers(t *testing.T) {
+	t.Parallel()
 	doc := parseGroupDispatch(`{"members":[{"scope":"spec:x","result":{"run":"rrn-final"},"retried_after":"rrn-refused"}]}`)
 	if len(doc.Members) != 1 || doc.Members[0].RetriedAfter != "rrn-refused" {
 		t.Fatalf("Round3RetryRecords: the retried run is not read: %+v", doc.Members)

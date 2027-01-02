@@ -58,6 +58,7 @@ Advisory projection only.
 }
 
 func TestABMDesignCheckCLIProjectsWithoutChangingLifecycle(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	writeDesignBasisSpec(t, root, `### Assumption A1
 - Claim: the local contract is idempotent.
@@ -72,9 +73,9 @@ func TestABMDesignCheckCLIProjectsWithoutChangingLifecycle(t *testing.T) {
 - Consequences: no new dependency.
 - Falsifier: the requirement gains a durability clause.
 `)
-	inDir(t, root, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"lint-spec", "basis", "--design-check", "--strict"}, &out, &errB); code != 0 {
+		if code := invocationIn(root).Main([]string{"lint-spec", "basis", "--design-check", "--strict"}, &out, &errB); code != 0 {
 			t.Fatalf("design check exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		for _, want := range []string{
@@ -94,10 +95,11 @@ func TestABMDesignCheckCLIProjectsWithoutChangingLifecycle(t *testing.T) {
 		if strings.Contains(out.String(), "Resultado: FALHA") {
 			t.Errorf("advisory warning unexpectedly failed: %s", out.String())
 		}
-	})
+	}
 }
 
 func TestABMDesignCheckCLIRejectsObjectiveBasisErrors(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	writeDesignBasisSpec(t, root, `### Assumption A1
 - Claim: external claim.
@@ -110,9 +112,9 @@ func TestABMDesignCheckCLIRejectsObjectiveBasisErrors(t *testing.T) {
 - Basis: R9, D1
 - Selected option: current flow.
 `)
-	inDir(t, root, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"lint-spec", "basis", "--design-check", "--strict"}, &out, &errB); code != 1 {
+		if code := invocationIn(root).Main([]string{"lint-spec", "basis", "--design-check", "--strict"}, &out, &errB); code != 1 {
 			t.Fatalf("invalid design basis exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		for _, want := range []string{"design-basis/evidence-unknown-offline", "design-basis/orphan-ref", "design-basis/decision-cycle"} {
@@ -120,22 +122,23 @@ func TestABMDesignCheckCLIRejectsObjectiveBasisErrors(t *testing.T) {
 				t.Errorf("output missing diagnostic %q: %s", want, out.String())
 			}
 		}
-	})
+	}
 }
 
 func TestABMDesignCheckFlagIsOptIn(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	writeDesignBasisSpec(t, root, `### Decision D1
 - Basis: R1
 - Selected option: current flow.
 `)
-	inDir(t, root, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"lint-spec", "basis", "--strict"}, &out, &errB); code != 0 {
+		if code := invocationIn(root).Main([]string{"lint-spec", "basis", "--strict"}, &out, &errB); code != 0 {
 			t.Fatalf("legacy lint exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if strings.Contains(out.String(), "spec.design_basis.") {
 			t.Fatalf("design projection leaked into default lint: %s", out.String())
 		}
-	})
+	}
 }

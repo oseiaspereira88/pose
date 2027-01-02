@@ -1,5 +1,7 @@
 package pose
 
+import "github.com/harne8/pose-mcp/internal/delegation"
+
 // Releasing an abandoned attempt (spec
 // pose-review-run-reaps-lingering-reviewer-processes R5): a dispatch that
 // ends after reserving its attempt but before recording its run leaves a
@@ -164,7 +166,7 @@ func abandonmentRun(reserved DelegatedReviewAttempt, marker *DelegationActiveRun
 		Kind: ReviewBriefKindReview, Adapter: reserved.Adapter, Reason: reserved.Reason, AttemptID: reserved.AttemptID,
 		StartedAt: reserved.ReservedAt, EndedAt: reserved.ReservedAt, ExitCode: -1, Purpose: DelegationPurposeReview, Status: ReviewRunFailed}
 	if marker != nil {
-		run.Kind, run.Purpose, run.Label, run.Round, run.StartedAt, run.EndedAt = DelegationKindForPurpose(marker.Purpose), marker.Purpose, marker.Label, marker.Round, marker.StartedAt, marker.StalledAt
+		run.Kind, run.Purpose, run.Label, run.Round, run.StartedAt, run.EndedAt = delegation.DelegationKindForPurpose(marker.Purpose), marker.Purpose, marker.Label, marker.Round, marker.StartedAt, marker.StalledAt
 		run.Failure = DelegationAbandonedCause + " (stalled at " + marker.StalledAt + "); released by pose delegate cancel"
 		run.Group = marker.Group
 		if marker.ContinuesFrom != "" {

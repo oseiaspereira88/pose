@@ -55,7 +55,7 @@ func dispatchInstanceWith(t *testing.T, beforeCommit func(root string, git func(
 		Reverse:           map[string][]string{"pose-mcp/lib.go": {"alpha"}},
 	}
 	rawGraph, _ := json.Marshal(graph)
-	writeCloseoutCLIFile(t, root, ".pose/indexes/delivery-integrity.json", string(rawGraph))
+	writeCloseoutCLIFile(t, root, posemodel.InstanceRel(root, "indexes/delivery-integrity.json"), string(rawGraph))
 	if code, out := runPose(t, root, "review", "bundle", "spec:alpha", "--seal"); code != 0 {
 		t.Fatalf("seal: %s", out)
 	}
@@ -65,7 +65,7 @@ func dispatchInstanceWith(t *testing.T, beforeCommit func(root string, git func(
 func writeReviewers(t *testing.T, root string, adapters map[string]posemodel.ReviewerAdapter) {
 	t.Helper()
 	raw, _ := json.Marshal(posemodel.ReviewersPolicy{SchemaVersion: 1, Adapters: adapters})
-	writeCloseoutCLIFile(t, root, ".pose/policy/reviewers.json", string(raw))
+	writeCloseoutCLIFile(t, root, posemodel.InstanceRel(root, "policy/reviewers.json"), string(raw))
 }
 
 // Spec pose-delegated-review-dispatch: a run reads the brief on stdin in a
@@ -73,6 +73,7 @@ func writeReviewers(t *testing.T, root string, adapters map[string]posemodel.Rev
 // edits files, times out, exits non-zero or exceeds its budget; dispatch never
 // records an attestation and never touches the working tree.
 func TestReviewDispatchRunsAndRecordsAdapters(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 
 	// R6: no adapter → the brief and the configuration needed.
@@ -147,6 +148,7 @@ func TestReviewDispatchRunsAndRecordsAdapters(t *testing.T) {
 
 // R7: every brief kind dispatches through the same run record.
 func TestReviewDispatchRecordsEveryBriefKind(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{
 		"smoke": {Command: []string{"sh", "-c", "grep -q '## Surfaces to run' && echo decision: approved"}, Vendor: "test", Model: "smoke-1", Timeout: "30s", MaxRunsPerBundle: 3},
@@ -171,6 +173,7 @@ func TestReviewDispatchRecordsEveryBriefKind(t *testing.T) {
 // R4: the timeout holds when the adapter's child keeps running and holds its
 // output — the shape of codex exec and claude -p (found in review).
 func TestReviewDispatchTimeoutKillsTheAdaptersChildren(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{
 		"spawner": {Command: []string{"sh", "-c", "cat >/dev/null; sleep 30; true"}, Vendor: "test", Model: "spawn-1", Timeout: "300ms"},

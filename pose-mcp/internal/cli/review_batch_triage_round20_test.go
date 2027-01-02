@@ -15,6 +15,7 @@ import (
 // when it is this scope's and run's, with a decision of the triage's own
 // vocabulary and a reason.
 func TestOnlyAValidCommittedTriageIsAdopted(t *testing.T) {
+	t.Parallel()
 	wt := newGitRepo(t)
 	write := func(doc map[string]any) {
 		raw, _ := json.Marshal(doc)
@@ -59,6 +60,7 @@ func TestOnlyAValidCommittedTriageIsAdopted(t *testing.T) {
 // Batch round 20, BT204: follow-ups that cannot be read are said in the
 // conclusion's document, never shown as none.
 func TestUnreadFollowUpsAreSaid(t *testing.T) {
+	t.Parallel()
 	if _, err := reviewRunFollowUpsChecked(posemodel.ReviewRuns(posemodel.Store{Root: t.TempDir()}), "rbn-missing", "rrn-missing"); err == nil {
 		t.Fatal("BT204: the follow-ups of an unreadable run read as none")
 	}
@@ -72,6 +74,7 @@ func TestUnreadFollowUpsAreSaid(t *testing.T) {
 // Batch round 21, N305: a conclusion naming no run reads as unread, not as
 // no follow-ups.
 func TestAConclusionWithoutARunHasUnreadFollowUps(t *testing.T) {
+	t.Parallel()
 	if _, err := reviewRunFollowUpsChecked(posemodel.ReviewRuns(posemodel.Store{Root: t.TempDir()}), "", ""); err == nil {
 		t.Fatal("N305: a conclusion naming no run read as having no follow-ups")
 	}

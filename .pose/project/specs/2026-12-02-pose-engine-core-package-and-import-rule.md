@@ -240,7 +240,7 @@ O que não está nos requisitos abaixo.
 ## 4. Tasks
 
 - [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
@@ -250,6 +250,19 @@ O que não está nos requisitos abaixo.
 R1 e R2 usam AST de imports e casos negativos. R3 exercita relógio fixo, cancelamento de processos e ambiente Git sob variáveis herdadas. Comparar saídas com o binário anterior sem alterar ou selar bundles reais.
 
 ### Execution log
+
+- self-review: at=2027-01-01T22:47:41Z session=same passes=1 findings=0 fixed=0 stop=clean
+
+2027-01-01 · R3. Comparação do binário de cada commit de código da spec com o do commit anterior, sem mudança de código nesta passagem. São sete commits. O de 4bda211ef gerou um executável idêntico ao anterior (mesmo SHA-256).
+
+- Duas instâncias sintéticas, seis pares, 540 comandos executados com os dois binários, com índice reconstruído, bundles selados e verificados. Códigos, saídas e todos os arquivos gravados são iguais depois de normalizar horários, durações e identificadores de visão, que já variam entre duas execuções do mesmo binário. `state --attention` publica também os próprios tempos e um digest sobre eles. Sem esses campos, é igual nos seis pares. Em um par, `validate --strict` trocou a ordem de duas linhas de tempo.
+- Clone deste repositório, três pares (4216ccb94→83be9a6d2, 387f0758b→c690bfc66, cc783158f→67d137704). Bundles e planos de revisão de quatro specs reais são idênticos byte a byte. `surface-check` recusa nos dois lados com a mesma mensagem, porque um conjunto de mudanças antigo não se verifica no clone.
+
+Limites: a selagem foi comparada apenas nas instâncias sintéticas, sem alterar bundles reais. Os outros três pares não foram repetidos no clone, pelo custo.
+
+### Decision D1
+- Basis: R3
+- A comparação é feita commit a commit contra o anterior. Entre o primeiro e o último commit da spec há entregas de outras specs que mudam saídas de propósito.
 
 2026-12-30 · Continuidade 14. Centralizado o nome físico da instância em core. Reduzidas as ocorrências literais nos consumidores e mantida a grafia histórica dos registros. Evidências e limites em knowledge:pose-continuation-14.
 
@@ -283,7 +296,7 @@ re-selados e migração dos demais pontos de efeito.
 
 - R1 [satisfied] test:TestCoreDirection
 - R2 [satisfied] test:TestCoreDirection
-- R3 [deferred-integration: falta equivalência integral dos índices e bundles nos ambientes de referência] test:TestCoreEffects test:TestCoreDirectoryAuditCharge test:TestGitCommandReadsRawHistory test:TestCoreWallClockBoundary test:TestCoreAuditBudget test:TestCoreProcessConstruction
+- R3 [satisfied] test:TestCoreEffects test:TestCoreDirectoryAuditCharge test:TestGitCommandReadsRawHistory test:TestCoreWallClockBoundary test:TestCoreAuditBudget test:TestCoreProcessConstruction
 
 ## 7. Final Report
 

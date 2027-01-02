@@ -1,5 +1,7 @@
 package pose
 
+import fedcap "github.com/harne8/pose-mcp/internal/federation"
+
 type acceptanceCatalogue struct {
 	root    string
 	roadmap func(string) (*Roadmap, error)
@@ -39,7 +41,7 @@ type AggregateReader struct {
 	dependencies     closeoutDependencies
 	bind             func(string, *ArtifactResolver, []string) AggregateReader
 	projectID        func() (string, error)
-	redirect         func(ArtifactRef) (specTransferRedirect, bool, error)
+	redirect         func(ArtifactRef) (fedcap.SpecTransferRedirect, bool, error)
 	spec             func(string) (*Spec, error)
 	receipt          func(string) (*CloseoutReceipt, error)
 	subject          func(string) ([]string, string, []string, error)
@@ -65,7 +67,7 @@ func aggregateInWalk(s ProjectRead, walk proofWalk) AggregateReader {
 			return aggregateInWalk(v, walk)
 		},
 		projectID: ProjectFor(s.Root, s.FS).WriteProjectID,
-		redirect: func(ref ArtifactRef) (specTransferRedirect, bool, error) {
+		redirect: func(ref ArtifactRef) (fedcap.SpecTransferRedirect, bool, error) {
 			return readSpecTransferRedirect(FilesOrNative(s.FS), ReviewSettingsFor(s.Root, s.FS), ref)
 		},
 		spec:    Specs(s).Get,

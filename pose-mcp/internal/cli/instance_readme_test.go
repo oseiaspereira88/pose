@@ -15,6 +15,7 @@ import (
 // in the instance's locale, naming every family and three common routes, and
 // every file it names exists in the fresh instance.
 func TestTheInstanceReadmeTeachesTheFamiliesAndRoutes(t *testing.T) {
+	t.Parallel()
 	families := []string{"project/", "governance/", "execution/", "evidence/", "delivery/", "knowledge/", "index/", "cache/"}
 	routes := map[string]string{"en": "## Three common routes", "pt-BR": "## Três percursos comuns"}
 	cited := regexp.MustCompile("`((?:project|governance|execution|evidence|delivery|knowledge|index)/[A-Za-z0-9._/-]+\\.[a-z]+)`")

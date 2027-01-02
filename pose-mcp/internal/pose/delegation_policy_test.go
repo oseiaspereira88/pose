@@ -8,6 +8,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 const legacyReviewersFixture = `{
@@ -42,15 +44,15 @@ func writePolicy(t *testing.T, root, rel, body string) {
 // R7: every migrated agent projects the adapter it came from, byte for byte,
 // so runs recorded under schema 1 keep verifying their configuration digest.
 func TestDelegationMigrationProjectsTheSameAdapters(t *testing.T) {
-	legacy, err := parseReviewersPolicy([]byte(legacyReviewersFixture))
+	legacy, err := delegation.ParseReviewersPolicy([]byte(legacyReviewersFixture), ReviewHost())
 	if err != nil {
 		t.Fatal(err)
 	}
-	policy, err := MigrateReviewersPolicy(legacy)
+	policy, err := delegation.MigrateReviewersPolicy(legacy)
 	if err != nil {
 		t.Fatal(err)
 	}
-	view := policy.reviewersView(DelegationPurposeReview)
+	view := policy.ReviewersView(DelegationPurposeReview)
 	for name, adapter := range legacy.Adapters {
 		a, _ := json.Marshal(adapter)
 		b, _ := json.Marshal(view.Adapters[name])
@@ -66,7 +68,7 @@ func TestDelegationMigrationProjectsTheSameAdapters(t *testing.T) {
 // R7: the conversion is deterministic and its output is a valid schema 2 policy.
 func TestDelegationMigrationIsDeterministic(t *testing.T) {
 	root := t.TempDir()
-	writePolicy(t, root, reviewersPolicyPath, legacyReviewersFixture)
+	writePolicy(t, root, delegation.ReviewersPolicyPath, legacyReviewersFixture)
 	first, ok, err := MigrateReviewersPolicyFile(NativeFiles(), root)
 	if err != nil || !ok {
 		t.Fatalf("migration: ok=%v err=%v", ok, err)
@@ -80,7 +82,7 @@ func TestDelegationMigrationIsDeterministic(t *testing.T) {
 	if !strings.Contains(string(first), `"schema_version": 2`) || !strings.Contains(string(first), `"read": [`) {
 		t.Fatalf("unexpected schema 2 bytes:\n%s", first)
 	}
-	writePolicy(t, root, delegationPolicyPath, string(first))
+	writePolicy(t, root, delegation.DelegationPolicyPath, string(first))
 	if _, ok, _ := MigrateReviewersPolicyFile(NativeFiles(), root); ok {
 		t.Fatal("an instance that has delegation.json has nothing to convert")
 	}
@@ -89,11 +91,11 @@ func TestDelegationMigrationIsDeterministic(t *testing.T) {
 // R7: budgets the adapters do not share stay on each agent.
 func TestDelegationMigrationKeepsUnsharedBudgetsPerAgent(t *testing.T) {
 	raw := strings.Replace(legacyReviewersFixture, `"timeout": "45m", "max_runs_per_bundle": 3`, `"timeout": "45m", "max_runs_per_bundle": 5`, 1)
-	legacy, err := parseReviewersPolicy([]byte(raw))
+	legacy, err := delegation.ParseReviewersPolicy([]byte(raw), ReviewHost())
 	if err != nil {
 		t.Fatal(err)
 	}
-	policy, err := MigrateReviewersPolicy(legacy)
+	policy, err := delegation.MigrateReviewersPolicy(legacy)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,21 +111,21 @@ func TestDelegationPolicyFilesAreExclusive(t *testing.T) {
 	if _, _, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy(); found || err != nil {
 		t.Fatalf("no policy: found=%v err=%v", found, err)
 	}
-	writePolicy(t, root, reviewersPolicyPath, legacyReviewersFixture)
+	writePolicy(t, root, delegation.ReviewersPolicyPath, legacyReviewersFixture)
 	policy, path, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
-	if err != nil || !found || path != reviewersPolicyPath || len(policy.Agents) != 2 {
+	if err != nil || !found || path != delegation.ReviewersPolicyPath || len(policy.Agents) != 2 {
 		t.Fatalf("schema 1 alone: path=%s found=%v err=%v", path, found, err)
 	}
 	converted, _, _ := MigrateReviewersPolicyFile(NativeFiles(), root)
-	writePolicy(t, root, delegationPolicyPath, string(converted))
+	writePolicy(t, root, delegation.DelegationPolicyPath, string(converted))
 	if _, _, _, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy(); !errors.Is(err, ErrDelegationPolicyConflict) {
 		t.Fatalf("both files must be refused, got %v", err)
 	}
-	if err := os.Remove(filepath.Join(root, filepath.FromSlash(reviewersPolicyPath))); err != nil {
+	if err := os.Remove(filepath.Join(root, filepath.FromSlash(delegation.ReviewersPolicyPath))); err != nil {
 		t.Fatal(err)
 	}
 	policy2, path, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
-	if err != nil || !found || path != delegationPolicyPath || !reflect.DeepEqual(policy2.reviewersView("review"), policy.reviewersView("review")) {
+	if err != nil || !found || path != delegation.DelegationPolicyPath || !reflect.DeepEqual(policy2.ReviewersView("review"), policy.ReviewersView("review")) {
 		t.Fatalf("schema 2 must read as the converted schema 1: path=%s err=%v", path, err)
 	}
 }
@@ -154,16 +156,16 @@ const delegationFixture = `{
 // R6: a schema 2 policy loads, and each purpose projects its own budget; an
 // agent that cannot read is not a reviewer.
 func TestDelegationPolicyProjectsPerPurposeBudgets(t *testing.T) {
-	policy, err := ParseDelegationPolicy([]byte(delegationFixture))
+	policy, err := delegation.ParseDelegationPolicy([]byte(delegationFixture), ReviewHost())
 	if err != nil {
 		t.Fatal(err)
 	}
-	review := policy.reviewersView(DelegationPurposeReview).Adapters["codex"]
-	adjudicate := policy.reviewersView(DelegationPurposeAdjudicate).Adapters["codex"]
+	review := policy.ReviewersView(DelegationPurposeReview).Adapters["codex"]
+	adjudicate := policy.ReviewersView(DelegationPurposeAdjudicate).Adapters["codex"]
 	if review.MaxRunsPerBundle != 3 || review.Timeout != "60m" || adjudicate.MaxRunsPerBundle != 1 || adjudicate.Timeout != "20m" {
 		t.Fatalf("review %+v adjudicate %+v", review, adjudicate)
 	}
-	if _, ok := policy.reviewersView(DelegationPurposeReview).Adapters["writer"]; ok {
+	if _, ok := policy.ReviewersView(DelegationPurposeReview).Adapters["writer"]; ok {
 		t.Fatal("an agent without a read command was projected as a reviewer")
 	}
 }
@@ -191,7 +193,7 @@ func TestDelegationPolicyRefusesWhatItCannotStateSafely(t *testing.T) {
 		if raw == delegationFixture {
 			t.Fatalf("%s: the fixture edit did not apply", name)
 		}
-		if _, err := ParseDelegationPolicy([]byte(raw)); err == nil {
+		if _, err := delegation.ParseDelegationPolicy([]byte(raw), ReviewHost()); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}
@@ -212,11 +214,11 @@ func TestDelegationPolicyRefusesExplicitZeroNullAndTrailingData(t *testing.T) {
 		if raw == delegationFixture {
 			t.Fatalf("%s: the fixture edit did not apply", name)
 		}
-		if _, err := ParseDelegationPolicy([]byte(raw)); err == nil {
+		if _, err := delegation.ParseDelegationPolicy([]byte(raw), ReviewHost()); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}
-	if _, err := ParseDelegationPolicy([]byte(delegationFixture)); err != nil {
+	if _, err := delegation.ParseDelegationPolicy([]byte(delegationFixture), ReviewHost()); err != nil {
 		t.Fatalf("the valid fixture: %v", err)
 	}
 }
@@ -226,11 +228,11 @@ func TestDelegationResumeCommandKeepsPlaceholdersWhole(t *testing.T) {
 	raw := strings.Replace(delegationFixture, `"timeout": "60m"`, `"timeout": "60m",
       "session": {"pattern": "session: (\\S+)"},
       "resume": {"command": ["sh", "-c", "cat > {output}", "{session}"]}`, 1)
-	if _, err := ParseDelegationPolicy([]byte(raw)); err == nil || !strings.Contains(err.Error(), "resume command") {
+	if _, err := delegation.ParseDelegationPolicy([]byte(raw), ReviewHost()); err == nil || !strings.Contains(err.Error(), "resume command") {
 		t.Fatalf("an interpolated resume command was accepted: %v", err)
 	}
 	ok := strings.Replace(raw, `"cat > {output}", "{session}"`, `"resume-reviewer", "{session}", "{output}"`, 1)
-	if _, err := ParseDelegationPolicy([]byte(ok)); err != nil {
+	if _, err := delegation.ParseDelegationPolicy([]byte(ok), ReviewHost()); err != nil {
 		t.Fatalf("a whole-element resume command was refused: %v", err)
 	}
 }
@@ -242,15 +244,15 @@ func TestDelegationMigrationKeepsThePolicyBaselineOfEarlierRuns(t *testing.T) {
 	root := t.TempDir()
 	s := Store{Root: root}
 	writePolicy(t, root, ".pose/policy/review.json", `{"schema_version":2}`)
-	writePolicy(t, root, reviewersPolicyPath, legacyReviewersFixture)
+	writePolicy(t, root, delegation.ReviewersPolicyPath, legacyReviewersFixture)
 	before := directoryDigestIn(FilesOrNative(s.FS), filepath.Join(root, ".pose", "policy"))
 	converted, ok, err := MigrateReviewersPolicyFile(NativeFiles(), root)
 	if err != nil || !ok {
 		t.Fatalf("migration: %v %v", ok, err)
 	}
-	writePolicy(t, root, delegationArchivePath, legacyReviewersFixture)
-	writePolicy(t, root, delegationPolicyPath, string(converted))
-	if err := os.Remove(filepath.Join(root, filepath.FromSlash(reviewersPolicyPath))); err != nil {
+	writePolicy(t, root, delegation.DelegationArchivePath, legacyReviewersFixture)
+	writePolicy(t, root, delegation.DelegationPolicyPath, string(converted))
+	if err := os.Remove(filepath.Join(root, filepath.FromSlash(delegation.ReviewersPolicyPath))); err != nil {
 		t.Fatal(err)
 	}
 	if now := directoryDigestIn(FilesOrNative(s.FS), filepath.Join(root, ".pose", "policy")); now == before {
@@ -259,12 +261,12 @@ func TestDelegationMigrationKeepsThePolicyBaselineOfEarlierRuns(t *testing.T) {
 	if got, ok := migratedPolicyBaseline(s.Root, FilesOrNative(s.FS)); !ok || got != before {
 		t.Fatalf("the earlier baseline is lost: %v %s want %s", ok, got, before)
 	}
-	writePolicy(t, root, delegationPolicyPath, strings.Replace(string(converted), `"timeout": "45m"`, `"timeout": "50m"`, 1))
+	writePolicy(t, root, delegation.DelegationPolicyPath, strings.Replace(string(converted), `"timeout": "45m"`, `"timeout": "50m"`, 1))
 	if _, ok := migratedPolicyBaseline(s.Root, FilesOrNative(s.FS)); ok {
 		t.Fatal("an edited delegation.json inherited the baseline of the policy it replaced")
 	}
-	writePolicy(t, root, delegationPolicyPath, string(converted))
-	writePolicy(t, root, delegationArchivePath, legacyReviewersFixture+" ")
+	writePolicy(t, root, delegation.DelegationPolicyPath, string(converted))
+	writePolicy(t, root, delegation.DelegationArchivePath, legacyReviewersFixture+" ")
 	if _, ok := migratedPolicyBaseline(s.Root, FilesOrNative(s.FS)); ok {
 		t.Fatal("an archive that is not the converted file restored the baseline")
 	}
@@ -284,11 +286,11 @@ func TestDelegationPolicyRefusesFoldedAndRepeatedKeys(t *testing.T) {
 		if raw == delegationFixture {
 			t.Fatalf("%s: the fixture edit did not apply", name)
 		}
-		if _, err := ParseDelegationPolicy([]byte(raw)); err == nil {
+		if _, err := delegation.ParseDelegationPolicy([]byte(raw), ReviewHost()); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}
-	if _, err := ParseDelegationPolicy([]byte(`{"schema_version":2,"agents":{},"purposes":{"review":{"MAX_RUNS_PER_BUNDLE":0}}}`)); err == nil {
+	if _, err := delegation.ParseDelegationPolicy([]byte(`{"schema_version":2,"agents":{},"purposes":{"review":{"MAX_RUNS_PER_BUNDLE":0}}}`), ReviewHost()); err == nil {
 		t.Error("a folded budget beside no agent: accepted")
 	}
 }
@@ -300,11 +302,11 @@ func TestDelegationPolicyValidatesGlobalFieldsWithoutAgents(t *testing.T) {
 		"invented trust":      `{"schema_version":2,"agents":{},"provenance":{"trust":"invented","implementation":{}}}`,
 		"bogus migrated_from": `{"schema_version":2,"agents":{},"migrated_from":{"path":"x","archive":"y","digest":"z"}}`,
 	} {
-		if _, err := ParseDelegationPolicy([]byte(raw)); err == nil {
+		if _, err := delegation.ParseDelegationPolicy([]byte(raw), ReviewHost()); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}
-	if _, err := ParseDelegationPolicy([]byte(`{"schema_version":2,"agents":{}}`)); err != nil {
+	if _, err := delegation.ParseDelegationPolicy([]byte(`{"schema_version":2,"agents":{}}`), ReviewHost()); err != nil {
 		t.Fatalf("an empty policy: %v", err)
 	}
 }

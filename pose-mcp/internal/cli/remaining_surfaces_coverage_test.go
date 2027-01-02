@@ -23,13 +23,14 @@ func runCLI(t *testing.T, root string, args ...string) (string, string, int) {
 	t.Helper()
 	var out, errOut bytes.Buffer
 	code := 0
-	inDir(t, root, func() { code = Main(args, &out, &errOut) })
+	code = invocationIn(root).Main(args, &out, &errOut)
 	return out.String(), errOut.String(), code
 }
 
 // Every one of these refused a bad invocation and nothing had ever seen it do
 // so. A usage path that returns the wrong code is a script that keeps going.
 func TestTheseCommandsRefuseAnInvocationTheyCannotServe(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	for _, tc := range []struct {
 		name string
@@ -58,6 +59,7 @@ func TestTheseCommandsRefuseAnInvocationTheyCannotServe(t *testing.T) {
 // `history-check` reads the commit history for spec attribution, and its two
 // modes differ only in whether a gap is fatal. Neither had run.
 func TestHistoryCheckRunsInBothModes(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	writeDoctorTrailerSpec(t, root, "alpha", "done")
 	// The command answers about `.pose/reports/history/`, so its absence is a
@@ -82,6 +84,7 @@ func TestHistoryCheckRunsInBothModes(t *testing.T) {
 // review policy the answer is "not required", and nothing had asserted that the
 // command reaches an answer at all.
 func TestReviewCheckAnswersForAScope(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	writeDoctorTrailerSpec(t, root, "alpha", "in-progress")
 
@@ -102,6 +105,7 @@ func TestReviewCheckAnswersForAScope(t *testing.T) {
 // `roadmap-check` gates a roadmap on its cut criteria. Both modes were
 // unexecuted, so "strict fails and tolerant does not" was an assumption.
 func TestRoadmapCheckIsStrictByDefaultAndTolerantOnRequest(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "roadmaps", "alpha.md"),
 		"---\nslug: alpha\nstatus: in-progress\n---\n\n## Cut criteria\n"+
@@ -140,6 +144,7 @@ func TestRoadmapCheckIsStrictByDefaultAndTolerantOnRequest(t *testing.T) {
 // everything before that: the two refusals. The submit itself is an outward
 // action and is deliberately not exercised.
 func TestContributeSubmitRefusesBeforeItReachesTheNetwork(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 
 	_, errOut, code := runCLI(t, root, "contribute", "submit")
@@ -158,6 +163,7 @@ func TestContributeSubmitRefusesBeforeItReachesTheNetwork(t *testing.T) {
 // `docs-sync export` writes the docs manifest a Conductor consumes. `push` is
 // the half that talks to one, and is not exercised.
 func TestDocsSyncExportsWithoutAConductor(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	// Without a manifest there is nothing to export, and saying so is a branch
 	// of its own.
@@ -179,6 +185,7 @@ func TestDocsSyncExportsWithoutAConductor(t *testing.T) {
 // The Definition of Ready decides whether a spec may leave draft, and every
 // helper it is built from was unexecuted.
 func TestSpecReadyReadsTheSectionsTheDoRRequires(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	path := filepath.Join(root, ".pose", "specs", "alpha.md")
 
@@ -217,6 +224,7 @@ func TestSpecReadyReadsTheSectionsTheDoRRequires(t *testing.T) {
 // A commented-out section is not a section. Stripping comments before reading
 // them is what stops a spec from passing on text nobody renders.
 func TestSpecSectionsIgnoreWhatIsCommentedOut(t *testing.T) {
+	t.Parallel()
 	text := stripHTMLComments("## 1. Intent\n\n<!-- ## 2. Requirements\n\n- R1: hidden\n-->\n\n## 3. Technical Plan\n\nA plan.\n")
 	sections := specSections(text)
 	if _, ok := sections["Requirements"]; ok {
@@ -233,6 +241,7 @@ func TestSpecSectionsIgnoreWhatIsCommentedOut(t *testing.T) {
 // sectionFilled skips the scaffold's own prompts, or every freshly created spec
 // would report ready.
 func TestSectionFilledSkipsScaffoldProse(t *testing.T) {
+	t.Parallel()
 	if sectionFilled([]string{"", "- [ ]", "-", "> Definition of Ready: fill this in", "### A heading"}) {
 		t.Error("scaffold placeholders were counted as content")
 	}
@@ -244,6 +253,7 @@ func TestSectionFilledSkipsScaffoldProse(t *testing.T) {
 // frontmatterBody returns what comes after the frontmatter, and the whole file
 // when there is none — the case a spec written without frontmatter takes.
 func TestFrontmatterBodyHandlesBothShapes(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	withFM := filepath.Join(root, "a.md")
 	if err := os.WriteFile(withFM, []byte("---\nslug: a\n---\n\nBody here.\n"), 0o644); err != nil {
@@ -267,6 +277,7 @@ func TestFrontmatterBodyHandlesBothShapes(t *testing.T) {
 // parseRoadmap reads the milestones a roadmap declares. It fell back to the
 // filename when the frontmatter has no slug, and nothing had taken that path.
 func TestParseRoadmapReadsMilestonesAndFallsBackToTheFilename(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	path := filepath.Join(root, "delivery-2026.md")
 	if err := os.WriteFile(path, []byte(
@@ -293,6 +304,7 @@ func TestParseRoadmapReadsMilestonesAndFallsBackToTheFilename(t *testing.T) {
 // grammar as `pose lint-spec --ready-check`: a qualified xref is a valid
 // dependency, and a malformed reference is not.
 func TestSpecReadyAcceptsTheReferencesLintAccepts(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	path := filepath.Join(root, ".pose", "specs", "alpha.md")
 	body := "\n---\n\n## 1. Intent\n\nA goal.\n\n## 2. Requirements\n\n- R1: something\n\n## 3. Technical Plan\n\nA plan.\n"

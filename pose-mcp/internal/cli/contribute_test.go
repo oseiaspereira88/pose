@@ -9,6 +9,7 @@ import (
 )
 
 func TestContributeLifecycleCommands(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var stdout, stderr bytes.Buffer
 
@@ -76,6 +77,7 @@ func TestContributeLifecycleCommands(t *testing.T) {
 }
 
 func TestContributeEnableInjectsDocSections(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	agentsFile := filepath.Join(root, "AGENTS.md")
 	poseFile := filepath.Join(root, "POSE.md")
@@ -112,6 +114,7 @@ func TestContributeEnableInjectsDocSections(t *testing.T) {
 }
 
 func TestContributorDocsRequireConsentForStagingAndSubmission(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		locale        string
 		stageConsent  string
@@ -148,6 +151,7 @@ func TestContributorDocsRequireConsentForStagingAndSubmission(t *testing.T) {
 }
 
 func TestManagedDocsPreservesContributorMode(t *testing.T) {
+	t.Parallel()
 	canonical := `# AGENTS.md
 
 ## Context
@@ -181,6 +185,7 @@ Contributor mode active instructions.
 }
 
 func TestContributeStageAndList(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var stdout, stderr bytes.Buffer
 
@@ -200,6 +205,7 @@ func TestContributeStageAndList(t *testing.T) {
 }
 
 func TestContributePrivacyEnforcement(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var stdout, stderr bytes.Buffer
 
@@ -213,6 +219,7 @@ func TestContributePrivacyEnforcement(t *testing.T) {
 }
 
 func TestContributeStatusLifecycleTransitions(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var stdout, stderr bytes.Buffer
 

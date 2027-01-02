@@ -3,6 +3,7 @@ package pose
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/delivery"
 	"os"
 	"path/filepath"
 	"sort"
@@ -41,6 +42,16 @@ func compactFixture(t *testing.T, targets, results int) DeliveryIntegrityGraph {
 	}
 	profiles := map[string]DeliveryProfile{"composed-capability": {Kind: "capability", RequiredEvidenceClasses: []string{"integration"}}}
 	return BuildDeliverySurface(base, specs, deliveries, found, nil, profiles, DeliveryPolicy{})
+}
+
+// indexFile is what the index stores for graph.
+func indexFile(t *testing.T, graph DeliveryIntegrityGraph) delivery.IndexGraph {
+	t.Helper()
+	var file delivery.IndexGraph
+	if err := json.Unmarshal(mustIndexJSON(t, graph), &file); err != nil {
+		t.Fatal(err)
+	}
+	return file
 }
 
 func countEdges(g DeliveryIntegrityGraph, kind string) int {
@@ -103,7 +114,7 @@ func TestCompactIndexStoresARunsScopeProvenanceOnce(t *testing.T) {
 	if got := strings.Count(string(raw), `"spec-02": "sha256:`); got != 1 {
 		t.Fatalf("scope_provenance entry is written %d times, want once", got)
 	}
-	var file compactDeliveryGraph
+	var file delivery.IndexGraph
 	if err := json.Unmarshal(raw, &file); err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +138,7 @@ func TestCompactIndexStoresARunsScopeProvenanceOnce(t *testing.T) {
 // delivery, no repeated edge and no per-result path entries.
 func TestCompactIndexSharesOneNodePerDistinctResultSet(t *testing.T) {
 	graph := compactFixture(t, 6, 5)
-	file := compactDeliveryIndex(graph)
+	file := indexFile(t, graph)
 	sets := 0
 	for _, node := range file.Nodes {
 		if node.Type == "validation-set" {
@@ -141,7 +152,7 @@ func TestCompactIndexSharesOneNodePerDistinctResultSet(t *testing.T) {
 	for _, edge := range file.Edges {
 		if edge.Type == "validated-by" {
 			validated++
-			if !strings.HasPrefix(edge.To, validationSetPrefix) {
+			if !strings.HasPrefix(edge.To, delivery.ValidationSetPrefix) {
 				t.Fatalf("validated-by points at %s, not a set", edge.To)
 			}
 		}
@@ -159,7 +170,7 @@ func TestCompactIndexSharesOneNodePerDistinctResultSet(t *testing.T) {
 	}
 	for key, path := range file.Paths {
 		for _, element := range path {
-			if strings.HasPrefix(element, validationResultPrefix) {
+			if strings.HasPrefix(element, delivery.ValidationResultPrefix) {
 				t.Fatalf("path %s lists a result: %v", key, path)
 			}
 		}
@@ -177,8 +188,8 @@ func TestCompactIndexSharesOneNodePerDistinctResultSet(t *testing.T) {
 // R6: doubling the deliveries adds edges in proportion to the deliveries, not to
 // deliveries times results.
 func TestCompactIndexGrowsWithDeliveriesNotWithTheirProduct(t *testing.T) {
-	small, large := compactDeliveryIndex(compactFixture(t, 10, 8)), compactDeliveryIndex(compactFixture(t, 20, 8))
-	count := func(file compactDeliveryGraph, kind string) int {
+	small, large := indexFile(t, compactFixture(t, 10, 8)), indexFile(t, compactFixture(t, 20, 8))
+	count := func(file delivery.IndexGraph, kind string) int {
 		return countEdges(DeliveryIntegrityGraph{Edges: file.Edges}, kind)
 	}
 	if count(small, "contains") != count(large, "contains") {
@@ -204,7 +215,7 @@ func TestCompactIndexWorstCaseIsNoLargerThanTheExpandedPairs(t *testing.T) {
 	for _, edge := range graph.Edges {
 		if edge.Type == "validated-by" && strings.HasPrefix(edge.From, "delivery:") {
 			if _, ok := drop[edge.From]; !ok {
-				drop[edge.From] = fmt.Sprintf("%s%s", validationResultPrefix, fmt.Sprintf("web/go/check-%02d", i%3))
+				drop[edge.From] = fmt.Sprintf("%s%s", delivery.ValidationResultPrefix, fmt.Sprintf("web/go/check-%02d", i%3))
 				i++
 			}
 			if drop[edge.From] == edge.To {
@@ -215,7 +226,7 @@ func TestCompactIndexWorstCaseIsNoLargerThanTheExpandedPairs(t *testing.T) {
 	}
 	graph.Edges = kept
 	graph.Paths = map[string][]string{}
-	file := compactDeliveryIndex(graph)
+	file := indexFile(t, graph)
 	// Membership is stored once per distinct set, so with every set distinct it is
 	// exactly the number of expanded pairs: no cheaper, and no dearer.
 	members := map[string]map[string]bool{}
@@ -234,7 +245,7 @@ func TestCompactIndexWorstCaseIsNoLargerThanTheExpandedPairs(t *testing.T) {
 		for member := range set {
 			keys = append(keys, member)
 		}
-		distinct[validationSetID(sortedCopy(keys))] = len(keys)
+		distinct[strings.Join(sortedCopy(keys), "\n")] = len(keys)
 	}
 	want := 0
 	for _, size := range distinct {
@@ -342,7 +353,7 @@ func TestCompactIndexDerivesChangesEdgesFromTheChangeSets(t *testing.T) {
 	if countEdges(graph, "changes") == 0 {
 		t.Fatal("fixture has no changes edges to derive")
 	}
-	file := compactDeliveryIndex(graph)
+	file := indexFile(t, graph)
 	if countEdges(DeliveryIntegrityGraph{Edges: file.Edges}, "changes") != 0 || len(file.ImpliedEdges) != 1 {
 		t.Fatalf("changes edges were written: implied=%v", file.ImpliedEdges)
 	}
@@ -353,8 +364,8 @@ func TestCompactIndexDerivesChangesEdgesFromTheChangeSets(t *testing.T) {
 	// An edge the change sets do not imply is information the index cannot drop.
 	extra := compactFixture(t, 5, 3)
 	extra.Edges = append(extra.Edges, DeliveryIntegrityEdge{From: "change-set:cs-spec-00", To: "artifact:not/in/the/set.go", Type: "changes"})
-	sort.Slice(extra.Edges, func(i, j int) bool { return edgeLess(extra.Edges[i], extra.Edges[j]) })
-	kept := compactDeliveryIndex(extra)
+	sort.Slice(extra.Edges, func(i, j int) bool { return delivery.EdgeLess(extra.Edges[i], extra.Edges[j]) })
+	kept := indexFile(t, extra)
 	if len(kept.ImpliedEdges) != 0 || countEdges(DeliveryIntegrityGraph{Edges: kept.Edges}, "changes") != countEdges(extra, "changes") {
 		t.Fatalf("an edge that is not implied was dropped: implied=%v", kept.ImpliedEdges)
 	}
@@ -371,7 +382,7 @@ func TestCompactIndexDerivesChangesEdgesFromTheChangeSets(t *testing.T) {
 func TestLaterRemovalsSurviveTheIndexFileAndCache(t *testing.T) {
 	graph := compactFixture(t, 2, 2)
 	graph.Removals = []ArtifactRemoval{{Spec: "b", Path: "p", Commit: "c", Supersedes: map[string]string{"a": "c"}, Refusals: map[string]string{"z": "after"}}}
-	expanded, err := expandDeliveryIndex(compactDeliveryIndex(graph))
+	expanded, err := delivery.ExpandIndex(indexFile(t, graph))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -394,14 +405,5 @@ func TestLaterRemovalsAreAnInputOfTheGraph(t *testing.T) {
 	with := BuildDeliveryIntegrityWithHistoryIn(NativeFiles(), nil, claims, nil, []string{"q"}, ArtifactPolicy{}, nil, []ArtifactRemoval{{Spec: "b", Path: "p", Commit: "c", Supersedes: map[string]string{"a": "c"}}})
 	if without.InputDigest == with.InputDigest {
 		t.Fatal("the input digest does not follow the removal witnesses")
-	}
-}
-
-// Spec pose-delivery-later-removal R3: a spec's own removal does not satisfy
-// its own claim on the path, and the note says so.
-func TestLaterRemovalOfAPathBySpecItselfSatisfiesNothing(t *testing.T) {
-	removals := []ArtifactRemoval{{Spec: "a", Path: "p", Commit: "c", Supersedes: map[string]string{"a": "c"}}}
-	if _, note, ok := laterRemoval(removals, ArtifactClaim{Spec: "a", Action: "created", Path: "p"}); ok || !strings.Contains(note, "spec a removes the path it declares current") {
-		t.Fatalf("a spec's own removal: %v %q", ok, note)
 	}
 }

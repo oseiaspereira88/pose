@@ -47,6 +47,7 @@ func TestAFailedCorrectionSaveStopsAdmission(t *testing.T) {
 // confirms its cleanup as it ends, which a dead shim's release requires
 // (batch round 35, runs Proof10).
 func TestADispatchKeepsItsSlotWhileItsShimRuns(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS != "linux" {
 		t.Skip("process liveness is read from /proc")
 	}
@@ -73,10 +74,11 @@ func TestADispatchKeepsItsSlotWhileItsShimRuns(t *testing.T) {
 // closes: the closes run after the pass's records are committed, in group
 // order.
 func TestAParallelPassDefersItsCloses(t *testing.T) {
+	t.Parallel()
 	wt := newGitRepo(t)
-	batchClosesDeferred = true
-	t.Cleanup(func() { batchClosesDeferred = false })
-	s := &reviewBatchScope{Slug: "alpha", State: batchApproved}
+	b := &reviewBatch{Scopes: []reviewBatchScope{{Slug: "alpha", State: batchApproved}}}
+	b.deferCloses(true)
+	s := b.scope("alpha")
 	closeApproved(wt, s)
 	if s.State != batchApproved || !strings.Contains(s.Reason, "once the pass's records are committed") {
 		t.Fatalf("N3: a close ran while the pass settled: %+v", s)

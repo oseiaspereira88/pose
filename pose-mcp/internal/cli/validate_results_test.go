@@ -73,6 +73,7 @@ func loadRun(t *testing.T, root string) validationRunResult {
 }
 
 func TestValidateStructuredJSONContract(t *testing.T) {
+	t.Parallel()
 	root := resultFixture(t)
 	code, out := runValidate(t, root, "--json", "result.json")
 	if code != 0 {
@@ -104,6 +105,7 @@ func TestValidateStructuredJSONContract(t *testing.T) {
 }
 
 func TestValidateRedactionAndBoundedCapture(t *testing.T) {
+	t.Parallel()
 	root := resultFixture(t)
 	if code, _ := runValidate(t, root, "--json", "result.json"); code != 0 {
 		t.Fatal("run failed")
@@ -131,6 +133,7 @@ func TestValidateRedactionAndBoundedCapture(t *testing.T) {
 }
 
 func TestValidateRequiredFailureOutcome(t *testing.T) {
+	t.Parallel()
 	root := resultFixture(t)
 	matrix := `{"defaults":{"mode":"strict"},"stacks":{"go":{"checks":[{"name":"boom","program":"false","severity":"required"}]}}}`
 	if err := os.WriteFile(filepath.Join(root, ".pose", "indexes", "validation-matrix.json"), []byte(matrix), 0o644); err != nil {
@@ -152,6 +155,7 @@ func TestValidateRequiredFailureOutcome(t *testing.T) {
 }
 
 func TestValidateJUnitProjection(t *testing.T) {
+	t.Parallel()
 	root := resultFixture(t)
 	if code, _ := runValidate(t, root, "--junit", "result.xml"); code != 0 {
 		t.Fatal("run failed")
@@ -177,6 +181,7 @@ func TestValidateJUnitProjection(t *testing.T) {
 }
 
 func TestValidateSARIFProjection(t *testing.T) {
+	t.Parallel()
 	root := resultFixture(t)
 	if code, _ := runValidate(t, root, "--sarif", "result.sarif"); code != 0 {
 		t.Fatal("run failed")
@@ -220,6 +225,7 @@ func TestValidateSARIFProjection(t *testing.T) {
 }
 
 func TestValidateOutputPathConfined(t *testing.T) {
+	t.Parallel()
 	root := resultFixture(t)
 	code, out := runValidate(t, root, "--json", "../escape.json")
 	if code != 2 || !strings.Contains(out, fmt.Sprintf("inside the project")) {
@@ -228,6 +234,7 @@ func TestValidateOutputPathConfined(t *testing.T) {
 }
 
 func TestValidateCreatesConfinedNestedResultDirectory(t *testing.T) {
+	t.Parallel()
 	root := resultFixture(t)
 	code, out := runValidate(t, root, "--json", ".pose/results/current.json")
 	if code != 0 {
@@ -251,6 +258,7 @@ func configureCanonicalValidationResults(t *testing.T, root, relative string) {
 }
 
 func TestGovernanceWriteGuardValidateCanonicalResultRefusesBeforePublish(t *testing.T) {
+	t.Parallel()
 	root := resultFixture(t)
 	relative := ".pose/results/delivery-validation.json"
 	configureCanonicalValidationResults(t, root, relative)

@@ -18,6 +18,7 @@ import (
 // engine is submitted with pose action fulfil — by flags, and as the
 // envelope a CI job writes — and the request is fulfilled once.
 func TestReviewRequestIsFulfilledOverTheCLI(t *testing.T) {
+	t.Parallel()
 	root, draftPath, bundleID := cliProvenanceInstance(t)
 	code, out := runPose(t, root, "review", "request", "spec:alpha", "--kind", "delegated-review", "--apply", "--json")
 	var opened posemodel.ActionRequestView
@@ -71,6 +72,7 @@ func TestReviewRequestIsFulfilledOverTheCLI(t *testing.T) {
 // R7 over the CLI: a scope whose plan reserves its review for a person is
 // asked of a person, not of an agent.
 func TestReviewRequestAsksAPersonWhenThePlanRequiresOne(t *testing.T) {
+	t.Parallel()
 	root, _, _ := cliProvenanceInstance(t)
 	path := filepath.Join(root, ".pose", "policy", "review.json")
 	raw, _ := os.ReadFile(path)
@@ -109,6 +111,7 @@ func TestReviewRequestAsksAPersonWhenThePlanRequiresOne(t *testing.T) {
 // the request asks — its notes, an agent it accepts — and is submitted once
 // the engine records its conclusion; a spent budget asks a person.
 func TestDelegateRunsWhatTheRequestAsks(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(approvingAgent))
 	code, out := runPose(t, root, "review", "request", "spec:alpha", "--kind", "delegated-review", "--agents", "ok", "--apply", "--json")
@@ -145,6 +148,7 @@ func TestDelegateRunsWhatTheRequestAsks(t *testing.T) {
 // and the job commits .pose — and the repository that receives the commit
 // reads the request as fulfilled and the scope as approved.
 func TestDelegatedReviewCIJourneyAsDocumented(t *testing.T) {
+	t.Parallel()
 	root, draftPath, bundleID := cliProvenanceInstance(t, func(root, draftPath string) {
 		if err := os.Remove(filepath.Join(root, ".pose", "policy", "reviewers.json")); err != nil {
 			t.Fatal(err)
@@ -190,6 +194,7 @@ func TestDelegatedReviewCIJourneyAsDocumented(t *testing.T) {
 // Review round 3, R3-F01 over the CLI: review request --supersedes opens a
 // successor linked to its predecessor and retires it in the same step.
 func TestReviewRequestSupersedes(t *testing.T) {
+	t.Parallel()
 	root, _, _ := cliProvenanceInstance(t)
 	code, out := runPose(t, root, "review", "request", "spec:alpha", "--kind", "delegated-review", "--apply", "--json")
 	var first posemodel.ActionRequestView
@@ -210,6 +215,7 @@ func TestReviewRequestSupersedes(t *testing.T) {
 // retires its predecessor — here a maintainer's role for a predecessor
 // another principal asked — and its preview shows the preflight.
 func TestReviewRequestSupersedesWithARole(t *testing.T) {
+	t.Parallel()
 	root, _, _ := cliProvenanceInstance(t)
 	writeCloseoutCLIFile(t, root, ".pose/policy/actions.json", `{"schema_version":1,"roles":{"maintainer":["human:ada"]}}`)
 	code, out := runPose(t, root, "review", "request", "spec:alpha", "--kind", "delegated-review", "--apply", "--json")
@@ -237,6 +243,7 @@ func TestReviewRequestSupersedesWithARole(t *testing.T) {
 // person, the replacement is the person's escalation, which retires the
 // predecessor; nothing is left restricting beside it.
 func TestReviewRequestReplacementByAPerson(t *testing.T) {
+	t.Parallel()
 	root, _, _ := cliProvenanceInstance(t)
 	code, out := runPose(t, root, "review", "request", "spec:alpha", "--kind", "delegated-review", "--apply", "--json")
 	var first posemodel.ActionRequestView
@@ -270,6 +277,7 @@ func TestReviewRequestReplacementByAPerson(t *testing.T) {
 // Review round 4: a maintainer replaces, by role, a predecessor another
 // principal asked, when the plan now reserves the review for a person.
 func TestReviewRequestReplacementByAPersonWithARole(t *testing.T) {
+	t.Parallel()
 	root, _, _ := cliProvenanceInstance(t)
 	writeCloseoutCLIFile(t, root, ".pose/policy/actions.json", `{"schema_version":1,"roles":{"maintainer":["human:ada"]}}`)
 	code, out := runPose(t, root, "review", "request", "spec:alpha", "--kind", "delegated-review", "--apply", "--json")
@@ -298,6 +306,7 @@ func TestReviewRequestReplacementByAPersonWithARole(t *testing.T) {
 // successor and to a person's escalation — and the person's preview shows
 // the successor and its preflight.
 func TestReviewRequestReplacementReplays(t *testing.T) {
+	t.Parallel()
 	for _, person := range []bool{false, true} {
 		t.Run(map[bool]string{false: "delegated", true: "person"}[person], func(t *testing.T) {
 			root, _, _ := cliProvenanceInstance(t)
@@ -347,6 +356,7 @@ func TestReviewRequestReplacementReplays(t *testing.T) {
 // recovery the refusal names: the person answers, the predecessor is
 // waived by its authority, and nothing restricts closeout any more.
 func TestFulfilledPredecessorWithAPersonAlreadyAsked(t *testing.T) {
+	t.Parallel()
 	root, draftPath, bundleID := cliProvenanceInstance(t)
 	writeCloseoutCLIFile(t, root, ".pose/policy/actions.json", `{"schema_version":1,"roles":{"maintainer":["human:ada"]}}`)
 	code, out := runPose(t, root, "review", "request", "spec:alpha", "--kind", "delegated-review", "--apply", "--json")

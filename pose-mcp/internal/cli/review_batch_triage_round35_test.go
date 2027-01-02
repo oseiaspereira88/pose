@@ -9,6 +9,7 @@ import (
 // another scope, and its approval is settled there too, never left
 // changes-requested for run to skip.
 func TestARecoveredApprovalIsSettled(t *testing.T) {
+	t.Parallel()
 	f1 := `{"id":"F1","severity":"low","disposition":"follow-up","summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
 	root := batchInstance(t, "", f1)
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {

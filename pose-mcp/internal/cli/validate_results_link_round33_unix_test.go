@@ -13,6 +13,7 @@ import (
 // to other files is never published through: the file the link reaches is
 // left as it was.
 func TestResultsAreNotPublishedThroughALinkedParent(t *testing.T) {
+	t.Parallel()
 	root := resultFixture(t)
 	relative := ".pose/archive/results/delivery-validation.json"
 	configureCanonicalValidationResults(t, root, relative)

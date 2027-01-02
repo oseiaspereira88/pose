@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 // ReviewAttribution records who did what to produce a review, kept apart
@@ -61,10 +63,6 @@ func ReviewConfirmationDigest(att ReviewAttestation) string {
 	return digest
 }
 
-func validReviewPrincipal(value string) bool {
-	return (strings.HasPrefix(value, "agent:") || strings.HasPrefix(value, "human:")) && len(value) > len("agent:") && !strings.ContainsAny(value, "\r\n")
-}
-
 // ValidateReviewAttribution checks the block's own consistency. It does not
 // and cannot prove that a declared confirmation happened; that is what the
 // assurance of the confirming principal reports.
@@ -77,7 +75,7 @@ func ValidateReviewAttribution(att ReviewAttestation) error {
 		return fmt.Errorf("pose: unsupported review attribution schema %d", a.SchemaVersion)
 	}
 	for name, value := range map[string]string{"prepared_by": a.PreparedBy, "concluded_by": a.ConcludedBy, "confirmed_by": a.ConfirmedBy, "applied_by": a.AppliedBy} {
-		if value != "" && !validReviewPrincipal(value) {
+		if value != "" && !delegation.ValidReviewPrincipal(value) {
 			return fmt.Errorf("pose: attribution %s must be an agent: or human: principal", name)
 		}
 	}
@@ -216,7 +214,7 @@ func (s AttributionWriter) recordReviewAttributionSupplement(sup ReviewAttributi
 	if _, err := s.evidence.LoadReviewAttestation(sup.AttestationID); err != nil {
 		return ReviewAttributionSupplement{}, fmt.Errorf("pose: attribution supplement names an unknown attestation %s", sup.AttestationID)
 	}
-	if !validReviewPrincipal(sup.RecordedBy) {
+	if !delegation.ValidReviewPrincipal(sup.RecordedBy) {
 		return ReviewAttributionSupplement{}, fmt.Errorf("pose: recorded_by must be an agent: or human: principal")
 	}
 	if strings.TrimSpace(sup.Note) == "" {

@@ -7,7 +7,7 @@ import "testing"
 func TestDelegationWaitOutcomeCodes(t *testing.T) {
 	run := func(status, output string, interruption *ReviewInterruption) DelegationAttempt {
 		r := &ReviewRun{RunID: "rrn-1", Status: status, Output: output, Interruption: interruption}
-		return DelegationAttempt{AttemptID: "att", LatestRun: r.RunID, State: status, latest: r}
+		return DelegationAttempt{AttemptID: "att", LatestRun: r.RunID, State: status, LatestRecord: r}
 	}
 	cases := []struct {
 		name     string

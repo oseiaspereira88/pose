@@ -12,6 +12,7 @@ import (
 
 // `pose index` writes the compact schema, and the store reads back what it wrote.
 func TestIndexWritesTheCompactDeliveryIntegritySchema(t *testing.T) {
+	t.Parallel()
 	root, _, _ := artifactGitFixture(t)
 	var out, errOut bytes.Buffer
 	if code := cmdIndex(root, nil, &out, &errOut); code != 0 {

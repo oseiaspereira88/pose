@@ -13,6 +13,7 @@ import (
 // ledger's transcript integrity is checked even when the review policy is
 // disabled, so a rewritten witnessed transcript still fails the gate.
 func TestLedgerSweepRunsWithoutTheReviewPolicy(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
 	run := ordinaryRun(t, root, "spec:alpha")
@@ -44,6 +45,7 @@ func TestLedgerSweepRunsWithoutTheReviewPolicy(t *testing.T) {
 // Batch review round 3, F1: an invalid review policy is reported together
 // with the ledger's transcript findings, not instead of them.
 func TestLedgerSweepRunsBesideAnInvalidPolicy(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
 	run := ordinaryRun(t, root, "spec:alpha")
@@ -65,6 +67,7 @@ func TestLedgerSweepRunsBesideAnInvalidPolicy(t *testing.T) {
 // Batch review round 6, check-sweep-omits-runs-with-lost-witnesses: a run
 // whose witness is gone is found from its record, with its transcript.
 func TestLedgerSweepFindsARunWhoseWitnessIsGone(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
 	run := ordinaryRun(t, root, "spec:alpha")
@@ -90,6 +93,7 @@ func TestLedgerSweepFindsARunWhoseWitnessIsGone(t *testing.T) {
 // Batch review round 9, present-invalid-witness-skips-transcript: a run whose
 // witness is present but corrupted still has its transcript checked once.
 func TestLedgerSweepChecksARunWhoseWitnessIsCorrupted(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
 	run := ordinaryRun(t, root, "spec:alpha")

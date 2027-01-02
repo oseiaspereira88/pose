@@ -35,6 +35,7 @@ func TestARunWithoutARecordKeepsItsMarker(t *testing.T) {
 // B07 of the first review: wait never answers with a run's state over a
 // history it could not read whole.
 func TestWaitReportsAnIncompleteHistory(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(approvingAgent))
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--label", "witnessed"); code != 0 {
@@ -124,6 +125,7 @@ func TestPreviewCarriesVerboseAndLsReadsLiveProgress(t *testing.T) {
 // does not start its agent, and one stopped after the bound records its run
 // instead of leaving the agent running.
 func TestADetachedRunThatCannotHandBackDoesNotRun(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	policy, held := slowApprovingAgent(t)
 	held.open()
@@ -148,6 +150,7 @@ func TestADetachedRunThatCannotHandBackDoesNotRun(t *testing.T) {
 // N02 of the third review: a detached run starts where the caller stands, so
 // a relative --note-file is the caller's file.
 func TestADetachedRunReadsTheCallersFiles(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	policy, held := slowApprovingAgent(t)
 	held.open()

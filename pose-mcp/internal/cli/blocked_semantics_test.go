@@ -27,6 +27,7 @@ func blockedFixture(t *testing.T) string {
 }
 
 func TestAdoptionMetricsKeepsV1AndAddsAV2WithoutBlockedAsResolved(t *testing.T) {
+	t.Parallel()
 	root := blockedFixture(t)
 	var out, errB bytes.Buffer
 	if code := cmdAdoptionMetrics(root, []string{"--json"}, &out, &errB); code != 0 {
@@ -59,21 +60,23 @@ func TestAdoptionMetricsKeepsV1AndAddsAV2WithoutBlockedAsResolved(t *testing.T) 
 }
 
 func TestLintWarnsOnBlockedWithoutACauseAndNeverFails(t *testing.T) {
+	t.Parallel()
 	root := blockedFixture(t)
 	var out, errB bytes.Buffer
-	inDir(t, root, func() { Main([]string{"lint-spec", "flat-blocked"}, &out, &errB) })
+	invocationIn(root).Main([]string{"lint-spec", "flat-blocked"}, &out, &errB)
 	if !strings.Contains(out.String()+errB.String(), "status: blocked records no cause") {
 		t.Fatalf("no warning for an unexplained block:\n%s%s", out.String(), errB.String())
 	}
 }
 
 func TestNoCommandRewritesALegacyBlockedSpec(t *testing.T) {
+	t.Parallel()
 	root := blockedFixture(t)
 	path := filepath.Join(root, ".pose/specs/2026-09-02-flat-blocked.md")
 	before, _ := os.ReadFile(path)
 	for _, args := range [][]string{{"start", "spec:flat-blocked"}, {"close", "spec:flat-blocked"}, {"state"}} {
 		var out, errB bytes.Buffer
-		inDir(t, root, func() { Main(args, &out, &errB) })
+		invocationIn(root).Main(args, &out, &errB)
 	}
 	after, _ := os.ReadFile(path)
 	if !bytes.Equal(before, after) {
@@ -82,6 +85,7 @@ func TestNoCommandRewritesALegacyBlockedSpec(t *testing.T) {
 }
 
 func TestStateListsBlockedSpecsWithTheirCause(t *testing.T) {
+	t.Parallel()
 	root := blockedFixture(t)
 	content := provideSpecsRoadmaps(root)
 	if !strings.Contains(content, "- blocked (operational, non-terminal): spec:flat-blocked (cause: unknown), spec:folder-blocked (cause: unknown)") {

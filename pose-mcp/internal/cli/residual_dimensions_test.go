@@ -8,6 +8,7 @@ import (
 )
 
 func TestResidualDimensionsCLI(t *testing.T) {
+	t.Parallel()
 	root := p01Fixture(t)
 	writeCloseoutCLIFile(t, root, "service/go.mod", "module example.test/service\n")
 	writeCloseoutCLIFile(t, root, "service/a.go", "package service\n// TODO first\n// TODO second\n")

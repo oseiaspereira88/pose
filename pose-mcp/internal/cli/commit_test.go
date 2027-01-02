@@ -22,9 +22,7 @@ func TestPoseCommitUnderASpec(t *testing.T) {
 	git("add", "lib/old.go")
 	var code int
 	var out string
-	inDir(t, root, func() {
-		code, out = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: the reader", "--log", "the reader streams", "--trailer", "Co-Authored-By: X <x@example.invalid>", "lib/a.go", "lib/new.go")
-	})
+	code, out = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: the reader", "--log", "the reader streams", "--trailer", "Co-Authored-By: X <x@example.invalid>", "lib/a.go", "lib/new.go")
 	if code != 0 || !strings.Contains(out, "commit=") {
 		t.Fatalf("commit: %d %s", code, out)
 	}
@@ -50,14 +48,12 @@ func TestPoseCommitUnderASpec(t *testing.T) {
 	if status, _ := exec.Command("git", "-C", root, "status", "--porcelain").Output(); !strings.Contains(string(status), "lib/other.go") || !strings.Contains(string(status), "M  lib/old.go") {
 		t.Fatalf("an unnamed path was committed: %s", status)
 	}
-	inDir(t, root, func() {
-		code, out = runPose(t, root, "commit", "--spec", "gamma", "-m", "late", "lib/old.go")
-	})
+	code, out = runPose(t, root, "commit", "--spec", "gamma", "-m", "late", "lib/old.go")
 	if code == 0 || !strings.Contains(out, "closed") {
 		t.Fatalf("a closed spec was committed: %d %s", code, out)
 	}
 	for _, bad := range [][]string{{"--spec", "alpha", "-m", "x", "--trailer", "POSE-Spec: other", "lib/other.go"}, {"--spec", "alpha", "-m", "x", "--trailer", "a\nb: c", "lib/other.go"}, {"--spec", "alpha", "-m", "x", "../outside"}} {
-		inDir(t, root, func() { code, out = runPose(t, root, append([]string{"commit"}, bad...)...) })
+		code, out = runPose(t, root, append([]string{"commit"}, bad...)...)
 		if code == 0 {
 			t.Fatalf("%v was accepted: %s", bad, out)
 		}

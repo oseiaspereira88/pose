@@ -17,6 +17,7 @@ import (
 // through its pidfd: never its group by number, even when every member was
 // owned at the scan, since the membership can change before the signal.
 func TestAnOwnedProcessIsKilledAloneNotItsGroup(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	pidFile := filepath.Join(dir, "bg.pid")
 	leader := exec.Command("setsid", "sh", "-c", `sleep 30 & echo $! > "$0"; exec sleep 30`, pidFile)

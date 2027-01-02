@@ -17,20 +17,21 @@ func doctorStateFindings(t *testing.T, root string) []doctorFinding {
 		Errors   int             `json:"errors"`
 		Findings []doctorFinding `json:"findings"`
 	}
-	inDir(t, root, func() {
+	{
 		var stdout, stderr bytes.Buffer
-		code := Main([]string{"doctor", "--json"}, &stdout, &stderr)
+		code := invocationIn(root).Main([]string{"doctor", "--json"}, &stdout, &stderr)
 		if err := json.Unmarshal(stdout.Bytes(), &report); err != nil {
 			t.Fatalf("doctor JSON: %v, stderr=%s", err, stderr.String())
 		}
 		if (code == 0) != (report.Errors == 0) {
 			t.Fatalf("doctor exit=%d errors=%d", code, report.Errors)
 		}
-	})
+	}
 	return report.Findings
 }
 
 func TestDoctorStateHealth(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name, body, check, level string
 	}{
@@ -67,6 +68,7 @@ func TestDoctorStateHealth(t *testing.T) {
 }
 
 func TestDoctorStateAbsentAndMalformed(t *testing.T) {
+	t.Parallel()
 	root := stateTestRoot(t)
 	f, ok := findDoctorFinding(doctorStateFindings(t, root), "state.artifact")
 	if !ok || f.Level != "ok" || !strings.Contains(f.Message, "not initialized") {
@@ -80,6 +82,7 @@ func TestDoctorStateAbsentAndMalformed(t *testing.T) {
 }
 
 func TestDoctorStateIntegrityAndFreshness(t *testing.T) {
+	t.Parallel()
 	root := stateTestRoot(t)
 	writeStateTestFile(t, root, ".pose/state/project-state.md", "---\nschema_version: 1\ngenerated_at: 2000-01-01T00:00:00Z\nbaseline_commit: abcdef0\nrefresh_pending: spec-closed\n---\n\n## Follow-ups\n<!-- state:derived hash:000000000000 -->\nchanged\n")
 	findings := doctorStateFindings(t, root)

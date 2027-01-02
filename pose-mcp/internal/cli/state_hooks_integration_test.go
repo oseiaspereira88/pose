@@ -53,18 +53,19 @@ func triggerLogEntries(t *testing.T, root, trigger string) []refreshLogEntry {
 }
 
 func TestIntegration_SpecCloseoutFiresHook(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	writeStateTestFile(t, root, ".pose/specs/closeout-demo/spec.md", closeoutDoneSpec)
 	if code, _, errOut := runState(t, root, "init"); code != 0 {
 		t.Fatalf("state init: %v", errOut)
 	}
 
-	inDir(t, root, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"lint-spec", "closeout-demo", "--strict"}, &out, &errB); code != 0 {
+		if code := invocationIn(root).Main([]string{"lint-spec", "closeout-demo", "--strict"}, &out, &errB); code != 0 {
 			t.Fatalf("lint-spec: %s", out.String()+errB.String())
 		}
-	})
+	}
 
 	entries := triggerLogEntries(t, root, "spec_closeout")
 	if len(entries) != 1 || entries[0].Result != "ok" || entries[0].Target != "closeout-demo" {
@@ -73,17 +74,18 @@ func TestIntegration_SpecCloseoutFiresHook(t *testing.T) {
 }
 
 func TestIntegration_LintSpecTolerantOrAllNeverFiresCloseout(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	writeStateTestFile(t, root, ".pose/specs/closeout-demo/spec.md", closeoutDoneSpec)
 	if code, _, errOut := runState(t, root, "init"); code != 0 {
 		t.Fatalf("state init: %v", errOut)
 	}
 
-	inDir(t, root, func() {
+	{
 		var out, errB bytes.Buffer
-		Main([]string{"lint-spec", "closeout-demo", "--tolerant"}, &out, &errB)
-		Main([]string{"lint-spec", "--all", "--strict"}, &out, &errB)
-	})
+		invocationIn(root).Main([]string{"lint-spec", "closeout-demo", "--tolerant"}, &out, &errB)
+		invocationIn(root).Main([]string{"lint-spec", "--all", "--strict"}, &out, &errB)
+	}
 
 	if entries := triggerLogEntries(t, root, "spec_closeout"); len(entries) != 0 {
 		t.Fatalf("--tolerant and --all must never fire spec_closeout (it is not a real closeout gate pass on one spec): %+v", entries)
@@ -91,18 +93,19 @@ func TestIntegration_LintSpecTolerantOrAllNeverFiresCloseout(t *testing.T) {
 }
 
 func TestIntegration_AmendFiresHook(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir() // cmdAmend falls back to cwd when not a git repo; no git needed
 	writeStateTestFile(t, root, ".pose/specs/amend-demo/spec.md", "---\nslug: amend-demo\nstatus: draft\n---\n\n## 2. Requirements\n- R1: does a thing.\n")
 	if code, _, errOut := runState(t, root, "init"); code != 0 {
 		t.Fatalf("state init: %v", errOut)
 	}
 
-	inDir(t, root, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"amend", "amend-demo", "--baseline", "--author", "@tester"}, &out, &errB); code != 0 {
+		if code := invocationIn(root).Main([]string{"amend", "amend-demo", "--baseline", "--author", "@tester"}, &out, &errB); code != 0 {
 			t.Fatalf("amend: %s", out.String()+errB.String())
 		}
-	})
+	}
 
 	entries := triggerLogEntries(t, root, "spec_amend")
 	if len(entries) != 1 || entries[0].Result != "ok" || entries[0].Target != "amend-demo" {
@@ -111,6 +114,7 @@ func TestIntegration_AmendFiresHook(t *testing.T) {
 }
 
 func TestIntegration_ReconcileEvidenceFiresHook(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	if code, _, errOut := runState(t, root, "init"); code != 0 {
 		t.Fatalf("state init: %v", errOut)
@@ -128,6 +132,7 @@ func TestIntegration_ReconcileEvidenceFiresHook(t *testing.T) {
 }
 
 func TestIntegration_AssessSnapshotFiresHook(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	if code, _, errOut := runState(t, root, "init"); code != 0 {
 		t.Fatalf("state init: %v", errOut)
@@ -150,15 +155,16 @@ func TestIntegration_AssessSnapshotFiresHook(t *testing.T) {
 }
 
 func TestIntegration_NoProjectStateHooksStayNoOp(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t) // deliberately no `pose state init`
 	writeStateTestFile(t, root, ".pose/specs/amend-demo/spec.md", "---\nslug: amend-demo\nstatus: draft\n---\n\n## 2. Requirements\n- R1: does a thing.\n")
 
-	inDir(t, root, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"amend", "amend-demo", "--baseline", "--author", "@tester"}, &out, &errB); code != 0 {
+		if code := invocationIn(root).Main([]string{"amend", "amend-demo", "--baseline", "--author", "@tester"}, &out, &errB); code != 0 {
 			t.Fatalf("amend: %s", out.String()+errB.String())
 		}
-	})
+	}
 	if strings.TrimSpace(readIfExists(t, stateRefreshLogPath(root))) != "" {
 		t.Fatal("no .pose/state/ means the hook must be a true no-op, not even an empty log file")
 	}
@@ -171,6 +177,7 @@ func TestIntegration_NoProjectStateHooksStayNoOp(t *testing.T) {
 // though the lower-level stateRefreshConsumer unit test already proved the
 // function itself returns an error — the CLI command never saw it.
 func TestIntegration_StrictModePropagatesThroughRealCommand(t *testing.T) {
+	t.Parallel()
 	testgit.SkipUnlessModesBind(t)
 	root := newGitRepo(t)
 	if code, _, errOut := runState(t, root, "init"); code != 0 {

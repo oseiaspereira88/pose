@@ -109,11 +109,11 @@ func TestStorageProducerConfinement(t *testing.T) {
 
 func TestStorageProducerLive(t *testing.T) {
 	root := t.TempDir()
-	start := func() *delegationLiveWriter {
+	start := func() *delegationLive {
 		return startDelegationLive(root, "att-live", DelegationEventsClaudeStreamJSON, nil, "", "", 0)
 	}
 	w := start()
-	if w == nil || w.output.Complete || w.output.Class != "ephemeral" || w.output.Recovery == "" {
+	if w == nil || w.output().Complete || w.output().Class != "ephemeral" || w.output().Recovery == "" {
 		t.Fatal("missing live descriptor")
 	}
 	if second := start(); second != nil {
@@ -123,8 +123,8 @@ func TestStorageProducerLive(t *testing.T) {
 	w.Write([]byte(`{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"echo hello"}}]}}` + "\n"))
 	w.Close()
 	info, err := os.Stat(delegationLivePath(root, "att-live"))
-	if err != nil || !w.output.Complete || w.output.Size == 0 || info.Size() != w.output.Size || info.Mode().Perm()&0077 != 0 {
-		t.Fatal(w.output, err)
+	if err != nil || !w.output().Complete || w.output().Size == 0 || info.Size() != w.output().Size || info.Mode().Perm()&0077 != 0 {
+		t.Fatal(w.output(), err)
 	}
 }
 
@@ -197,7 +197,7 @@ func TestStorageProducerWriters(t *testing.T) {
 		"internal/cli/delegate_wait.go:detachDelegateRun:OpenFile":      true,
 		"internal/cli/publish.go:publishValidationRecord:OpenFile":      true,
 		"internal/cli/result_scratch.go:newResultScratch:CreateTemp":    true,
-		"internal/cli/validate.go:keepCarryEntry:PublishIn":             true,
+		"internal/cli/validate_carry.go:keepCarryEntry:PublishIn":       true,
 		"internal/pose/delegation_live.go:startDelegationLive:OpenFile": true,
 		// These read assessments and publish curated PROJECT-STATE, not a result.
 		"internal/cli/assess.go:updateProjectStateArchitecture:PublishFile": true,

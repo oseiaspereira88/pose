@@ -13,6 +13,7 @@ import (
 // unrelated edit made in a close output directory between the invocations
 // stays in the worktree, uncommitted.
 func TestAStoppedCloseIsRunAgainNotSweptIn(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	hook := filepath.Join(root, ".git", "hooks", "commit-msg")
 	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {

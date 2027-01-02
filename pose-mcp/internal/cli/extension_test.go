@@ -88,6 +88,7 @@ func runExt(t *testing.T, root string, args ...string) (int, string) {
 }
 
 func TestExtensionManifestValidation(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	dir := t.TempDir()
 
@@ -169,6 +170,7 @@ func TestExtensionInstallAndListAndDigest(t *testing.T) {
 }
 
 func TestExtensionDigestIsDeterministic(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	pkgA := writeExtPkg(t, dir, "same", "1.0.0", "skill", map[string]string{
 		".agents/skills/same/SKILL.md": "one", ".agents/skills/same/notes.md": "two",
@@ -339,6 +341,7 @@ func TestExtensionRemovePreservesUserModifications(t *testing.T) {
 }
 
 func TestExtensionUnsignedRejectedByDefault(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	pkgDir := t.TempDir()
 	pkg := writeExtPkg(t, pkgDir, "acme-skill", "1.0.0", "skill", map[string]string{".agents/skills/acme-skill/SKILL.md": "body"}, nil)
@@ -355,6 +358,7 @@ func TestExtensionUnsignedRejectedByDefault(t *testing.T) {
 }
 
 func TestExtensionAllowUnsignedOptOut(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	pkgDir := t.TempDir()
 	pkg := writeExtPkg(t, pkgDir, "acme-skill", "1.0.0", "skill", map[string]string{".agents/skills/acme-skill/SKILL.md": "body"}, nil)
@@ -365,6 +369,7 @@ func TestExtensionAllowUnsignedOptOut(t *testing.T) {
 }
 
 func TestExtensionVerifyCommand(t *testing.T) {
+	t.Parallel()
 	pkgDir := t.TempDir()
 	pkg := writeExtPkg(t, pkgDir, "acme-skill", "1.0.0", "skill", map[string]string{".agents/skills/acme-skill/SKILL.md": "body"}, nil)
 	code, out := runExt(t, "", "verify", pkg, "--allow-unsigned")
@@ -408,6 +413,7 @@ func TestExtensionInstallTargetFlag(t *testing.T) {
 }
 
 func TestExtensionInstallRejectsInvalidTargetBeforeLookup(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, args := range [][]string{{"--target"}, {"--target", "--yes"}, {"--target", filepath.Join(root, "missing")}} {
 		code, out := runExt(t, root, append([]string{"install", "must-not-fetch-from-catalog"}, args...)...)
@@ -422,6 +428,7 @@ func TestExtensionInstallRejectsInvalidTargetBeforeLookup(t *testing.T) {
 }
 
 func TestExtensionInstallDryRunShowsDefaultTargetWithoutWriting(t *testing.T) {
+	t.Parallel()
 	root, packages := t.TempDir(), t.TempDir()
 	pkg := writeExtPkg(t, packages, "target-preview", "1.0.0", "skill", map[string]string{".agents/skills/preview/SKILL.md": "body"}, nil)
 	code, out := runExt(t, root, "install", pkg, "--allow-unsigned", "--dry-run")

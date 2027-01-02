@@ -2,6 +2,7 @@ package pose
 
 import (
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/delivery"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -180,7 +181,7 @@ func parseReviewProfileAt(projectRoot string, sourceFS Files, revision, ref stri
 // baseline that cannot be read is reported, never assumed permissive.
 func resolveReviewPolicyBaseline(projectRoot string, sourceFS Files, revision string, scopeKind string) (reviewPolicyBaseline, error) {
 	baseline := reviewPolicyBaseline{Revision: revision}
-	if IsGitEmptyTree(revision) {
+	if delivery.IsGitEmptyTree(revision) {
 		// Before a repository's first commit no contract governed anything.
 		baseline.Resolved = true
 		return baseline, nil

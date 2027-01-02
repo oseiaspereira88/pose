@@ -15,6 +15,7 @@ import (
 
 	"github.com/harne8/pose-mcp/internal/core"
 	"github.com/harne8/pose-mcp/internal/pose"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 )
 
 // A selector is an argv template from the committed matrix. Require an
@@ -53,10 +54,12 @@ func runMutationTest(root string, matrix validationMatrix, witness pose.TraceMut
 	for _, arg := range test.Args {
 		check.Args = append(check.Args, expand(arg))
 	}
-	entry := validationEntry{moduleDir: filepath.Join(root, module), check: check}
+	var result checkResult
 	var output bytes.Buffer
 	matrix.Defaults.MaxOutputBytes = 4 << 20
-	entry.execute(context.Background(), matrix, true, &output, io.Discard, func() {})
+	runner := validationRunner()
+	runner.Verbose, runner.Stdout, runner.Stderr, runner.BeforeStream = true, &output, io.Discard, func() {}
+	valcap.Execute(context.Background(), runner, filepath.Join(root, module), check, matrix, &result)
 	passed, failed := 0, 0
 	for line := range strings.Lines(output.String()) {
 		if strings.HasPrefix(line, expand(test.Pass)) {
@@ -66,13 +69,13 @@ func runMutationTest(root string, matrix validationMatrix, witness pose.TraceMut
 			failed++
 		}
 	}
-	if entry.result.Outcome == "pass" && passed == 1 && failed == 0 {
+	if result.Outcome == "pass" && passed == 1 && failed == 0 {
 		return "pass", nil
 	}
-	if entry.result.Outcome == "fail" && failed == 1 && passed == 0 && entry.result.ExitCode != nil && *entry.result.ExitCode > 0 {
+	if result.Outcome == "fail" && failed == 1 && passed == 0 && result.ExitCode != nil && *result.ExitCode > 0 {
 		return "fail", nil
 	}
-	return "", fmt.Errorf("no unique matching test outcome (%s)", entry.result.Outcome)
+	return "", fmt.Errorf("no unique matching test outcome (%s)", result.Outcome)
 }
 
 // Both trials start from a fresh checkout. Even a baseline test that edits
@@ -179,7 +182,7 @@ func cmdTraceReplay(root string, args []string, stdout, stderr io.Writer) int {
 		return fail(err)
 	}
 	defer os.RemoveAll(scratch)
-	r := mutationReplay{root: root, commit: gitOutputLine(raw), prefix: gitPrefixKey(prefix), scratch: scratch}
+	r := mutationReplay{root: root, commit: valcap.GitLine(raw), prefix: valcap.PrefixKey(prefix), scratch: scratch}
 	var trace pose.RequirementTrace
 	var matrix validationMatrix
 	err = r.checkout(func(dir string) error {
@@ -205,12 +208,12 @@ func cmdTraceReplay(root string, args []string, stdout, stderr io.Writer) int {
 		if err != nil {
 			return err
 		}
-		return validateStructuredMatrixPaths(matrix)
+		return valcap.CheckPaths(matrix)
 	})
 	if err != nil {
 		return fail(err)
 	}
-	cache, err := openValidationCarryCache(root, true)
+	cache, err := validationCheckout(root).OpenCache(true)
 	if err != nil {
 		return fail(err)
 	}
@@ -275,7 +278,7 @@ func mutationStatuses(root, slug, body string) []mutationStatus {
 	var rows []mutationStatus
 	var cache *os.Root
 	if strings.Contains(body, " mutants:") {
-		cache, _ = openValidationCarryCache(root, false)
+		cache, _ = validationCheckout(root).OpenCache(false)
 		if cache != nil {
 			defer cache.Close()
 		}

@@ -12,6 +12,7 @@ import (
 )
 
 func TestPublishCIWaitsForPinnedRuns(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	good := publicationRun{ID: 1, Head: "abc", Name: "build", Status: "completed", Conclusion: "success"}
@@ -35,6 +36,7 @@ func TestPublishCIWaitsForPinnedRuns(t *testing.T) {
 }
 
 func TestPublishCIRefusesUnobservedSuccess(t *testing.T) {
+	t.Parallel()
 	good := publicationRun{ID: 1, Head: "abc", Status: "completed", Conclusion: "success"}
 	for _, runs := range [][]publicationRun{nil, {good, good}, {{ID: 1, Head: "other", Status: "completed", Conclusion: "success"}}, {{ID: 1, Head: "abc", Status: "completed", Conclusion: "unrecognized"}}} {
 		result, err := watchPublication(context.Background(), "abc", func(context.Context) ([]publicationRun, error) { return runs, nil }, 0)
@@ -54,6 +56,7 @@ func TestPublishCIRefusesUnobservedSuccess(t *testing.T) {
 }
 
 func TestPublishCIRestrictsProvider(t *testing.T) {
+	t.Parallel()
 	for _, raw := range []string{"git@github.com:owner/repo.git", "https://user:secret@github.com/owner/repo", "ssh://git@github.com/owner/repo.git"} {
 		if got := publicationProject(raw); got != "owner/repo" {
 			t.Fatal(got)
@@ -67,6 +70,7 @@ func TestPublishCIRestrictsProvider(t *testing.T) {
 }
 
 func TestPublishCIReportAndCloseout(t *testing.T) {
+	t.Parallel()
 	for _, summary := range []string{"CI não observado (delivery.ci_observation=skip)", "CI observado: tests (#42) failure", "CI observado: lint (#1) success"} {
 		var lines publishLines
 		reportPublicationCI(&lines, "abc", summary)

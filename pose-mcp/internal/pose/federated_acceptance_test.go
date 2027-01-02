@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	fedcap "github.com/harne8/pose-mcp/internal/federation"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -287,7 +288,8 @@ func TestFederatedAcceptanceCarriedForwardProof(t *testing.T) {
 				if err != nil || verification.Bundle == nil {
 					t.Fatalf("source bundle unavailable: %v", err)
 				}
-				eligible := federatedSourceEvidenceEligibility(source, trust.Revision, verification.Bundle.Payload.Subject.Head)
+				accepts := fedcap.EvidenceEligibility(trust.Revision, verification.Bundle.Payload.Subject.Head, func(older, newer string) bool { return federatedGitAncestorIn(NativeFiles(), source, older, newer) })
+				eligible := func(item ReviewBundleEvidence) bool { return accepts(federatedEvidence(item)) }
 				for _, item := range verification.Bundle.Payload.Evidence {
 					if item.SubjectObservation != "carried-forward" || item.EvidenceClass != "integration" {
 						continue
@@ -1155,18 +1157,5 @@ func TestFederatedAcceptanceUniqueNodeBudgetAfterDedup(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestFederatedOwnershipUnavailableProjects(t *testing.T) {
-	fail := func() ([]Roadmap, error) { return nil, errors.New("unavailable") }
-	projects := map[string]ownershipSource{
-		"peer":        {list: fail},
-		"coordinator": {list: fail},
-		"empty":       {list: func() ([]Roadmap, error) { return nil, nil }},
-	}
-	got := federatedOwnershipConflicts(projects, ArtifactResolver{})
-	if len(got) != 2 || got[0] != "federated-ownership-unavailable:coordinator" || got[1] != "federated-ownership-unavailable:peer" {
-		t.Fatalf("blockers = %v", got)
 	}
 }

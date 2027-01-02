@@ -13,6 +13,7 @@ import (
 )
 
 func TestGovernanceWriteGuardIndexBuildRefusesBeforeOutputGeneration(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, dir := range []string{".pose", ".pose/specs", ".pose/roadmaps", ".pose/policy", ".pose/changelogs/unreleased", ".pose/releases"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
@@ -38,6 +39,7 @@ func TestGovernanceWriteGuardIndexBuildRefusesBeforeOutputGeneration(t *testing.
 }
 
 func TestScanModulesIgnoresQwenWorktrees(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	paths := []string{
 		filepath.Join(root, "pose-mcp", "go.mod"),

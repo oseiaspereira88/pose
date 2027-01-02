@@ -55,6 +55,7 @@ func runEffect(t *testing.T, root string, args ...string) (int, string) {
 }
 
 func TestRecurrenceEffectEffective(t *testing.T) {
+	t.Parallel()
 	root := effectFixture(t, 40, 30, 0) // window complete, failures dropped 3 → 0
 	code, out := runEffect(t, root)
 	if code != 0 {
@@ -69,6 +70,7 @@ func TestRecurrenceEffectEffective(t *testing.T) {
 }
 
 func TestRecurrenceEffectIneffectiveBlocksOptIn(t *testing.T) {
+	t.Parallel()
 	root := effectFixture(t, 40, 30, 4) // window complete, failures 3 → 4
 	code, out := runEffect(t, root)
 	if code != 0 {
@@ -83,6 +85,7 @@ func TestRecurrenceEffectIneffectiveBlocksOptIn(t *testing.T) {
 }
 
 func TestRecurrenceEffectWarnings(t *testing.T) {
+	t.Parallel()
 	root := effectFixture(t, 5, 30, 0) // window incomplete
 	_, out := runEffect(t, root, "--min-sample", "10")
 	if !strings.Contains(out, "[INCONCLUSIVE]") {
@@ -94,6 +97,7 @@ func TestRecurrenceEffectWarnings(t *testing.T) {
 }
 
 func TestRecurrenceEffectRegisterValidation(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if code, _ := runEffect(t, root, "--register", "--task", "x", "--ref", "bogus", "--rationale", "r", "--author", "@a"); code == 0 {
 		t.Fatal("invalid ref must be rejected")

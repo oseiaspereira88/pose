@@ -29,6 +29,7 @@ func runAssess(t *testing.T, root string, args ...string) (int, string, string) 
 }
 
 func TestAssessEndToEnd(t *testing.T) {
+	t.Parallel()
 	root := assessTestRoot(t)
 
 	// Bare assess without an artifact: nominal error pointing at init.
@@ -86,6 +87,7 @@ func TestAssessEndToEnd(t *testing.T) {
 }
 
 func TestAssessDanglingEvidenceFailsNominally(t *testing.T) {
+	t.Parallel()
 	root := assessTestRoot(t)
 	if code, _, _ := runAssess(t, root, "init"); code != 0 {
 		t.Fatal("init failed")
@@ -107,6 +109,7 @@ func TestAssessDanglingEvidenceFailsNominally(t *testing.T) {
 }
 
 func TestAssessStableIDContractViaHistory(t *testing.T) {
+	t.Parallel()
 	root := assessTestRoot(t)
 	if code, _, _ := runAssess(t, root, "init"); code != 0 {
 		t.Fatal("init failed")
@@ -132,6 +135,7 @@ func TestAssessStableIDContractViaHistory(t *testing.T) {
 }
 
 func TestAssessStalenessWarnsByPolicy(t *testing.T) {
+	t.Parallel()
 	root := assessTestRoot(t)
 	if code, _, _ := runAssess(t, root, "init"); code != 0 {
 		t.Fatal("init failed")
@@ -167,6 +171,7 @@ func TestAssessStalenessWarnsByPolicy(t *testing.T) {
 }
 
 func TestCheckCapabilitiesOptIn(t *testing.T) {
+	t.Parallel()
 	// nativeChecker with no artifact: no issues added.
 	root := assessTestRoot(t)
 	var out bytes.Buffer

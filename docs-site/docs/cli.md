@@ -66,7 +66,7 @@ Replace placeholders, select one alternative and check the effect before running
 
 ### E
 
-- `pose estimate [project|roadmap:slug|milestone:slug/id] [--json]`
+- `pose estimate [project|roadmap:slug|milestone:slug/id] [--calibrate] [--json]`
 - `pose events-housekeeping <list-expired|purge> [--older-than-days N] [--apply]`
 - `pose extension <install|list|remove|verify> [...]`
 
@@ -148,8 +148,7 @@ Replace placeholders, select one alternative and check the effect before running
 - `pose review verify <scope|xref|bundle-id|bundle-path> [--json]`
 - `pose review record <scope|xref> --reviewer <execution-id> --decision <decision> --evidence <ref> [--apply] [--expect-context <digest>]`
 - `pose review groups [--json]`
-- `pose review self <spec:slug|xref> [--json]`
-- `pose review self --report [--json]`
+- `pose review self <spec:slug|xref> [--json] | --report [--json]`
 - `pose review-check <scope|xref> [--json]`
 - `pose review-plan <scope|xref> [--json] [--explain]`
 - `pose roadmap-check <slug> [--strict|--tolerant] [--json]`
@@ -508,6 +507,44 @@ using its project-relative path. Repeat the same selection with
 plan or incomplete coverage blocks the move. Archiving retains the bytes
 and records the relocation. No evidence is purged.
 
+Without `--select`, the command plans every note, report, checkpoint and
+investigation at once, and lists the bytes of each class it leaves alone. Each
+item says its action, its reason and how it is applied. `--apply --expect-plan
+DIGEST` runs the `batch` items, up to 64, and stops at the first one it cannot
+confirm. A checkpoint or a cache needs its own selection, a consolidation needs
+`pose storage disposition`, and a leftover under TMPDIR needs `pose cleanup`.
+
+Only an archived report older than 365 days is ever removed, and only when the
+current commit holds the same bytes, no recorded path resolves to it and no gap
+is open. `git restore --source=COMMIT PATH` takes it back. Elsewhere a gap bound
+to one scope blocks that scope alone; `coverage_gap` lists what is open.
+
+An item with reason `interrupted-operation` is the original of a move or
+removal that stopped halfway, under a `.pose-archiving-` name. Check its
+contents and rename it back before a new preview.
+
+The plan also lists the two reproducible caches, each removed by its own
+selection, and the leftovers under TMPDIR, which `pose cleanup` removes.
+
+### Automatic maintenance
+
+After a review batch ends, POSE collects its own leftovers as
+`housekeeping.auto_cleanup` allows. These variables bound each round:
+
+| Variable | Default | Limits |
+|---|---|---|
+| `POSE_MAINTENANCE_MS` | 2000 | Time. A read that blocks is left behind when it runs out |
+| `POSE_MAINTENANCE_ENTRIES` | 128 | Directories judged |
+| `POSE_MAINTENANCE_TREE_ENTRIES` | 32768 | Files read inside them |
+| `POSE_MAINTENANCE_LISTING_ENTRIES` | 32768 | Names listed in TMPDIR |
+| `POSE_MAINTENANCE_BYTES` | 1073741824 | Logical bytes removed |
+| `POSE_MAINTENANCE_INTERVAL_SECONDS` | none | Least time between rounds |
+
+A round that reaches a limit says so, and the next one goes on from there. It
+never changes the verdict of the batch. A removal already started runs to its
+end. `pose doctor` shows the last round: its time, the logical bytes removed
+and, where the system tells, the bytes released on disk.
+
 For a terminal closeout checkpoint, select its exact project-relative path.
 Only a complete plan with action `quarantine` permits recovery. Apply it
 with the same selection and `--apply --expect-plan DIGEST`. Under the
@@ -779,8 +816,11 @@ ownership references and revisions from verified sealed manifests. External
 members do not contribute to local durations or local round counts. A prerequisite
 alone does not establish participation.
 
-With all task boxes checked, the latest reachable POSE-Spec commit supplies
-an estimated implementation date. To correct that metric in the local journal,
+With all task boxes checked, the last reachable POSE-Spec commit before the
+first review round supplies an estimated implementation date. Later commits
+correct findings or close the spec. Without a recorded close, the last
+POSE-Spec commit on the day in `completed_at` dates it. Dates taken from a
+commit carry `inferred` in the JSON. To correct that metric in the local journal,
 use `pose activity mark-ready SLUG 2026-12-02T14:00:00Z` with the actual instant.
 This neither grants approval nor changes spec status.
 
@@ -791,7 +831,9 @@ Use `roadmap:slug` or `milestone:slug/id` for explicitly planned work, including
 draft members and prerequisites. Unresolved dependencies stop the estimate.
 Use `--previous-json` with a prior JSON result from the same project and scope
 to compare membership and the distributions of weekly capacity and review
-rounds. Older files without distribution digests use averages. In JSON,
+rounds. An older file without distribution digests is compared by distribution
+when today's evidence still gives its sample, and by averages otherwise.
+`comparison` says which one was used. In JSON,
 each forecast includes a prior_observation for a nonempty previous work list.
 Percentile comparisons require dated observations for every previous member.
 No baseline is written.
@@ -814,14 +856,37 @@ or the percentile exceeded ten years. Zero remaining items use the reference dat
 Backtests measure the next observed item at up to twelve prior weekly cutoffs.
 They use the current surviving history and cannot reconstruct deleted records.
 
+Add `--calibrate` to recreate the forecast of the whole scope at twelve weekly
+origins and compare each percentile with what happened. The members of each
+origin come from the specs and roadmaps Git had on the mainline at that time,
+and the training stops there. Nothing is checked out. `late` means a percentile
+date passed with a member still open. `bounded` means an undated member closed
+early enough, or a dated one late enough, to settle a percentile. `pending`,
+`unknown` and `unforecastable` origins do not count in the score.
+An implemented spec without a recorded date is not remaining implementation.
+
 ### Next work
 
 Use `pose next implementation --json` or `pose next review --json` for a
 suggestion. Use `pose next spec:slug` or `pose next review:spec:slug` to
-inspect a scope. After tasks are complete, a missing execution log suggests
-validation. A missing report suggests gathering facts for the author.
-Log text alone cannot establish a passing check. Open findings can direct
-you to the review check before preparing another bundle.
+inspect a scope.
+
+The requirement trace decides when an implementation is finished. A
+requirement without an entry, or deferred to a reason, keeps the spec in the
+implementation queue, and `open_requirements` lists it. A deferral to another
+spec is settled. A spec whose only open task is its review belongs to the
+review queue. Without a trace section the task list decides, and the scoped
+query asks for the trace after the tasks.
+
+A spec goes through `start`, `implement`, `validate`, `write-trace` and
+`write-report`. Its review then goes through `validate` while the sealed
+subject has no structured evidence, `seal`, `dispatch`, `wait-run`,
+`conclude-run`, `fix-findings` and `close`. An interrupted or failed run
+answers `resume-run` or another `dispatch`. `resolve-blockers` comes with the
+first `reasons`. When deferred gates review in batch, a finished spec answers
+`await-batch`. Ask for `review:spec:slug` to follow its own review. Each
+command checks again, and the answer approves nothing.
+
 Read limitations before acting. The first selection may
 be an older in-progress spec without a recorded owner. Verify ownership
 before working on it. A completed start records history. An
@@ -830,11 +895,14 @@ interrupted start requires normal start recovery.
 Use `pose next implementation --claim --agent id` or
 `pose next review --claim --agent id`. Each call selects again under
 the governance lock. A ready draft also goes through atomic start.
-One reservation covers the whole review group. The local cache keeps
-the agent label and time for ten minutes. Keep the cache intact during
-that interval. An interrupted start may leave a reservation until expiry.
-The agent label conveys no authority. Reservations coordinate queue
-callers within this checkout only. Dispatch still requires its own bundle,
+One reservation covers the whole review group and lasts ten minutes. It is
+kept in the common Git directory, so every worktree of the repository on this
+machine sees it and deleting the cache does not release it. Another clone or
+machine does not see it. An interrupted start may leave a reservation until
+expiry. The implementation queue also skips a spec whose `spec/slug` branch is
+checked out in another worktree, and the review queue a review that is running
+from one. If the ledger is damaged, the error names the
+file to remove. The agent label conveys no authority. Dispatch still requires its own bundle,
 plan and attempt ledger. MCP exposes read-only `pose_next` and preview or
 apply through `pose_next_claim`.
 

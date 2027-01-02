@@ -264,14 +264,15 @@ func TestPortfolioProjectionTombstonesRemovedSpecs(t *testing.T) {
 }
 
 func TestXrefDependsOnPassesReadyCheck(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	var installOut, installErr bytes.Buffer
 	if code := cmdInstall([]string{root, "--skip-mcp"}, &installOut, &installErr); code != 0 {
 		t.Fatalf("install exit=%d err=%s", code, installErr.String())
 	}
-	inDir(t, root, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"new-spec", "xref-consumer"}, &out, &errB); code != 0 {
+		if code := invocationIn(root).Main([]string{"new-spec", "xref-consumer"}, &out, &errB); code != 0 {
 			t.Fatalf("new-spec exit=%d err=%s", code, errB.String())
 		}
 		store := posemodel.Store{Root: root}
@@ -293,11 +294,11 @@ func TestXrefDependsOnPassesReadyCheck(t *testing.T) {
 		}
 		out.Reset()
 		errB.Reset()
-		code := Main([]string{"lint-spec", "xref-consumer", "--ready-check"}, &out, &errB)
+		code := invocationIn(root).Main([]string{"lint-spec", "xref-consumer", "--ready-check"}, &out, &errB)
 		if strings.Contains(errB.String(), "invalid depends_on reference") {
 			t.Fatalf("xref: reference must be accepted as valid depends_on syntax: exit=%d err=%s", code, errB.String())
 		}
-	})
+	}
 }
 
 func TestPortfolioProjectionCLIEndToEnd(t *testing.T) {
@@ -307,15 +308,15 @@ func TestPortfolioProjectionCLIEndToEnd(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(selfRoot, ".pose", "reports"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	inDir(t, selfRoot, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"portfolio-projection"}, &out, &errB); code != 0 {
+		if code := invocationIn(selfRoot).Main([]string{"portfolio-projection"}, &out, &errB); code != 0 {
 			t.Fatalf("exit=%d err=%s", code, errB.String())
 		}
 		if !strings.Contains(out.String(), "projects=2") {
 			t.Errorf("expected 2 authorized projects in the summary: %s", out.String())
 		}
-	})
+	}
 	if _, err := os.Stat(portfolioProjectionPath(selfRoot)); err != nil {
 		t.Errorf("expected the projection to be persisted: %v", err)
 	}

@@ -60,9 +60,9 @@ Users sign in with valid credentials.
 	importNow = func() time.Time { return time.Date(2026, 7, 17, 12, 0, 0, 0, time.UTC) }
 	t.Cleanup(func() { importNow = previousNow })
 
-	inDir(t, repo, func() {
+	{
 		var out, errOut bytes.Buffer
-		code := Main([]string{"import", "spec-kit", source, "--dry-run"}, &out, &errOut)
+		code := invocationIn(repo).Main([]string{"import", "spec-kit", source, "--dry-run"}, &out, &errOut)
 		if code != 0 {
 			t.Fatalf("dry-run exit=%d stderr=%s", code, errOut.String())
 		}
@@ -74,17 +74,17 @@ Users sign in with valid credentials.
 		}
 
 		out.Reset()
-		code = Main([]string{"import", "spec-kit", source}, &out, &errOut)
+		code = invocationIn(repo).Main([]string{"import", "spec-kit", source}, &out, &errOut)
 		if code != 0 {
 			t.Fatalf("import exit=%d stderr=%s", code, errOut.String())
 		}
 		out.Reset()
 		errOut.Reset()
-		code = Main([]string{"lint-spec", "user-auth", "--ready-check"}, &out, &errOut)
+		code = invocationIn(repo).Main([]string{"lint-spec", "user-auth", "--ready-check"}, &out, &errOut)
 		if code != 0 {
 			t.Fatalf("generated spec is not ready: exit=%d stdout=%s stderr=%s", code, out.String(), errOut.String())
 		}
-	})
+	}
 
 	destination := filepath.Join(repo, ".pose", "specs", "user-auth", "spec.md")
 	content, err := os.ReadFile(destination)
@@ -103,6 +103,7 @@ Users sign in with valid credentials.
 }
 
 func TestImportOpenSpecChangePreservesDeltaAndScenario(t *testing.T) {
+	t.Parallel()
 	repo := prepareImportRepo(t)
 	change := filepath.Join(repo, "openspec", "changes", "add-2fa")
 	writeImportFixture(t, change, "proposal.md", "# Add Two-Factor Authentication\n\n## Why\nReduce account takeover risk.\n")
@@ -120,12 +121,12 @@ The system SHALL request a second factor after password authentication.
 - **THEN** access is granted
 `)
 
-	inDir(t, repo, func() {
+	{
 		var out, errOut bytes.Buffer
-		if code := Main([]string{"import", "openspec", change}, &out, &errOut); code != 0 {
+		if code := invocationIn(repo).Main([]string{"import", "openspec", change}, &out, &errOut); code != 0 {
 			t.Fatalf("import exit=%d stderr=%s", code, errOut.String())
 		}
-	})
+	}
 
 	content, err := os.ReadFile(filepath.Join(repo, ".pose", "specs", "add-2fa-auth", "spec.md"))
 	if err != nil {
@@ -142,6 +143,7 @@ The system SHALL request a second factor after password authentication.
 }
 
 func TestImportPreflightCollisionLeavesBatchUntouched(t *testing.T) {
+	t.Parallel()
 	repo := prepareImportRepo(t)
 	source := filepath.Join(repo, "legacy", "specs")
 	for _, slug := range []string{"001-alpha", "002-beta"} {
@@ -149,13 +151,13 @@ func TestImportPreflightCollisionLeavesBatchUntouched(t *testing.T) {
 	}
 	existing := writeImportFixture(t, repo, ".pose/specs/beta/spec.md", "existing\n")
 
-	inDir(t, repo, func() {
+	{
 		var out, errOut bytes.Buffer
-		code := Main([]string{"import", "spec-kit", source}, &out, &errOut)
+		code := invocationIn(repo).Main([]string{"import", "spec-kit", source}, &out, &errOut)
 		if code != 1 || !strings.Contains(errOut.String(), "destination already exists") {
 			t.Fatalf("collision exit=%d stderr=%s", code, errOut.String())
 		}
-	})
+	}
 	if _, err := os.Stat(filepath.Join(repo, ".pose", "specs", "alpha")); !os.IsNotExist(err) {
 		t.Fatalf("preflight failure left partial alpha spec: %v", err)
 	}
@@ -165,29 +167,31 @@ func TestImportPreflightCollisionLeavesBatchUntouched(t *testing.T) {
 }
 
 func TestImportRejectsSymlinkAndMalformedOpenSpec(t *testing.T) {
+	t.Parallel()
 	repo := prepareImportRepo(t)
 	target := writeImportFixture(t, repo, "target/spec.md", "# Feature Specification: Target\n\n- FR-001: System MUST work.\n")
 	symlink := filepath.Join(repo, "linked-spec.md")
 	if err := os.Symlink(target, symlink); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	inDir(t, repo, func() {
+	{
 		var out, errOut bytes.Buffer
-		if code := Main([]string{"import", "spec-kit", symlink}, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "symlink") {
+		if code := invocationIn(repo).Main([]string{"import", "spec-kit", symlink}, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "symlink") {
 			t.Fatalf("symlink exit=%d stderr=%s", code, errOut.String())
 		}
-	})
+	}
 
 	malformed := writeImportFixture(t, repo, "openspec/specs/auth/spec.md", "# Auth Specification\n\n## Purpose\nAuthentication.\n")
-	inDir(t, repo, func() {
+	{
 		var out, errOut bytes.Buffer
-		if code := Main([]string{"import", "openspec", malformed}, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "no '### Requirement:'") {
+		if code := invocationIn(repo).Main([]string{"import", "openspec", malformed}, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "no '### Requirement:'") {
 			t.Fatalf("malformed exit=%d stderr=%s", code, errOut.String())
 		}
-	})
+	}
 }
 
 func TestImportUsageErrorsExitTwo(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{
 		{"import"},
 		{"import", "unknown", "spec.md"},
@@ -201,16 +205,17 @@ func TestImportUsageErrorsExitTwo(t *testing.T) {
 }
 
 func TestImportEnforcesByteLimit(t *testing.T) {
+	t.Parallel()
 	repo := prepareImportRepo(t)
 	source := filepath.Join(repo, "large", "spec.md")
 	content := "# Feature Specification: Large\n\n## Requirements\n\n- FR-001: System MUST work.\n" + strings.Repeat("x", importMaxBytes)
 	writeImportFixture(t, repo, "large/spec.md", content)
-	inDir(t, repo, func() {
+	{
 		var out, errOut bytes.Buffer
-		if code := Main([]string{"import", "spec-kit", source}, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "byte limit") {
+		if code := invocationIn(repo).Main([]string{"import", "spec-kit", source}, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "byte limit") {
 			t.Fatalf("limit exit=%d stderr=%s", code, errOut.String())
 		}
-	})
+	}
 }
 
 func TestImportRollsBackFilesCreatedByCurrentRun(t *testing.T) {

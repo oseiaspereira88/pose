@@ -30,6 +30,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -153,7 +154,7 @@ func seedComputedIndexesIn(files posemodel.Files, target string, log func(englis
 	// `pose update`, which never did (spec
 	// pose-derived-index-self-referential-leak).
 	var diagnostics bytes.Buffer
-	boundedDiagnostics := &limitedBuffer{buf: &diagnostics, limit: 8192}
+	boundedDiagnostics := &core.LimitedBuffer{Buf: &diagnostics, Limit: 8192}
 	if code := cmdIndexIn(files, target, nil, io.Discard, boundedDiagnostics); code != 0 {
 		issue := fmt.Sprintf("computed index seed failed (exit %d); run pose index for diagnostics", code)
 		if reason := strings.TrimSpace(diagnostics.String()); reason != "" {

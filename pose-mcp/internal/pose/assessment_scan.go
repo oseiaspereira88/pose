@@ -213,7 +213,7 @@ func assessmentFilesRead(projectRoot string, sourceFS Files, componentDirs func(
 		}
 		if entry.IsDir() {
 			if path != absRoot && shouldSkipAssessmentDir(entry.Name()) {
-				coverage.addExclusion("assessment-scan", "skipped-directory", "directories that hold dependencies, build output or tool state are not scanned", entry.Name())
+				coverage.AddExclusion("assessment-scan", "skipped-directory", "directories that hold dependencies, build output or tool state are not scanned", entry.Name())
 				return filepath.SkipDir
 			}
 			return nil
@@ -222,7 +222,7 @@ func assessmentFilesRead(projectRoot string, sourceFS Files, componentDirs func(
 			// Every link is declared, whatever it points at or is called: a linked module
 			// or directory is code this scan does not read.
 			rel, _ := filepath.Rel(rootReal, path)
-			coverage.addExclusion("assessment-scan", "symlink", "links are not followed, so their targets are scanned only where they live", filepath.ToSlash(rel))
+			coverage.AddExclusion("assessment-scan", "symlink", "links are not followed, so their targets are scanned only where they live", filepath.ToSlash(rel))
 			return nil
 		}
 		ext := strings.ToLower(filepath.Ext(entry.Name()))
@@ -239,7 +239,7 @@ func assessmentFilesRead(projectRoot string, sourceFS Files, componentDirs func(
 		}
 		if info.Size() > maxAssessmentFileSize {
 			rel, _ := filepath.Rel(rootReal, path)
-			coverage.addExclusion("assessment-scan", "over-size-limit", fmt.Sprintf("files larger than %d bytes are not scanned", maxAssessmentFileSize), filepath.ToSlash(rel))
+			coverage.AddExclusion("assessment-scan", "over-size-limit", fmt.Sprintf("files larger than %d bytes are not scanned", maxAssessmentFileSize), filepath.ToSlash(rel))
 			return nil
 		}
 		rel, err := filepath.Rel(rootReal, path)
@@ -256,11 +256,11 @@ func assessmentFilesRead(projectRoot string, sourceFS Files, componentDirs func(
 			return nil
 		}
 		if strings.IndexByte(string(raw), 0) >= 0 {
-			coverage.addExclusion("assessment-scan", "binary-content", "files with a NUL byte are not text and are not scanned", rel)
+			coverage.AddExclusion("assessment-scan", "binary-content", "files with a NUL byte are not text and are not scanned", rel)
 			return nil
 		}
 		if hasGeneratedAssessmentHeader(raw) {
-			coverage.addExclusion("assessment-scan", "generated-header", "files that declare themselves generated are not scanned", rel)
+			coverage.AddExclusion("assessment-scan", "generated-header", "files that declare themselves generated are not scanned", rel)
 			return nil
 		}
 		seen[rel] = true

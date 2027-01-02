@@ -16,6 +16,7 @@ import (
 // same result (spec pose-common-domain-and-cli-mcp-handoff R1, R9): the wrapper no
 // longer starts the binary for it, and nothing about the answer changes.
 func TestAnInProcessWrapperReturnsWhatTheSpawnedCommandReturns(t *testing.T) {
+	t.Parallel()
 	repo, err := filepath.Abs(filepath.Join("..", "..", ".."))
 	if err != nil {
 		t.Fatal(err)
@@ -88,6 +89,7 @@ func followupFixture(t *testing.T) string {
 // Concurrent wrapper calls over the same root are independent: the in-process
 // commands share no state the way two processes share none.
 func TestInProcessWrappersAreSafeUnderConcurrency(t *testing.T) {
+	t.Parallel()
 	root := followupFixture(t)
 	store := posemodel.CommandAdapter{Root: root}
 	errs := make(chan error, 16)
@@ -118,6 +120,7 @@ func errAllowed(err error) bool {
 // repository must accept the digest it names (spec pose-common-domain-and-cli-mcp-handoff
 // R4/R5), and a handoff is not offered for a plan the apply would refuse.
 func TestTheDigestOfAHandoffIsTheDigestTheApplyChecks(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	_, raw := runPose(t, root, "close", "spec:bundle", "--plan", "--json")
 	var plan posemodel.CloseoutPlan

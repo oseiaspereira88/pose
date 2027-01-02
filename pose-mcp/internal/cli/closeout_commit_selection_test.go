@@ -11,6 +11,7 @@ import (
 // wrote; a source file changed while it ran,
 // and a validation matrix left dirty before it, are not its own.
 func TestACloseCommitsOnlyWhatItOwns(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, ".pose/indexes/validation-matrix.json", "{}\n")
 	writeCloseoutCLIFile(t, root, ".pose/indexes/spec-graph.json", "{}\n")
@@ -35,6 +36,7 @@ func TestACloseCommitsOnlyWhatItOwns(t *testing.T) {
 // cannot be read is left, never committed as the close's, and a baseline
 // that cannot observe a dirty file's content fails closed.
 func TestUnobservableContentIsNeverTheClosesOwn(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root reads unreadable files")
 	}

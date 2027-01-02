@@ -7,6 +7,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 // A reference pins its inputs for this publication only. Native checks use
@@ -194,7 +196,7 @@ func (inputs *proofInputs) pinRun(ledger EvidenceLedger, run ReviewRun, proofID 
 		return fmt.Errorf("run transcript changed: %s", run.RunID)
 	}
 	if run.EventsDigest != "" {
-		raw, err = pin(place.Events, delegationEventsMaxBytes)
+		raw, err = pin(place.Events, delegation.DelegationEventsMaxBytes)
 		if err != nil || digestBytes(raw) != run.EventsDigest {
 			return fmt.Errorf("run events changed: %s", run.RunID)
 		}

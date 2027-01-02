@@ -19,6 +19,20 @@ TestCoreProcessConstruction checks adapters and capabilities on every
 platform. The launch audit in internal/pose checks the program and arguments
 at the point where the caller requests the command.
 
+OperationResult is the one shape in which an interrupted operation says what it
+did, what is pending and what it cannot know. StartLockOwner identifies the
+process that holds a start.
+
+CanonicalJSON is the one encoding digests are taken over. SpecFileSlug reads a
+slug from a spec file name. SameRoot and PathWithin compare resolved paths.
+
+ResidualDimensions and FollowupRoute describe a residual declaration that
+more than one capability records.
+
+SourceCoverage says what a read could not see and for which scope, so a
+consumer asks whether the part it depends on was read instead of taking an
+empty list as an answer.
+
 AuditBudget tracks the remaining record, metadata and input limits across
 roots during one serial verification. A refused charge preserves the budget.
 

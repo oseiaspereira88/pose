@@ -23,7 +23,7 @@ const fixesBranchPrefix = "pose-fixes/"
 
 var fixesLaneName = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
 
-func cmdFixes(root string, args []string, stdout, stderr io.Writer) int {
+func (inv Invocation) cmdFixes(root string, args []string, stdout, stderr io.Writer) int {
 	const usage = "Usage: pose fixes start [--name <lane>] [--remote <name>] | pose fixes commit --spec <slug> -m <message> [--log <text>] [--trailer <Key: value>]... <path>... | pose fixes publish [--spec <slug>] [--remote <name>]"
 	if len(args) == 0 {
 		return usageError(stderr, usage)
@@ -53,7 +53,7 @@ func cmdFixes(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		return fixesStart(root, name, remote, r)
 	case "commit":
-		return fixesCommit(root, args[1:], r, stderr)
+		return fixesCommit(inv.Dir, root, args[1:], r, stderr)
 	case "publish":
 		slug, remote := "", "origin"
 		for i := 1; i < len(args); i++ {
@@ -304,7 +304,7 @@ func laneOf(root string) string {
 // fixesCommit is pose commit inside the lane: paths relative to the working
 // directory (the module) or to the repository, and a closed spec takes the
 // commit with none of its trailer (R7).
-func fixesCommit(root string, args []string, r interface {
+func fixesCommit(dir, root string, args []string, r interface {
 	ContractLine(string)
 	Failure(string)
 	Hint(string)
@@ -323,7 +323,7 @@ func fixesCommit(root string, args []string, r interface {
 	}
 	rels := []string{}
 	for _, p := range paths {
-		rel, err := lanePath(root, p)
+		rel, err := lanePath(dir, root, p)
 		if err != nil {
 			r.Failure("pose fixes commit: " + err.Error())
 			return 1
@@ -333,10 +333,10 @@ func fixesCommit(root string, args []string, r interface {
 	return commitUnderSpec(root, slug, message, logText, trailers, rels, true, r, "pose fixes commit")
 }
 
-// lanePath resolves p relative to the working directory when it names
+// lanePath resolves p relative to dir when it names
 // something there (or in HEAD), else relative to the repository.
-func lanePath(root, p string) (string, error) {
-	if rel, err := repoRelative(root, p); err == nil {
+func lanePath(dir, root, p string) (string, error) {
+	if rel, err := repoRelative(dir, root, p); err == nil {
 		if _, serr := os.Lstat(filepath.Join(root, filepath.FromSlash(rel))); serr == nil {
 			return rel, nil
 		}

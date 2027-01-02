@@ -115,7 +115,7 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 // layoutPathsClean refuses uncommitted changes in what the migration
 // rewrites: the instance directory and the root .gitignore (N5).
 func layoutPathsClean(files posemodel.Files, root string, text func(string, string) string) error {
-	out, err := gitOutputBoundedIn(files, root, 1024*1024, "status", "--porcelain", "--untracked-files=all", "--", instanceDirRel(root), ".gitignore")
+	out, err := posemodel.DeliveryGit(files, root, 1024*1024, "status", "--porcelain", "--untracked-files=all", "--", instanceDirRel(root), ".gitignore")
 	if err != nil {
 		return fmt.Errorf("%s%v", text("the Git status of the instance directory could not be read: ", "o status Git do diretório da instância não pôde ser lido: "), err)
 	}

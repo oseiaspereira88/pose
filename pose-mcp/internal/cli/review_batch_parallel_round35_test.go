@@ -20,6 +20,7 @@ import (
 // ended one without that confirmation, or a record that cannot be read,
 // stays and stops admission.
 func TestALeftShimIsReleasedOnlyWithItsCleanupConfirmed(t *testing.T) {
+	t.Parallel()
 	gone := exec.Command("true")
 	if err := gone.Run(); err != nil {
 		t.Fatal(err)
@@ -98,6 +99,7 @@ func TestAnUnresolvedPassIsNotSettled(t *testing.T) {
 // Batch round 37, runs Proof12: a survivor that already has its own record,
 // such as a review shim, keeps it whole.
 func TestASurvivorKeepsItsOwnRecord(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	cmd := exec.Command("sleep", "30")
 	if err := cmd.Start(); err != nil {

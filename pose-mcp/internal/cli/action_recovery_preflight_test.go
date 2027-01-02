@@ -75,6 +75,7 @@ func TestActionRecoveryCLIPreviewRefusesWithoutSigningOrAuditing(t *testing.T) {
 	}
 }
 func TestActionRecoveryCLIResumesSamePreparedSuccessor(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	code, out := runPose(t, root, append(append([]string{}, openArgs...), "--apply", "--json")...)
 	if code != 0 {
@@ -116,6 +117,7 @@ func TestActionRecoveryCLIResumesSamePreparedSuccessor(t *testing.T) {
 }
 
 func TestActionRecoveryCLIStatementRefusesChangedSubject(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	args := append(append([]string{}, openArgs...), "--subject", "requirement:R4", "--apply", "--json")
 	code, out := runPose(t, root, args...)

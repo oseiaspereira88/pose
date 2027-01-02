@@ -43,8 +43,8 @@ func loadTelemetry(root string) telemetryConfig {
 	return cfg
 }
 
-func cmdTelemetry(args []string, stdout, stderr io.Writer) int {
-	root, err := projectRoot()
+func (inv Invocation) cmdTelemetry(args []string, stdout, stderr io.Writer) int {
+	root, err := inv.projectRoot()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose telemetry: %v\n", err)
 		return 1
@@ -60,7 +60,7 @@ func cmdTelemetry(args []string, stdout, stderr io.Writer) int {
 		if cfg.Enabled {
 			state = "enabled"
 		}
-		endpoint := os.Getenv("POSE_TELEMETRY_URL")
+		endpoint := inv.Getenv("POSE_TELEMETRY_URL")
 		if endpoint == "" {
 			endpoint = "(unset — nothing is ever sent)"
 		}
@@ -101,12 +101,12 @@ func cmdTelemetry(args []string, stdout, stderr io.Writer) int {
 
 // emitTelemetry sends a fire-and-forget usage event. It is a no-op unless the
 // instance opted in AND POSE_TELEMETRY_URL is set.
-func emitTelemetry(command string) {
-	url := os.Getenv("POSE_TELEMETRY_URL")
+func (inv Invocation) emitTelemetry(command string) {
+	url := inv.Getenv("POSE_TELEMETRY_URL")
 	if url == "" {
 		return
 	}
-	root, err := projectRoot()
+	root, err := inv.projectRoot()
 	if err != nil {
 		return
 	}

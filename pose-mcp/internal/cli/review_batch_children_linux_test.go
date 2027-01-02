@@ -50,6 +50,7 @@ func TestAKilledChildTakesItsAdapterGroupWithIt(t *testing.T) {
 // the batch lock; a later run sees it while it lives and forgets it once it
 // ends.
 func TestARecordedLiveChildIsSeenUntilItEnds(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if out, err := exec.Command("git", "-C", root, "init", "-q").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
@@ -82,6 +83,7 @@ func TestARecordedLiveChildIsSeenUntilItEnds(t *testing.T) {
 // Round3Ownership: a run that finds a live child of an earlier run refuses
 // before it clears the groups under way or settles anything.
 func TestARunRefusesOverAnEarlierRunsLiveChild(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatalf("prepare: %s", out)

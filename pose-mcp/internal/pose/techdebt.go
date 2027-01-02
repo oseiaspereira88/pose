@@ -395,7 +395,7 @@ func (s DebtAnalysis) AnalyzeTechDebt() (*TechDebtReportState, error) {
 		}
 		d := unknownDimensions(item.ID)
 		if item.CoverageRef != "" && item.Limitation == "" {
-			d = catalog.describe(item.ID, "")
+			d = catalog.Describe(item.ID, "")
 		}
 		item.Dimensions = &d
 		summary.MarkerNatures[d.Nature]++

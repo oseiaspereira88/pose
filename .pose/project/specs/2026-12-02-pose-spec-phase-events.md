@@ -52,11 +52,13 @@ indicar cobertura parcial para ausência ou inversão temporal e não copiar pro
 ### Artifacts
 
 - created: .pose/execution/starts/pose-spec-phase-events.json
+- created: .pose/project/changelogs/unreleased/pose-spec-phase-events.md
 - created: pose-mcp/internal/pose/spec_phases.go
 - created: pose-mcp/internal/pose/spec_phases_test.go
 - created: pose-mcp/internal/cli/spec_phases.go
 - created: pose-mcp/internal/cli/spec_phases_test.go
 - modified: pose-mcp/internal/cli/insights.go
+- modified: pose-mcp/internal/cli/operation_results_test.go
 - modified: pose-mcp/internal/cli/activity.go
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: docs-site/docs/cli.md
@@ -67,8 +69,18 @@ indicar cobertura parcial para ausência ou inversão temporal e não copiar pro
 ## 4. Tasks
 
 - [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
+
+## 5. Decisions
+
+### Decision D1
+- Basis: R2
+- "Último commit com trailer" passa a ser o último antes da primeira rodada de revisão. Das 69 specs com as duas datas neste repositório, 68 tinham a implementação datada depois do aceite, porque os commits finais são correções e o fechamento. O comando de correção continua valendo.
+
+### Decision D2
+- Basis: R1, R3
+- Sem evento de fechamento, a data vem do último commit da spec no dia de `completed_at`, marcada como inferida. O journal é local e rotaciona, e em outro clone nenhum fechamento tinha data.
 
 ## 6. Validation
 
@@ -80,6 +92,10 @@ durações por spec. R4 cobre lacunas e ordem inválida no histórico. No piloto
 de 02/12, identificar onde a reconstrução ainda depende de artefatos externos.
 
 ### Execution log
+
+- self-review: at=2027-01-01T13:30:42Z session=same passes=1 findings=0 fixed=0 stop=clean
+
+2027-01-01 · R1 e R3. Neste repositório, as durações de revisão observáveis passaram de 1 para 69, as de fechamento de 0 para 123 e as specs parciais de 709 para 678. Nenhuma implementação fica datada depois do aceite. Quatro rodadas de um roadmap marcavam o projeto inteiro como parcial. O marco de um só membro, selado como a própria spec, agora é reconhecido, e a cobertura só é parcial quando falta membro da base selada.
 
 2026-12-28 · Continuidade 13. Sem cadeia de filhos, um manifesto federado selado pode provar ownership local qualificado. TestSpecPhasesSealedLocalOwnership exclui projeto externo, pré-requisito, cadeia quebrada e orçamento insuficiente. Duas rodadas de SpecPhases passaram. A cobertura permanece parcial. Evidências e limites em knowledge:pose-continuation-13.
 
@@ -101,12 +117,15 @@ para antes da consulta.
 
 ### Requirement trace
 
-- R1 [deferred-integration: faltam lotes sem filhos selados e membros externos] test:TestSpecPhasesTimeline test:TestSpecPhasesHistoricalParticipants test:TestSpecPhasesSealedChildren test:TestSpecPhasesNestedBasis
-- R2 [satisfied] test:TestSpecPhasesOverride
-- R3 [deferred-integration: faltam lotes sem composição selada] test:TestSpecPhasesTimeline test:TestSpecPhasesReservations test:TestSpecPhasesHistoricalParticipants test:TestSpecPhasesSealedChildren test:TestSpecPhasesNestedBasis
+- R1 [satisfied] test:TestCloseApplyJSONSeparatesCompletionFromAlreadySatisfied test:TestAStartThatFailsAfterMovingTheSpecResumesWithTheAdvertisedCommand test:TestASealedAndReviewedSpecLeavesItsActivity test:TestARecordedDecisionLeavesItsActivity test:TestSpecPhasesTimeline test:TestSpecPhasesHistoricalParticipants test:TestSpecPhasesMilestoneOfOneMember
+- R2 [satisfied] test:TestSpecPhasesOverride test:TestSpecPhasesInferredFromCommits
+- R3 [satisfied] test:TestSpecPhasesTimeline test:TestSpecPhasesInferredFromCommits test:TestSpecPhasesReservations test:TestSpecPhasesSealedChildren test:TestSpecPhasesNestedBasis test:TestSpecPhasesMilestoneOfOneMember
 - R4 [satisfied] test:TestSpecPhasesTimeline test:TestSpecPhasesOverride
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+`pose stats phases` mostra, por spec e por escopo, as rodadas e a duração da implementação, da revisão e do fechamento, e distingue data registrada de data inferida.
+
+### Residual risk
+Specs sem trailer, sem rodada registrada ou anteriores ao registro de início continuam parciais, 678 de 709 aqui. A data inferida é a do commit, não a do momento em que o trabalho ficou pronto.

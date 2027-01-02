@@ -35,6 +35,7 @@ func round38Dead(t *testing.T) int {
 // Batch round 38, runs Legacy13: a dispatch record from an engine before
 // the shim field still needs its shim's confirmation on Linux.
 func TestALegacyDispatchRecordStillNeedsItsConfirmation(t *testing.T) {
+	t.Parallel()
 	root, dir := round38ChildrenDir(t)
 	dead := round38Dead(t)
 	os.WriteFile(filepath.Join(dir, strconv.Itoa(dead)+".json"), []byte(`{"pid":`+strconv.Itoa(dead)+`,"start":"1","parent":4242}`), 0o644)
@@ -46,6 +47,7 @@ func TestALegacyDispatchRecordStillNeedsItsConfirmation(t *testing.T) {
 // Batch round 38, runs Hold13: a survivor's existing record, even one whose
 // start differs or cannot be read, is never replaced.
 func TestASurvivorNeverReplacesAnUncertainHold(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	cmd := exec.Command("sleep", "30")
 	if err := cmd.Start(); err != nil {

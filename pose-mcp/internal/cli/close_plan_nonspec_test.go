@@ -11,6 +11,7 @@ import (
 // R1: the plan modes of `pose close` are a spec's; for any other scope the refusal says so, says how
 // that scope does close, and never proposes the invocation that was just refused.
 func TestClosePlanModesOnANonSpecScopeNameTheRightInvocation(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ ref, kind string }{
 		{"milestone:pose-shared-runtime/optional-worktree-runtime", "milestone"},
 		{"roadmap:pose-shared-runtime", "roadmap"},

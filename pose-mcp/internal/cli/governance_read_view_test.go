@@ -182,11 +182,11 @@ func governanceReadViewParitySelectCLIProject(t *testing.T, root string) {
 func governanceReadViewParityRunCLI(t *testing.T, root string) governanceReadViewParityPayload {
 	t.Helper()
 	var stdout, stderr strings.Builder
-	inDir(t, root, func() {
-		if code := Main([]string{"state", "--attention", "--json"}, &stdout, &stderr); code != 0 {
-			t.Fatalf("pose state --attention --json exited %d: stdout=%s stderr=%s", code, stdout.String(), stderr.String())
-		}
-	})
+
+	if code := invocationIn(root).Main([]string{"state", "--attention", "--json"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("pose state --attention --json exited %d: stdout=%s stderr=%s", code, stdout.String(), stderr.String())
+	}
+
 	var report governanceReadViewParityPayload
 	if err := json.Unmarshal([]byte(stdout.String()), &report); err != nil {
 		t.Fatalf("decode CLI report: %v\n%s", err, stdout.String())

@@ -29,6 +29,7 @@ func fixesRound35Repo(t *testing.T) string {
 // Batch round 35, operator Tag8: a tag sharing the lane's name does not
 // hide the lane.
 func TestALaneIsKnownBesideATagOfItsName(t *testing.T) {
+	t.Parallel()
 	root := fixesRound35Repo(t)
 	for _, args := range [][]string{{"checkout", "-q", "-b", fixesBranchPrefix + "x"}, {"tag", fixesBranchPrefix + "x"}} {
 		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
@@ -43,15 +44,11 @@ func TestALaneIsKnownBesideATagOfItsName(t *testing.T) {
 // Batch round 35, operator Path8: a tracked file deleted in a nested
 // module resolves in the module, not to a same-named file at the Git top.
 func TestADeletedNestedPathResolvesInTheModule(t *testing.T) {
+	t.Parallel()
 	root := fixesRound35Repo(t)
 	module := filepath.Join(root, "nested", "mod")
 	os.Remove(filepath.Join(module, "gone.go"))
-	wd, _ := os.Getwd()
-	if err := os.Chdir(module); err != nil {
-		t.Fatal(err)
-	}
-	defer os.Chdir(wd)
-	rel, err := lanePath(filepath.Join(root, "nested"), "gone.go")
+	rel, err := lanePath(module, filepath.Join(root, "nested"), "gone.go")
 	if err != nil || rel != "mod/gone.go" {
 		t.Fatalf("Path8: the deleted module file resolved to %q (%v)", rel, err)
 	}

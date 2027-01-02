@@ -31,6 +31,7 @@ func unattributedEvidenceFixture(t *testing.T, sets string) string {
 }
 
 func TestCloseoutPlanNamesTheMissingTrailerOnce(t *testing.T) {
+	t.Parallel()
 	root := unattributedEvidenceFixture(t, "[]")
 	_, out := runPose(t, root, "close", "spec:bundle", "--plan")
 	if !strings.Contains(out, "`POSE-Spec: bundle`") || !strings.Contains(out, "pose artifact-check --spec bundle") {
@@ -43,6 +44,7 @@ func TestCloseoutPlanNamesTheMissingTrailerOnce(t *testing.T) {
 
 // A change set gives the bundle design evidence, which is not a validation result.
 func TestDerivedEvidenceIsNotValidation(t *testing.T) {
+	t.Parallel()
 	root := unattributedEvidenceFixture(t, `[{"id":"cs-bundle","spec":"bundle","selector":"range:a..b","base":"a","head":"b","resolved_base":"a","resolved_head":"b","paths":[{"action":"modified","path":"pose-mcp/main.go"}]}]`)
 	_, out := runPose(t, root, "close", "spec:bundle", "--plan")
 	if !strings.Contains(out, "no passed structured validation evidence") {

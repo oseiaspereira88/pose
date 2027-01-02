@@ -11,6 +11,7 @@ import (
 // Batch round 28, Close9StagedObservation: a staged state that cannot be
 // observed stops the commit before anything is added or reset.
 func TestAnUnobservableIndexStopsTheCommitUntouched(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, args := range [][]string{{"init", "-q"}, {"config", "user.email", "t@example.invalid"}, {"config", "user.name", "t"}} {
 		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
@@ -37,6 +38,7 @@ func TestAnUnobservableIndexStopsTheCommitUntouched(t *testing.T) {
 // pose-index-commits-carry-pose-index R1: the batch and close producers
 // refuse to put anything but the index set in a POSE-Index commit.
 func TestAnIndexCommitTakesOnlyTheIndexSet(t *testing.T) {
+	t.Parallel()
 	root := commitFixtureRepo(t)
 	if _, err := commitIndexPaths(root, []string{"a.txt"}, "chore(pose): index"); err == nil || !strings.Contains(err.Error(), "not a file of the index set") {
 		t.Fatalf("R1: a file outside the index set went in an index commit: %v", err)

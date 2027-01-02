@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/harne8/pose-mcp/internal/delivery"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -41,13 +42,10 @@ func TestThePopulatedCollectorForwardsTheBypass(t *testing.T) {
 	}
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "index")
-	if _, set := renderingGitEnv(); set {
-		t.Skip("the test environment sets a Git variable")
-	}
 	os.WriteFile(filepath.Join(root, "src", "alpha.txt"), []byte("two\n"), 0o644)
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "untagged edit")
-	blob, err := gitOutputBounded(root, 4096, "rev-parse", "HEAD~2:src/alpha.txt")
+	blob, err := delivery.DirectOutput(root, 4096, "rev-parse", "HEAD~2:src/alpha.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,12 +53,9 @@ func TestThePopulatedCollectorForwardsTheBypass(t *testing.T) {
 	if err := os.Remove(filepath.Join(root, ".git", "objects", id[:2], id[2:])); err != nil {
 		t.Skipf("the blob is not loose: %v", err)
 	}
-	if guard, safe := patchReuseState(nil, root); !safe {
-		t.Skipf("reuse is not safe here: %s", guard)
-	}
 	alpha := func() string {
 		var b strings.Builder
-		for _, set := range publishedChangeSetsUnconditionalIn(nil, root) {
+		for _, set := range publishedChangeSets(t, root) {
 			if set.Spec == "alpha" {
 				b.WriteString(set.ID + " " + set.DiffDigest + " " + set.DiffRendering + "\n")
 			}

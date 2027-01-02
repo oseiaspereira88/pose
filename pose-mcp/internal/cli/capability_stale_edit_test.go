@@ -31,6 +31,7 @@ Prose commentary for alpha, must survive untouched.
 `
 
 func TestAddStaleMark_InsertsAtEndOfBulletBlockPreservingProse(t *testing.T) {
+	t.Parallel()
 	trigger := pose.StaleTrigger{Since: "2026-07-23T10:00:00Z", Trigger: "spec:closeout-demo", Hits: []string{"component:x"}}
 	updated, err := addStaleMark(staleEditFixture, "alpha", trigger)
 	if err != nil {
@@ -52,6 +53,7 @@ func TestAddStaleMark_InsertsAtEndOfBulletBlockPreservingProse(t *testing.T) {
 }
 
 func TestAddStaleMark_SameTriggerReplacesInPlace(t *testing.T) {
+	t.Parallel()
 	first := pose.StaleTrigger{Since: "2026-07-23T10:00:00Z", Trigger: "spec:closeout-demo", Hits: []string{"component:x"}}
 	updated, err := addStaleMark(staleEditFixture, "alpha", first)
 	if err != nil {
@@ -73,6 +75,7 @@ func TestAddStaleMark_SameTriggerReplacesInPlace(t *testing.T) {
 }
 
 func TestAddStaleMark_DifferentTriggerAccumulates(t *testing.T) {
+	t.Parallel()
 	updated, err := addStaleMark(staleEditFixture, "alpha", pose.StaleTrigger{Since: "2026-07-23T10:00:00Z", Trigger: "spec:one"})
 	if err != nil {
 		t.Fatal(err)
@@ -91,12 +94,14 @@ func TestAddStaleMark_DifferentTriggerAccumulates(t *testing.T) {
 }
 
 func TestAddStaleMark_UnknownMechanismErrors(t *testing.T) {
+	t.Parallel()
 	if _, err := addStaleMark(staleEditFixture, "ghost", pose.StaleTrigger{Since: "2026-07-23T10:00:00Z", Trigger: "spec:x"}); err == nil {
 		t.Fatal("unknown mechanism must error")
 	}
 }
 
 func TestClearStaleMarks_RemovesOnlyThatMechanismsMarks(t *testing.T) {
+	t.Parallel()
 	withMarks, err := addStaleMark(staleEditFixture, "alpha", pose.StaleTrigger{Since: "2026-07-23T10:00:00Z", Trigger: "spec:x"})
 	if err != nil {
 		t.Fatal(err)
@@ -128,6 +133,7 @@ func TestClearStaleMarks_RemovesOnlyThatMechanismsMarks(t *testing.T) {
 }
 
 func TestClearStaleMarks_NoMarksReportsFalse(t *testing.T) {
+	t.Parallel()
 	_, didClear, err := clearStaleMarks(staleEditFixture, "alpha")
 	if err != nil {
 		t.Fatal(err)

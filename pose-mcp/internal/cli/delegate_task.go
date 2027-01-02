@@ -25,8 +25,9 @@ import (
 
 const delegateTaskUsage = "pose delegate task <prompt-file|-> [--cd <dir>] [--agent auto|<name>] [--access read|sandboxed|write|full] [--add-dir <dir>]... [--effort <level>] [--no-network] [--record] [--session <id>] [--label <name>] [--lead <vendor>] [--detach] [--dry-run] [--json]"
 
-func cmdDelegateTask(root string, args []string, stdout, stderr io.Writer) int {
+func (inv Invocation) cmdDelegateTask(root string, args []string, stdout, stderr io.Writer) int {
 	f, problem := parseDelegateFlags(args, "--cd", "--add-dir", "--effort", "--no-network", "--record", "--detach", "--session")
+	inv.placeDelegateFiles(&f)
 	switch {
 	case problem != "":
 	case f.session != "" && (f.agent == "" || f.agent == "auto"):
@@ -48,8 +49,12 @@ func cmdDelegateTask(root string, args []string, stdout, stderr io.Writer) int {
 	// message, as a resumed task does.
 	prompt := posemodel.DelegationTaskContinueMessage
 	if len(f.positional) == 1 {
+		file := f.positional[0]
+		if file != "-" {
+			file = inv.path(file)
+		}
 		var err error
-		if prompt, err = readDelegatePrompt(f.positional[0]); err != nil {
+		if prompt, err = readDelegatePrompt(file); err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, "task", 2, err)
 		}
 	}

@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"github.com/harne8/pose-mcp/internal/delivery"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -90,7 +91,7 @@ func TestTheJournalResolvesRenamesDirectoriesAndLayoutEndpoints(t *testing.T) {
 // pending fragment the release ledger refuses is not cleared by a move, and
 // an unreadable journal is reported.
 func TestTheJournalDoesNotOverrideTheLedgerAndReportsItsReadError(t *testing.T) {
-	fragment := pendingFragmentDir + "alpha.md"
+	fragment := delivery.PendingFragmentDir + "alpha.md"
 	claims := []ArtifactClaim{{Spec: "alpha", Action: "created", Path: fragment}}
 	if n, _ := relocationExistence(t, ArtifactPolicy{}, claims, []string{"docs/anywhere.md"}, []RelocationEntry{{From: fragment, To: "docs/anywhere.md"}}); n != 1 {
 		t.Fatalf("ReleaseLedgerBypass: a move cleared a fragment the ledger refused (%d)", n)
@@ -171,15 +172,15 @@ func TestAChainCarriesOneFileAndAForkStaysAFork(t *testing.T) {
 	same := func(p string) string { return p }
 	atC := func(p string) bool { return p == "C" }
 	idx := newRelocationIndex([]RelocationEntry{{From: "A", To: "B", Digest: "sha256:x"}, {From: "B", To: "C", Digest: "sha256:y"}}, same)
-	if to, ok := idx.relocatedDestination("A", atC); ok {
+	if to, ok := idx.Destination("A", atC); ok {
 		t.Fatalf("J12Chain: A resolved to %s through a hop that carried other bytes", to)
 	}
 	idx = newRelocationIndex([]RelocationEntry{{From: "A", To: "B", Digest: "sha256:x"}, {From: "B", To: "C", Digest: "sha256:x"}}, same)
-	if to, ok := idx.relocatedDestination("A", atC); !ok || to != "C" {
+	if to, ok := idx.Destination("A", atC); !ok || to != "C" {
 		t.Fatalf("a chain carrying one file did not resolve: %s %v", to, ok)
 	}
 	idx = newRelocationIndex([]RelocationEntry{{From: "A", To: "B", Digest: "sha256:x", untrusted: true}, {From: "A", To: "C", Digest: "sha256:x"}}, same)
-	if to, ok := idx.relocatedDestination("A", atC); ok {
+	if to, ok := idx.Destination("A", atC); ok {
 		t.Fatalf("J12Conflict: a committed fork was hidden and A resolved to %s", to)
 	}
 }
@@ -187,7 +188,7 @@ func TestAChainCarriesOneFileAndAForkStaysAFork(t *testing.T) {
 // Batch round 30, J12Ledger: a renamed claim whose new path is a pending
 // fragment is resolved by the release ledger, not cleared by a move.
 func TestARenamedPendingFragmentGoesThroughTheLedger(t *testing.T) {
-	fragment := pendingFragmentDir + "alpha.md"
+	fragment := delivery.PendingFragmentDir + "alpha.md"
 	renamed := []ArtifactClaim{{Spec: "alpha", Action: "renamed", OldPath: "docs/alpha.md", NewPath: fragment}}
 	n, graph := relocationExistence(t, ArtifactPolicy{}, renamed, []string{"docs/moved.md"}, []RelocationEntry{{From: fragment, To: "docs/moved.md"}})
 	if n != 1 {

@@ -14,6 +14,7 @@ import (
 // Batch round 31, N804: a named handoff to a same-model agent is refused
 // when the session level cannot be proved, as a named dispatch is.
 func TestAHandoffRefusesAnUnprovableSessionLevel(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
 	plan := posemodel.ReviewBundlePlan{ReviewerFloor: settingapi.ReviewerLevelSession}
@@ -38,6 +39,7 @@ func TestAHandoffRefusesAnUnprovableSessionLevel(t *testing.T) {
 // Batch round 31, N803: a legacy same-actor-separate-execution plan with
 // prefer any still takes an available other vendor before a listed twin.
 func TestALegacyPlanTakesAnotherVendorFirst(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
 	plan := posemodel.ReviewBundlePlan{Independence: "same-actor-separate-execution"}

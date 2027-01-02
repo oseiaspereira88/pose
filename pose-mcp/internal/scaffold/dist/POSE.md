@@ -60,6 +60,18 @@ using its project-relative path. Repeat the same selection with
 plan or incomplete coverage blocks the move. Archiving retains the bytes
 and records the relocation. No evidence is purged.
 
+Without `--select`, the command plans every note, report, checkpoint and
+investigation at once, and lists the bytes of each class it leaves alone. Each
+item says its action, its reason and how it is applied. `--apply --expect-plan
+DIGEST` runs the `batch` items, up to 64, and stops at the first one it cannot
+confirm. A checkpoint or a cache needs its own selection, a consolidation needs
+`pose storage disposition`, and a leftover under TMPDIR needs `pose cleanup`.
+
+Only an archived report older than 365 days is ever removed, and only when the
+current commit holds the same bytes, no recorded path resolves to it and no gap
+is open. `git restore --source=COMMIT PATH` takes it back. Elsewhere a gap bound
+to one scope blocks that scope alone; `coverage_gap` lists what is open.
+
 When POSE creates a result, the operation records its owner, class, byte
 count, completion and recovery action in memory. A stream grows as it is
 written. Completion describes the output, independently of the check verdict.
@@ -376,7 +388,7 @@ pose index [--verify]              # regenerate indexes as one generation (--ver
 pose report --task "..." [--outcome pass|fail|partial|skipped|unknown] [--since <ref>] [--git-stage] [...]
 pose amend <slug> [...]            # record an append-only spec amendment
 pose next <queue> [--claim --agent <id>] [--json]
-pose estimate [project|roadmap:slug|milestone:slug/id] [--json]
+pose estimate [project|roadmap:slug|milestone:slug/id] [--calibrate] [--json]
 pose trace-replay <slug> --commit <revision>  # run trusted code only
 pose start spec:<slug> [--json|--apply --digest <sha256> [--json]|--status [--json]|--cancel|--recover-lock <owner digest> [--json]]  # atomic start of a draft spec
 pose adopt --list | <capability> [--off|--decline|--defer --reason <text>] [--date YYYY-MM-DD] [--apply] | --request <act-id> [--apply]  # decide a capability from the catalog

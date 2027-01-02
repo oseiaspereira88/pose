@@ -10,6 +10,7 @@ import (
 // validate as an operand, not read as an option, so the batch and the close
 // regenerate it.
 func TestADashedResultsPathIsAnOperand(t *testing.T) {
+	t.Parallel()
 	root, _ := installedInstance(t)
 	if code, out := runPose(t, root, "validate", "--tolerant", "--json-out", "--results.json"); code != 2 {
 		t.Fatalf("the raw dashed path was not refused as an option (%d): %s", code, out)

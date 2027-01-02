@@ -53,7 +53,7 @@ func TestReleaseVersionSourceRejectsUnsafeOrMalformedSources(t *testing.T) {
 	writeSourceFile(t, root, "MULTI", "1.0.0\n2.0.0\n")
 	writeSourceFile(t, root, "WORD", "next\n")
 	writeSourceFile(t, root, "PRE", "1.0.0-rc.1\n")
-	writeSourceFile(t, root, "BIG", strings.Repeat("1", releaseVersionTextLimit+1))
+	writeSourceFile(t, root, "BIG", strings.Repeat("1", int(ReleaseVersionSource{Kind: ReleaseVersionSourceText}.Limit())+1))
 	writeSourceFile(t, root, "obj.json", `{"version":3,"other":"1.0.0"}`)
 	writeSourceFile(t, root, "list.json", `[1]`)
 	if err := os.MkdirAll(filepath.Join(root, "adir"), 0o755); err != nil {

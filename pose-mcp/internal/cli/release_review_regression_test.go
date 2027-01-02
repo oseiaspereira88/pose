@@ -36,6 +36,7 @@ func checkDoc(t *testing.T, root string) map[string]any {
 
 // F07: a branch that carries the name of a release is not its tag.
 func TestF07ABranchWithTheNameOfATagIsNotATag(t *testing.T) {
+	t.Parallel()
 	root := cliReleaseRepo(t)
 	relGitCLI(t, root, "branch", "v1.0.0")
 	doc := checkDoc(t, root)
@@ -46,6 +47,7 @@ func TestF07ABranchWithTheNameOfATagIsNotATag(t *testing.T) {
 
 // F08: a policy that moved after the tag does not invalidate the cut the tag holds.
 func TestF08ALaterPolicyDoesNotInvalidateATaggedCut(t *testing.T) {
+	t.Parallel()
 	root := cliReleaseRepo(t)
 	relGitCLI(t, root, "tag", "v1.0.0")
 	writeCloseoutCLIFile(t, root, ".pose/policy/release.json", `{"schema_version":1,"adopted_at":"","tag_pattern":"","allow_empty":true,"legacy_cutoff":"","provider":"","repository":"","require_verification":false,"version_source":{"path":"VERSION","kind":"text"}}`)
@@ -59,6 +61,7 @@ func TestF08ALaterPolicyDoesNotInvalidateATaggedCut(t *testing.T) {
 
 // F09: the cut of the working tree is the cut of the tag.
 func TestF09TheWorkingTreeMustBeTheCutOfTheTag(t *testing.T) {
+	t.Parallel()
 	root := cliReleaseRepo(t)
 	relGitCLI(t, root, "tag", "v1.0.0")
 	body := "---\nspec: alpha\ncategory: added\nbreaking: false\n---\n\nSomething else.\n"
@@ -75,6 +78,7 @@ func TestF09TheWorkingTreeMustBeTheCutOfTheTag(t *testing.T) {
 
 // F05: an event cannot state that a tag is the release when the tag's tree is not an intact one.
 func TestF05RecordRefusesATagWhoseTreeIsNotIntact(t *testing.T) {
+	t.Parallel()
 	// Control: the same record about an intact tag is accepted.
 	good := cliReleaseRepo(t)
 	relGitCLI(t, good, "tag", "v1.0.0")
@@ -151,6 +155,7 @@ func preparedEngineReleaseWith(t *testing.T, empty bool) (root, target string) {
 
 // R2-F08: a manifest that is there and is not valid is not written over.
 func TestR2PrepareDoesNotOverwriteAManifestItCannotRead(t *testing.T) {
+	t.Parallel()
 	root, target := preparedEngineReleaseWith(t, true)
 	path := filepath.Join(root, ".pose", "releases", target, "manifest.json")
 	raw, _ := os.ReadFile(path)
@@ -171,6 +176,7 @@ func TestR2PrepareDoesNotOverwriteAManifestItCannotRead(t *testing.T) {
 
 // R2-F04: the evidence of a candidate names the source and the kind of the policy of today.
 func TestR2PreparedEvidenceNamesTheSourceOfThePolicy(t *testing.T) {
+	t.Parallel()
 	root, target := preparedEngineRelease(t)
 	path := filepath.Join(root, ".pose", "releases", target, "manifest.json")
 	raw, _ := os.ReadFile(path)
@@ -182,7 +188,7 @@ func TestR2PreparedEvidenceNamesTheSourceOfThePolicy(t *testing.T) {
 	policy, _ := posemodel.LoadReleasePolicy(root)
 	forged := posemodel.NewReleaseManifest(target, manifest.PreviousVersion, manifest.PreparedAt, manifest.Fragments, policy, posemodel.LoadChangelogPolicy(root), evidence)
 	os.WriteFile(path, posemodel.CanonicalJSON(forged), 0o644)
-	gaps, _ := checkRelease(root, target)
+	gaps, _ := posemodel.ReleaseChecks(posemodel.Store{Root: root}).Gaps(target)
 	if !strings.Contains(strings.Join(gaps, ";"), "version evidence of the manifest names") {
 		t.Fatalf("a source the policy does not name passed: %v", gaps)
 	}
@@ -190,6 +196,7 @@ func TestR2PreparedEvidenceNamesTheSourceOfThePolicy(t *testing.T) {
 
 // R4-F03: prepared notes are the rendering of the frozen fragments, and `release notes` respects it.
 func TestR4PreparedNotesAreTheRenderingAndTheReaderRefusesOtherwise(t *testing.T) {
+	t.Parallel()
 	root, target := preparedEngineRelease(t)
 	manifestPath := filepath.Join(root, ".pose", "releases", target, "manifest.json")
 	raw, _ := os.ReadFile(manifestPath)
@@ -201,7 +208,7 @@ func TestR4PreparedNotesAreTheRenderingAndTheReaderRefusesOtherwise(t *testing.T
 	manifest.NotesDigest = posemodel.ReleaseDigest(other)
 	os.WriteFile(manifestPath, posemodel.CanonicalJSON(manifest), 0o644)
 	os.WriteFile(filepath.Join(root, ".pose", "changelogs", target+".md"), []byte(other), 0o644)
-	if gaps, _ := checkRelease(root, target); !strings.Contains(strings.Join(gaps, ";"), "not the rendering") {
+	if gaps, _ := posemodel.ReleaseChecks(posemodel.Store{Root: root}).Gaps(target); !strings.Contains(strings.Join(gaps, ";"), "not the rendering") {
 		t.Fatalf("notes that are not the rendering passed once their digest followed: %v", gaps)
 	}
 	var out, errOut bytes.Buffer
@@ -212,6 +219,7 @@ func TestR4PreparedNotesAreTheRenderingAndTheReaderRefusesOtherwise(t *testing.T
 
 // R4-F05: events that say the release was tagged, in a repository without the tag.
 func TestR4EventsThatNameATagThatIsNotThereAreAGap(t *testing.T) {
+	t.Parallel()
 	root := cliReleaseRepo(t)
 	writeCloseoutCLIFile(t, root, ".pose/releases/v1.0.0/events.jsonl", `{"schema_version":1,"version":"v1.0.0","state":"tagged","recorded_at":"2026-10-02T00:00:00Z","evidence":{"schema_version":1,"provider":"github","repository":"o/r","version":"v1.0.0","tag":"v1.0.0","commit":"c"},"evidence_digest":"sha256:x"}`+"\n")
 	doc := checkDoc(t, root)
@@ -222,6 +230,7 @@ func TestR4EventsThatNameATagThatIsNotThereAreAGap(t *testing.T) {
 
 // R5-F04: a manifest that is a link to nowhere is not a place to write through.
 func TestR5PrepareDoesNotWriteThroughALostManifestLink(t *testing.T) {
+	t.Parallel()
 	root, target := preparedEngineReleaseWith(t, true)
 	path := filepath.Join(root, ".pose", "releases", target, "manifest.json")
 	os.Remove(path)
@@ -247,6 +256,7 @@ func releaseCheckerFor(root string) (*nativeChecker, *bytes.Buffer) {
 
 // R6-F03: a release inventory that is lost is not "no releases", in the checker and in the plan.
 func TestR6ALostReleaseInventoryIsNotNoReleases(t *testing.T) {
+	t.Parallel()
 	root, target := preparedEngineReleaseWith(t, true)
 	if err := os.RemoveAll(filepath.Join(root, ".pose", "releases")); err != nil {
 		t.Fatal(err)
@@ -257,13 +267,14 @@ func TestR6ALostReleaseInventoryIsNotNoReleases(t *testing.T) {
 	if checker, out := releaseCheckerFor(root); checker.errors == 0 || !strings.Contains(out.String(), "release inventory") {
 		t.Fatalf("the checker called a lost inventory sound: errors=%d %q", checker.errors, out.String())
 	}
-	if _, _, previous, _, err := releaseInputs(root, target); err == nil {
+	if _, _, previous, _, err := posemodel.ReleasePlans(posemodel.Store{Root: root}).ReleaseInputs(target); err == nil {
 		t.Fatalf("the plan took a lost inventory for no earlier release (previous=%q)", previous)
 	}
 }
 
 // R6-F05: the categories of a cut are the ones its policy held, not the ones the project allows today.
 func TestR6ACategoryAllowedWhenTheCutWasMadeIsNotRevalidated(t *testing.T) {
+	t.Parallel()
 	root, target := preparedEngineReleaseWith(t, false)
 	releaseGit(t, root, "init", "-q")
 	releaseGit(t, root, "add", ".")
@@ -278,6 +289,7 @@ func TestR6ACategoryAllowedWhenTheCutWasMadeIsNotRevalidated(t *testing.T) {
 // R6-F06: a prepared cut the project's version has passed is said, not failed; one that can still
 // happen is judged.
 func TestR6ASupersededPreparedCutIsAWarningAndALiveOneIsJudged(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeReleaseFixture(t, root, ".pose/policy/release.json", `{"schema_version":1,"adopted_at":"2026-08-03","provider":"github","repository":"owner/repo","allow_empty":true,"version_source":{"path":"VERSION","kind":"text"}}`)
 	writeReleaseFixture(t, root, "VERSION", "1.0.0\n")
@@ -324,6 +336,7 @@ func adoptedTaggedRelease(t *testing.T, beforeCommit ...func(string)) string {
 
 // R7-F01: the tag witnesses a release whose directory the working tree lost.
 func TestR7ATaggedReleaseWhoseDirectoryWasRemovedIsJudged(t *testing.T) {
+	t.Parallel()
 	for name, remove := range map[string]string{"one release": "v1.0.0", "whole inventory": ""} {
 		t.Run(name, func(t *testing.T) {
 			root := adoptedTaggedRelease(t)
@@ -342,6 +355,7 @@ func TestR7ATaggedReleaseWhoseDirectoryWasRemovedIsJudged(t *testing.T) {
 
 // R7-F02: a superseded cut is a warning only when it was never tagged and its journal is readable.
 func TestR7SupersededDoesNotMaskALostTagOrAnUnreadableJournal(t *testing.T) {
+	t.Parallel()
 	recorded := func(t *testing.T) string {
 		root := adoptedTaggedRelease(t)
 		head := strings.TrimSpace(gitOut(t, root, "rev-parse", "HEAD"))
@@ -371,6 +385,7 @@ func TestR7SupersededDoesNotMaskALostTagOrAnUnreadableJournal(t *testing.T) {
 
 // R8-F01: a release policy that disappeared does not switch the checker of governed releases off.
 func TestR8MissingAdoptedPolicyDoesNotDisableTheReleaseChecker(t *testing.T) {
+	t.Parallel()
 	dropPolicy := func(t *testing.T, root string) {
 		t.Helper()
 		for _, rel := range []string{".pose/policy/release.json", ".pose/release-policy.json"} {
@@ -412,6 +427,7 @@ func TestR8MissingAdoptedPolicyDoesNotDisableTheReleaseChecker(t *testing.T) {
 
 // R9-F01: with the policy gone, a loss on the way to the witnesses is an error, not "never adopted".
 func TestR9LostWitnessesOfAdoptionAreNotNoAdoption(t *testing.T) {
+	t.Parallel()
 	policy := ".pose/policy/release.json"
 	t.Run("inventory replaced by a lost link", func(t *testing.T) {
 		root := adoptedTaggedRelease(t)
@@ -519,6 +535,7 @@ func TestR9AVersionSourceThatCouldNotBeReReadIsNotApproved(t *testing.T) {
 
 // R10-F01: a tag list past the buffer of a line scanner is judged to its end.
 func TestR10ALongTagNameDoesNotStopTheTagLoop(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeReleaseFixture(t, root, ".pose/policy/release.json", `{"schema_version":1,"adopted_at":"2026-08-03","provider":"github","repository":"owner/repo","allow_empty":true,"version_source":{"path":"VERSION","kind":"text"}}`)
 	writeReleaseFixture(t, root, "VERSION", "1.0.0\n")
@@ -537,6 +554,7 @@ func TestR10ALongTagNameDoesNotStopTheTagLoop(t *testing.T) {
 
 // R10-F02: without a policy, a tag that is not a release version says nothing about adoption.
 func TestR10ATagThatIsNotAReleaseVersionDoesNotImposeGovernance(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeReleaseFixture(t, root, "VERSION", "1.0\n")
 	releaseGit(t, root, "init", "-q")
@@ -551,6 +569,7 @@ func TestR10ATagThatIsNotAReleaseVersionDoesNotImposeGovernance(t *testing.T) {
 
 // R10-F03: a repository whose gitdir was lost is a repository that could not be read.
 func TestR10ALostGitdirIsNotNoRepository(t *testing.T) {
+	t.Parallel()
 	root := adoptedTaggedRelease(t)
 	if err := os.RemoveAll(filepath.Join(root, ".pose", "releases")); err != nil {
 		t.Fatal(err)
@@ -559,19 +578,20 @@ func TestR10ALostGitdirIsNotNoRepository(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeReleaseFixture(t, root, ".git", "gitdir: "+filepath.Join(root, "gone")+"\n")
-	if gitUnavailableAt(root) {
+	if posemodel.GitNotARepository(root) {
 		t.Fatal("a lost gitdir was taken for no repository")
 	}
 	if checker, out := releaseCheckerFor(root); checker.errors == 0 {
 		t.Fatalf("a lost gitdir passed: %q", out.String())
 	}
 	bare := t.TempDir()
-	if !gitUnavailableAt(bare) {
+	if !posemodel.GitNotARepository(bare) {
 		t.Fatal("a directory with no repository was not recognised")
 	}
 }
 
 func TestReleaseBrokenNewerTagCannotOpenAfterAnOlderVerifiedRelease(t *testing.T) {
+	t.Parallel()
 	root := cliReleaseRepo(t)
 	relGitCLI(t, root, "tag", "v1.0.0")
 	head := strings.TrimSpace(gitOut(t, root, "rev-parse", "HEAD"))

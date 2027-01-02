@@ -31,12 +31,13 @@ func sealAndAttestCLIBundle(t *testing.T, root, reviewer string) {
 }
 
 func TestReviewSurfacesDiscloseDeclaredAssuranceOfAHumanLabel(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	sealAndAttestCLIBundle(t, root, "human:oseias")
 
 	run := func(args ...string) string {
 		var out, errOut bytes.Buffer
-		inDir(t, root, func() { Main(args, &out, &errOut) })
+		invocationIn(root).Main(args, &out, &errOut)
 		return out.String() + errOut.String()
 	}
 	plan := run("review-plan", "spec:bundle")
@@ -58,7 +59,7 @@ func TestReviewSurfacesDiscloseDeclaredAssuranceOfAHumanLabel(t *testing.T) {
 	}
 
 	var out, errOut bytes.Buffer
-	inDir(t, root, func() { Main([]string{"review", "verify", "spec:bundle", "--json"}, &out, &errOut) })
+	invocationIn(root).Main([]string{"review", "verify", "spec:bundle", "--json"}, &out, &errOut)
 	var verification posemodel.ReviewBundleVerification
 	if err := json.Unmarshal(out.Bytes(), &verification); err != nil {
 		t.Fatalf("%v: %s", err, out.String())

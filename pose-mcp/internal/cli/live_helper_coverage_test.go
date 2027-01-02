@@ -12,6 +12,7 @@ import (
 )
 
 func TestAssessIntegrationAndDebtPersistJSONArtifacts(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ command, report, state string }{
 		{"integrate", "integrations.md", "integrations.json"},
 		{"tech-debt", "technical-debt.md", "technical-debt.json"},
@@ -42,6 +43,7 @@ func TestAssessIntegrationAndDebtPersistJSONArtifacts(t *testing.T) {
 }
 
 func TestSinceDateParserCalendarRelativeAndInvalid(t *testing.T) {
+	t.Parallel()
 	got, err := parseSinceDate(" 2026-10-01 ")
 	if err != nil || got.Format(time.DateOnly) != "2026-10-01" {
 		t.Fatalf("calendar: %v %v", got, err)
@@ -60,6 +62,7 @@ func TestSinceDateParserCalendarRelativeAndInvalid(t *testing.T) {
 }
 
 func TestSuggestDomainUsesMostSpecificModuleAndSafeFallback(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeArtifactTestFile(t, root, ".pose/indexes/repo-map.json", `{"services":[{"path":"service","domain":"backend"},{"path":"service/web","language":"typescript"}]}`)
 	for _, tc := range []struct{ path, domain, source string }{
@@ -83,6 +86,7 @@ func TestSuggestDomainUsesMostSpecificModuleAndSafeFallback(t *testing.T) {
 }
 
 func TestDependencyStatusAndChildrenDistinguishTerminalStates(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeArtifactTestFile(t, root, ".pose/specs/2026-10-01-flat.md", "---\nslug: flat\nstatus: done\n---\n# Flat\n")
 	writeArtifactTestFile(t, root, ".pose/specs/folder/spec.md", "---\nslug: folder\nstatus: in-progress\n---\n# Folder\n")

@@ -50,6 +50,14 @@ Compor os provedores de manutenção em um planejador por classe. Separar simula
 - created: pose-mcp/internal/pose/storage_cleanup.go
 - created: pose-mcp/internal/pose/storage_cleanup_test.go
 - created: pose-mcp/internal/cli/storage_cleanup.go
+- created: pose-mcp/internal/cli/storage_cleanup_batch.go
+- created: pose-mcp/internal/cli/storage_cleanup_batch_test.go
+- created: pose-mcp/internal/pose/storage_cleanup_batch.go
+- modified: pose-mcp/internal/pose/storage_classes.go
+- modified: pose-mcp/internal/pose/storage_maintenance.go
+- modified: pose-mcp/internal/pose/storage_residue.go
+- modified: pose-mcp/internal/cli/knowledge_purge_round32_test.go
+- created: .pose/project/changelogs/unreleased/pose-storage-cleanup-plans.md
 - created: pose-mcp/internal/cli/storage_cleanup_test.go
 - modified: pose-mcp/internal/cli/maintenance.go
 - modified: pose-mcp/internal/cli/dora_events.go
@@ -65,18 +73,34 @@ Compor os provedores de manutenção em um planejador por classe. Separar simula
 
 ## 4. Tasks
 
-- [ ] Especificar seleção, quarentena e erro por item.
-- [ ] Integrar os provedores com testes de simulação sem escrita.
-- [ ] Ensaiar restauração e reconciliação.
+- [x] Especificar seleção, quarentena e erro por item.
+- [x] Integrar os provedores com testes de simulação sem escrita.
+- [x] Ensaiar restauração e reconciliação.
 
-- [ ] Registrar o check `storage-cleanup-safety` na matriz e produzir resultado estruturado com proveniência da revisão candidata.
+- [x] Registrar o check `storage-cleanup-safety` na matriz e produzir resultado estruturado com proveniência da revisão candidata.
 
 ## 5. Decisions
 
 O relatório de uma simulação não é credencial. Cada escrita revalida a autoridade e a seleção.
 
+### Decision D1
+- Basis: R1, R3
+- Só relatório arquivado há mais de 365 dias pode ser removido, e apenas se o commit do plano guarda os mesmos bytes. O Git já é a quarentena desse conteúdo, e outra cópia local não liberaria espaço. Notas são registros permanentes e não saem do arquivo.
+
+### Decision D2
+- Basis: R2
+- Uma lacuna ligada a um escopo bloqueia só o que depende dele, como manda a R3 de spec:pose-storage-reference-closure. Lacuna sem escopo bloqueia todo efeito. A remoção exige que não haja lacuna alguma.
+
+### Decision D3
+- Basis: R1
+- Consolidar aparece no plano sem aplicação. O destino é escolha de uma pessoa, em `pose storage disposition`. Caches e temporários continuam com a coleta automática até spec:pose-storage-housekeeping.
+
 ## 6. Validation
 ### Execution log
+
+- self-review: at=2027-01-01T14:15:50Z session=same passes=1 findings=3 fixed=3 stop=clean
+
+2027-01-01 · R1, R2, R3 e R5. Sem `--select`, a prévia reúne notas, relatórios, checkpoints e investigações, e cada item tem o digest da sua prévia individual. O lote para no primeiro item não confirmado e registra o estado de cada um. Medição neste repositório em 11 s: 139 itens com ação, 209 mantidos. A limpeza segue bloqueada no ambiente desta execução por 11 referências ao projeto Harne8, que não está acessível nele. A revisão própria corrigiu três pontos: item mantido aparecia como bloqueado por cobertura, a prévia conferia o fechamento de cada checkpoint mesmo sem poder agir (27 s) e os arquivos `.gitkeep` e `vision.json` não tinham produtor, o que bloqueava tudo.
 
 2026-12-31 · A validação da integração detectou a referência gerada desatualizada. Os dois manuais e suas cópias distribuídas voltaram a listar --restore conforme o parser e a ajuda de storage cleanup. python3 docs-site/reference.py passou após a regeneração.
 
@@ -102,11 +126,11 @@ sem resultado selado. Faltam ensaios de interrupção e falta de espaço.
 
 ### Requirement trace
 
-- R1 [deferred-integration: faltam consolidação e planejamento conjunto] test:TestStorageCleanupSafety
-- R2 [deferred-integration: falta conferir propriedade para outros provedores] test:TestStorageCleanupReplacement test:TestStorageCleanupSharedDocument
-- R3 [deferred-integration: faltam quarentena e falhas após cada efeito] test:TestStorageCleanupConfined test:TestStorageCleanupAfterEffects
+- R1 [satisfied] test:TestStorageCleanupSafety test:TestStorageCleanupBatchPlansEveryProvider
+- R2 [satisfied] test:TestStorageCleanupReplacement test:TestStorageCleanupSharedDocument test:TestStorageCleanupBatchStopsAtTheFirstUnconfirmedItem test:TestStorageCleanupRemovalKeepsWhatItCannotProve test:TestStorageCleanupGapReachesItsScopes
+- R3 [satisfied] test:TestStorageCleanupConfined test:TestStorageCleanupAfterEffects test:TestStorageCleanupBatchStopsAtTheFirstUnconfirmedItem test:TestStorageCleanupRemovalAfterTheClaim test:TestStorageCleanupTerminalCheckpoint
 - R4 [satisfied] test:TestStorageCleanupListingsCreateNothing
-- R5 [deferred-integration: diagnóstico em arquivo e checkpoint, demais provedores pendentes] test:TestStorageCleanupSafety test:TestStorageCleanupAfterEffects test:TestStorageCleanupTerminalCheckpoint test:TestStorageResidueReplayAfterRevisionChange
+- R5 [satisfied] test:TestStorageCleanupSafety test:TestStorageCleanupAfterEffects test:TestStorageCleanupTerminalCheckpoint test:TestStorageCleanupBatchStopsAtTheFirstUnconfirmedItem test:TestStorageCleanupDiagnosticConflict test:TestStorageResidueReplayAfterRevisionChange
 
 
 ### Strategy
@@ -118,4 +142,7 @@ Execute `pose lint-spec pose-storage-cleanup-plans --strict --ready-check`. Ante
 ## 7. Final Report
 
 ### Delivered scope
-Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.
+`pose storage cleanup` planeja todos os candidatos de uma vez e aplica em lote arquivamentos e remoções verificadas, com estado por item.
+
+### Residual risk
+A limpeza real de um projeto com referências federadas só foi ensaiada em fixtures. Falta executá-la onde os projetos referenciados estejam acessíveis.

@@ -3,25 +3,27 @@ package cli
 import (
 	"bytes"
 	"context"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"strings"
 	"testing"
 )
 
 func TestValidationConcurrentOutputLimits(t *testing.T) {
+	t.Parallel()
 	var matrix validationMatrix
 	matrix.Defaults.MaxOutputBytes = 128
 	var buf bytes.Buffer
 	progress := &validationProgress{out: &buf}
-	var entries []*validationEntry
+	var entries []*valcap.Entry
 	for _, name := range []string{"first", "second"} {
-		entries = append(entries, &validationEntry{check: validationCheck{Name: name, Program: "sh", Args: []string{"-c", "printf '%01000d' 1"}}, done: make(chan struct{}), moduleDir: t.TempDir(), progress: progress})
+		entries = append(entries, &valcap.Entry{Check: validationCheck{Name: name, Program: "sh", Args: []string{"-c", "printf '%01000d' 1"}}, Dir: t.TempDir()})
 	}
-	dispatchValidationEntries(context.Background(), entries, 2, matrix)
+	dispatchValidation(context.Background(), entries, 2, matrix, progress)
 	for _, entry := range entries {
-		if !strings.Contains(entry.result.Output, "output limit exceeded") {
-			t.Fatal(entry.result)
+		if !strings.Contains(entry.Result.Output, "output limit exceeded") {
+			t.Fatal(entry.Result)
 		}
-		if !strings.Contains(buf.String(), entry.check.Name) {
+		if !strings.Contains(buf.String(), entry.Check.Name) {
 			t.Fatal(buf.String())
 		}
 	}

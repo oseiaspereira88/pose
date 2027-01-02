@@ -9,6 +9,7 @@ import (
 )
 
 func TestStackForManifestFileRecognizesEveryMarker(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{
 		"package.json":     "node",
 		"go.mod":           "go",
@@ -47,6 +48,7 @@ func TestStackForManifestFileRecognizesEveryMarker(t *testing.T) {
 // independently of the shared function's own unit test above.
 
 func TestScanModulesDetectsSharedStacksAndTranslatesNodeLabel(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, "web", "package.json"), `{"name":"web"}`)
 	mustWrite(t, filepath.Join(root, "worker", "Cargo.toml"), "[package]\nname=\"worker\"\n")
@@ -78,6 +80,7 @@ func TestScanModulesDetectsSharedStacksAndTranslatesNodeLabel(t *testing.T) {
 }
 
 func TestDiscoverValidationModulesDetectsCloudflareWorkers(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, "edge-toml", "wrangler.toml"), "name = \"edge\"\n")
 	mustWrite(t, filepath.Join(root, "edge-json", "wrangler.json"), `{"name":"edge"}`)
@@ -99,6 +102,7 @@ func TestDiscoverValidationModulesDetectsCloudflareWorkers(t *testing.T) {
 }
 
 func TestInstallSeedsModuleMetadataForCloudflareWorkersModule(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	mustWrite(t, filepath.Join(repo, "edge", "wrangler.toml"), "name = \"edge\"\n")
 
@@ -140,6 +144,7 @@ func TestInstallSeedsModuleMetadataForCloudflareWorkersModule(t *testing.T) {
 }
 
 func TestStackManifestFixturesExpansion(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, "py-poetry", "poetry.lock"), "")
 	mustWrite(t, filepath.Join(root, "py-pipenv", "Pipfile"), "")

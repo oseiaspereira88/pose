@@ -18,9 +18,7 @@ func TestAnIntentToAddPathIsRefusedBeforeStaging(t *testing.T) {
 	git("add", "-N", "lib/new.go")
 	var code int
 	var out string
-	inDir(t, root, func() {
-		code, out = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: x", "lib/new.go")
-	})
+	code, out = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: x", "lib/new.go")
 	if code == 0 || !strings.Contains(out, "intent to add") {
 		t.Fatalf("N13: an intent-to-add path was committed or not named: %d %s", code, out)
 	}

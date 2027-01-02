@@ -13,6 +13,7 @@ import (
 // head and through another spec's commit; the run records the basis and that
 // commit, the brief lists it, and the run's checkout stands for its bundle.
 func TestDelegateReviewChecksOutTheBatchHead(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	agent := strings.Replace(roundsAgent("rounder", "other", false), `in=$(cat); echo \"session: rounds-sess-01\";`, `in=$(cat); echo \"session: rounds-sess-01\"; printf '%s' \"$in\" | grep -q '## Batch head checkout' && echo BATCH-SECTION;`, -1)
 	if !strings.Contains(agent, "BATCH-SECTION") {
@@ -59,6 +60,7 @@ func TestDelegateReviewChecksOutTheBatchHead(t *testing.T) {
 // A batch head that does not descend from the bundle's checkout is refused
 // before any run starts.
 func TestDelegateReviewRefusesABatchHeadOffTheBranch(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
 	bundle, _ := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:beta")
@@ -87,6 +89,7 @@ func batchRun(t *testing.T, root, scope string) (posemodel.ReviewRun, int, strin
 // named by id, holds the change set's content, and the run names the entry
 // whose checkout content differs from it.
 func TestBatchHeadRunsPastLaterSubjectEdits(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
 	older, _ := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:alpha")
@@ -118,6 +121,7 @@ func TestBatchHeadRunsPastLaterSubjectEdits(t *testing.T) {
 // Review round 1, F11: a batch run at the bundle's own commit is recorded as
 // part of the batch, with nothing in between.
 func TestBatchHeadAtTheBundlesOwnCommitIsRecorded(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
 	run, code, out := batchRun(t, root, "spec:beta")
@@ -129,6 +133,7 @@ func TestBatchHeadAtTheBundlesOwnCommitIsRecorded(t *testing.T) {
 // Review round 1, F2: a group pins one batch head and checks every member
 // before any starts.
 func TestBatchHeadGroupChecksEveryMemberFirst(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
 	alpha, _ := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:alpha")

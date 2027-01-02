@@ -11,6 +11,7 @@ import (
 )
 
 func TestValidate_ModuleOverridesRootModule(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	matrixDir := filepath.Join(root, ".pose", "indexes")
 	if err := os.MkdirAll(matrixDir, 0o755); err != nil {
@@ -58,6 +59,7 @@ func TestValidate_ModuleOverridesRootModule(t *testing.T) {
 }
 
 func TestSanitizeGoCheckArgs_FiltersNodeModules(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	nodeModulesDir := filepath.Join(root, "frontend", "node_modules", "somepkg")
 	if err := os.MkdirAll(nodeModulesDir, 0o755); err != nil {
@@ -76,6 +78,7 @@ func TestSanitizeGoCheckArgs_FiltersNodeModules(t *testing.T) {
 }
 
 func TestDiscoverValidationModules_IgnoresQwenWorktrees(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	paths := []string{
 		filepath.Join(root, "pose-mcp", "go.mod"),
@@ -107,6 +110,7 @@ func TestDiscoverValidationModules_IgnoresQwenWorktrees(t *testing.T) {
 // provenance digest and invalidated closed specs' review evidence on every
 // reindex.
 func TestDiscoverValidationModules_IgnoresFixtureDirectories(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	paths := []string{
 		filepath.Join(root, "service", "go.mod"),
@@ -139,6 +143,7 @@ func TestDiscoverValidationModules_IgnoresFixtureDirectories(t *testing.T) {
 // updating a real external repository whose entirely-gitignored vendored
 // subtree got module-metadata.json entries for its own internal structure.
 func TestDiscoverValidationModules_RespectsGitignore(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if out, err := exec.Command("git", "-C", root, "init", "-q").CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v: %s", err, out)
@@ -174,6 +179,7 @@ func TestDiscoverValidationModules_RespectsGitignore(t *testing.T) {
 // carrying AndroidManifest.xml must classify as "android", not the generic
 // "java" every other Gradle/Maven module gets.
 func TestDiscoverValidationModules_ClassifiesAndroidSeparatelyFromJava(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	androidManifest := filepath.Join(root, "app", "src", "main", "AndroidManifest.xml")
 	if err := os.MkdirAll(filepath.Dir(androidManifest), 0o755); err != nil {

@@ -192,6 +192,7 @@ func TestReviewDomainPreflightCLIImportAndMCPAgreeWithTheDomain(t *testing.T) {
 // V4: a legitimate negative recorded through the CLI does not need its
 // criteria to satisfy the approval bar.
 func TestReviewDomainPreflightCLIRecordsANegative(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	bundle, evidence := sealCLIBundle(t, root)
 	args := attestArgs(bundle.BundleID, evidence, "agent:reviewer", "--criterion", "correctness|finding|f1", "--finding", "f1|high|open|fix it|-")
@@ -212,6 +213,7 @@ func TestReviewDomainPreflightCLIRecordsANegative(t *testing.T) {
 // V6: the approval of a bundle that a newer seal superseded is refused by the
 // CLI write, and the existing artifacts stay.
 func TestReviewDomainPreflightCLIRefusesASupersededBundle(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	old, evidence := sealCLIBundle(t, root)
 	writeCloseoutCLIFile(t, root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"moduleOverrides":{"pose-mcp":{"checks":[{"name":"another-check","program":"true","severity":"required","evidenceClass":"unit"}]}}}`)
@@ -288,6 +290,7 @@ func refusalBlockers(output string) []string {
 // the domain's typed refusal: the same blockers the Store returns for the
 // attestation the command builds, all of them at once, nothing written.
 func TestReviewDomainPreflightCLISemanticRefusalsComeFromTheDomain(t *testing.T) {
+	t.Parallel()
 	validTools := []string{"artifact-check|-|passed|check:artifact|", "validate|pose-mcp|passed|validation:module|"}
 	for _, tc := range []struct {
 		name            string
@@ -352,6 +355,7 @@ func TestReviewDomainPreflightCLISemanticRefusalsComeFromTheDomain(t *testing.T)
 // trusted issuer, is refused by the import with the very blockers the CLI and
 // the Store report.
 func TestReviewDomainPreflightSignedImportAgreesOnSeveralDefects(t *testing.T) {
+	t.Parallel()
 	root, private, public := preflightIssuerFixture(t)
 	bundle, evidence := sealCLIBundle(t, root)
 	criteria := []string{"correctness|finding|f-nope|", "invented|passed|unit:x|"}
@@ -399,6 +403,7 @@ func TestReviewDomainPreflightSignedImportAgreesOnSeveralDefects(t *testing.T) {
 // alike; the approval bar is not the negative's. The same omissions on an
 // approval are refused by the domain, through the command.
 func TestReviewDomainPreflightNegativesOweNoApprovalAnswers(t *testing.T) {
+	t.Parallel()
 	t.Run("judgment criterion omitted", func(t *testing.T) {
 		root := judgmentReviewCLIFixture(t)
 		var out, errOut bytes.Buffer
@@ -465,6 +470,7 @@ func TestReviewDomainPreflightNegativesOweNoApprovalAnswers(t *testing.T) {
 // of them — and a legitimate negative about that bundle is recorded by the
 // command exactly as the Store records it.
 func TestReviewDomainPreflightCLISupersededBundleIsTheDomainsToJudge(t *testing.T) {
+	t.Parallel()
 	supersede := func(t *testing.T) (string, posemodel.ReviewBundle, string) {
 		t.Helper()
 		root := reviewBundleCLIFixture(t)
@@ -588,6 +594,7 @@ func structuralReviewCLIFixture(t *testing.T, root string) (posemodel.ReviewBund
 // negative carrying the same mapping is recorded by the command, the Store and
 // a signed import.
 func TestReviewDomainPreflightCLIMappingRationaleIsTheDomainsToJudge(t *testing.T) {
+	t.Parallel()
 	for _, disposition := range []string{posemodel.ReviewMappingMissingEvidence, posemodel.ReviewMappingNotApplicable, posemodel.ReviewMappingAcceptedRisk} {
 		t.Run(disposition, func(t *testing.T) {
 			root, private, public := preflightIssuerFixture(t)
@@ -663,6 +670,7 @@ func TestReviewDomainPreflightCLIMappingRationaleIsTheDomainsToJudge(t *testing.
 // explicitly named superseded bundle is prepared as named, its refusal
 // carrying supersession among the domain's other blockers.
 func TestReviewDomainPreflightAutoAttestPresentsTheDomainAdmission(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	policyPath := filepath.Join(root, ".pose/policy/review.json")
 	raw, err := os.ReadFile(policyPath)

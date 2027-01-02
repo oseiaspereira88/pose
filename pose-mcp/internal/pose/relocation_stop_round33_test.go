@@ -25,10 +25,10 @@ func TestAChainStopsOnlyAtACommittedFile(t *testing.T) {
 	entries := []RelocationEntry{{From: "old", To: "new", Digest: RelocationDirectoryDigest, Kind: "directory", origin: origin}}
 	tracked := func(p string) bool { return p == "new/x.md" || p == "new/other.md" }
 	idx := newRelocationIndex(entries, func(p string) string { return p })
-	if to, ok := idx.relocatedDestination("old/x.md", tracked); ok {
+	if to, ok := idx.Destination("old/x.md", tracked); ok {
 		t.Fatalf("N1501: a staged file resolved as the end of a committed directory move: %s", to)
 	}
-	if to, ok := idx.relocatedDestination("old/other.md", tracked); !ok || to != "new/other.md" {
+	if to, ok := idx.Destination("old/other.md", tracked); !ok || to != "new/other.md" {
 		t.Fatalf("a committed file under the move did not resolve: %s %v", to, ok)
 	}
 }

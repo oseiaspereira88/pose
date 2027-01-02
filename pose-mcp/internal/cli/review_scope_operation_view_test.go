@@ -83,6 +83,7 @@ func TestGovernanceReadViewScopeGlobalGateSerialAndParallelPreserveApprovals(t *
 }
 
 func TestGovernanceReadViewScopeGlobalGateDoesNotHideUnreviewedSibling(t *testing.T) {
+	t.Parallel()
 	root := d7CLIApprovedScopes(t)
 	writeCloseoutCLIFile(t, root, ".pose/specs/unreviewed/spec.md", "---\nslug: unreviewed\nstatus: done\ncreated_at: 2026-08-13\ncompleted_at: 2026-08-13\n---\n# Unreviewed\n")
 	count, output := d7CLIRunCloseoutGate(t, root, pose.NativeFiles())
@@ -123,6 +124,7 @@ func (f *d7CLIPolicyInterleaveFiles) Open(path string) (fs.File, error) {
 }
 
 func TestGovernanceReadViewScopeGlobalGateAuditsDisabledAndEmptyPolicyPaths(t *testing.T) {
+	t.Parallel()
 	for _, enabled := range []bool{false, true} {
 		t.Run(fmt.Sprint(enabled), func(t *testing.T) {
 			root := t.TempDir()
@@ -175,6 +177,7 @@ func (f *d7CLISelectionFiles) Open(path string) (fs.File, error) {
 }
 
 func TestGovernanceReadViewScopeGlobalGateAuditsSpecAndRoadmapEnumeration(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{"add-spec", "completion-date", "add-roadmap"} {
 		t.Run(kind, func(t *testing.T) {
 			root := t.TempDir()
@@ -209,6 +212,7 @@ func TestGovernanceReadViewScopeGlobalGateAuditsSpecAndRoadmapEnumeration(t *tes
 }
 
 func TestGovernanceReadViewScopeGlobalGateKeepsDomainFailureWithSelectionLoss(t *testing.T) {
+	t.Parallel()
 	root := closeoutCLIFixture(t)
 	if err := os.MkdirAll(filepath.Join(root, ".pose/roadmaps"), 0700); err != nil {
 		t.Fatal(err)

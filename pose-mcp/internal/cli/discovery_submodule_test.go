@@ -50,6 +50,7 @@ func submoduleWithIgnoredCache(t *testing.T) string {
 // `pose index` produced a diff that depended on who ran it (spec
 // pose-discovery-gitignore-inside-submodules).
 func TestScanModules_RespectsGitignoreInsideSubmodule(t *testing.T) {
+	t.Parallel()
 	root := submoduleWithIgnoredCache(t)
 
 	modules, manifests, _, _, readmes := scanModules(root)
@@ -73,6 +74,7 @@ func TestScanModules_RespectsGitignoreInsideSubmodule(t *testing.T) {
 }
 
 func TestDiscoverValidationModules_RespectsGitignoreInsideSubmodule(t *testing.T) {
+	t.Parallel()
 	root := submoduleWithIgnoredCache(t)
 
 	modules, err := discoverValidationModules(root)

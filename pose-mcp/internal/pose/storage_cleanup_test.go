@@ -39,3 +39,37 @@ func TestStorageCleanupConfined(t *testing.T) {
 		t.Fatal("linked archive")
 	}
 }
+
+// Batch round 32, N6: the journal's chains are resolved once per journal
+// content, not once per purge candidate.
+func TestThePurgeResolvesTheJournalOncePerContent(t *testing.T) {
+	root := storageProject(t, "proj.one", map[string]string{"knowledge/archive/note.md": "note"})
+	if _, err := Evidence(Store{Root: root}).RecordRelocation(".pose/knowledge/note.md", ".pose/knowledge/archive/note.md", "knowledge-archive"); err != nil {
+		t.Fatal(err)
+	}
+	if held, _ := JournalHolds(root, ".pose/knowledge/archive/a.md"); held || len(journalResolved.resolved) == 0 {
+		t.Fatal(held, journalResolved.resolved)
+	}
+	journalResolved.resolved[".pose/knowledge/archive/c.md"] = true
+	if held, _ := JournalHolds(root, ".pose/knowledge/archive/c.md"); !held {
+		t.Fatal("N6: the journal was resolved again for an unchanged content")
+	}
+}
+
+// A gap reaches the scopes that depend on it and no other. One with no scope
+// reaches them all.
+func TestStorageCleanupGapReachesItsScopes(t *testing.T) {
+	g := newStorageReferences("proj.one")
+	for _, id := range []string{"spec:a", "spec:b", "spec:other"} {
+		g.scopes[id] = &storageClock{}
+	}
+	g.link("spec:a", "spec:b")
+	g.loss("spec:a", "missing-identity")
+	if g.covers("spec:a") || g.covers("spec:b") || !g.covers("spec:other") || !g.covers("") {
+		t.Fatal(g.pins)
+	}
+	g.loss("", "remote-unavailable")
+	if g.covers("spec:other") || g.covers("") {
+		t.Fatal(g.pins)
+	}
+}

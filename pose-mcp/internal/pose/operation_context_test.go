@@ -317,7 +317,7 @@ func TestBoundCataloguesReopenAfterReview(t *testing.T) {
 		debt := debtReaderFor(v)
 		dependencies := specDependencyReaderFor(v)
 		acceptance := acceptanceCatalogueFor(v)
-		transfer := transferCatalogueFor(v)
+		transfer := transferProject(v)
 		action := actionSourceFor(v)
 		check = func(slug string, count int) {
 			t.Helper()
@@ -338,7 +338,10 @@ func TestBoundCataloguesReopenAfterReview(t *testing.T) {
 			}
 			for name, get := range map[string]func(string) (*Spec, error){
 				"debt": debt.spec, "dependencies": dependencies.spec,
-				"acceptance": acceptance.spec, "transfer": transfer.specs.Get, "action": action.spec,
+				"acceptance": acceptance.spec, "transfer": func(slug string) (*Spec, error) {
+					got, err := transfer.Spec(slug)
+					return &Spec{Slug: got.Slug}, err
+				}, "action": action.spec,
 			} {
 				got, err := get(slug)
 				if err != nil || got == nil || got.Slug != slug {

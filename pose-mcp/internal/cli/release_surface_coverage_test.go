@@ -20,6 +20,8 @@ import (
 	"testing"
 
 	"github.com/harne8/pose-mcp/internal/version"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 // releaseSurfaceFixture is a repository with one done spec and one pending
@@ -52,6 +54,7 @@ func runReleaseCmd(t *testing.T, root string, args ...string) (string, string, i
 // the three answers came from three different rules. Nothing had executed any
 // of them.
 func TestReleasePlanRecommendsFromTheFragmentsItReads(t *testing.T) {
+	t.Parallel()
 	target := "v" + version.ReleaseBase()
 	for _, tc := range []struct {
 		category string
@@ -98,6 +101,7 @@ func TestReleasePlanRecommendsFromTheFragmentsItReads(t *testing.T) {
 // A plan that consumed the fragments would make `prepare` a no-op and the
 // pending queue would empty without a manifest. Nothing asserted it does not.
 func TestReleasePlanLeavesThePendingFragmentAlone(t *testing.T) {
+	t.Parallel()
 	root := releaseSurfaceFixture(t, "added", false)
 	before, _, code := runReleaseCmd(t, root, "status", "--json")
 	if code != 0 {
@@ -115,6 +119,7 @@ func TestReleasePlanLeavesThePendingFragmentAlone(t *testing.T) {
 // `release status` is how an operator asks what is pending and what shipped.
 // Both halves were unexecuted, so "it reports the queue" was an assumption.
 func TestReleaseStatusReportsThePendingQueue(t *testing.T) {
+	t.Parallel()
 	root := releaseSurfaceFixture(t, "fixed", false)
 	out, errOut, code := runReleaseCmd(t, root, "status", "--json")
 	if code != 0 {
@@ -141,6 +146,7 @@ func TestReleaseStatusReportsThePendingQueue(t *testing.T) {
 // An invalid version has to be refused before anything reads a policy, or the
 // error an operator sees is about the wrong thing.
 func TestReleaseStatusRefusesAVersionThatIsNotOne(t *testing.T) {
+	t.Parallel()
 	root := releaseSurfaceFixture(t, "fixed", false)
 	_, errOut, code := runReleaseCmd(t, root, "status", "--version", "not-a-version")
 	if code == 0 {
@@ -155,6 +161,7 @@ func TestReleaseStatusRefusesAVersionThatIsNotOne(t *testing.T) {
 // resolves from. The case that matters is the one lexicographic ordering gets
 // wrong, which is exactly what a numeric comparison exists for.
 func TestVersionLessOrdersNumericallyNotLexicographically(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		a, b string
 		want bool
@@ -168,8 +175,8 @@ func TestVersionLessOrdersNumericallyNotLexicographically(t *testing.T) {
 		// of a higher version.
 		{"v1.0.0-rc1", "v1.1.0", true},
 	} {
-		if got := versionLess(tc.a, tc.b); got != tc.want {
-			t.Errorf("versionLess(%q, %q) = %v, want %v", tc.a, tc.b, got, tc.want)
+		if got := posemodel.CompareReleasePrecedence(tc.a, tc.b) < 0; got != tc.want {
+			t.Errorf("CompareReleasePrecedence(%q, %q) < 0 = %v, want %v", tc.a, tc.b, got, tc.want)
 		}
 	}
 }
@@ -177,6 +184,7 @@ func TestVersionLessOrdersNumericallyNotLexicographically(t *testing.T) {
 // confinedProjectPath is what keeps a path out of a release artifact from
 // reaching outside the repository. It had no test at all.
 func TestConfinedProjectPathRefusesEveryWayOut(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeReleaseFixture(t, root, "inside/keep.txt", "x\n")
 
@@ -203,9 +211,10 @@ func TestConfinedProjectPathRefusesEveryWayOut(t *testing.T) {
 	}
 }
 
-// resolveReleaseTag must answer with a commit or not at all: a tag that does
+// ResolveReleaseTag must answer with a commit or not at all: a tag that does
 // not resolve is what a release must refuse to be cut from.
 func TestResolveReleaseTagOnlyAnswersForARealTag(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	releaseGit(t, root, "-C", root, "init", "-q")
 	writeReleaseFixture(t, root, "file.txt", "x\n")
@@ -213,14 +222,14 @@ func TestResolveReleaseTagOnlyAnswersForARealTag(t *testing.T) {
 	releaseGit(t, root, "-C", root, "commit", "-q", "-m", "first")
 	releaseGit(t, root, "-C", root, "tag", "v9.9.9")
 
-	commit, ok := resolveReleaseTag(root, "v9.9.9")
-	if !ok {
-		t.Fatalf("a real tag did not resolve: %q", commit)
+	commit, _, err := posemodel.ResolveReleaseTag(root, "v9.9.9")
+	if err != nil {
+		t.Fatalf("a real tag did not resolve: %v", err)
 	}
 	if len(commit) != 40 {
 		t.Errorf("commit=%q, want a full object name", commit)
 	}
-	if _, ok := resolveReleaseTag(root, "v0.0.0-absent"); ok {
+	if _, _, err := posemodel.ResolveReleaseTag(root, "v0.0.0-absent"); err == nil {
 		t.Error("a tag that does not exist resolved")
 	}
 }
@@ -242,9 +251,9 @@ func preparedReleaseFixture(t *testing.T) (root, target, commit string) {
 	releaseGit(t, root, "add", ".")
 	releaseGit(t, root, "commit", "-q", "-m", "release "+target)
 	releaseGit(t, root, "tag", target)
-	resolved, ok := resolveReleaseTag(root, target)
-	if !ok {
-		t.Fatalf("the fixture tag did not resolve: %q", resolved)
+	resolved, _, err := posemodel.ResolveReleaseTag(root, target)
+	if err != nil {
+		t.Fatalf("the fixture tag did not resolve: %v", err)
 	}
 	return root, target, resolved
 }
@@ -253,6 +262,7 @@ func preparedReleaseFixture(t *testing.T) (root, target, commit string) {
 // nothing. Both answers matter: a prepared snapshot is valid, and --strict is
 // what turns a gap into a refusal rather than a note.
 func TestReleaseCheckAnswersForAPreparedSnapshotAndRefusesUnderStrict(t *testing.T) {
+	t.Parallel()
 	root, target, commit := preparedReleaseFixture(t)
 
 	out, errOut, code := runReleaseCmd(t, root, "check", "--version", target, "--json")
@@ -286,6 +296,7 @@ func TestReleaseCheckAnswersForAPreparedSnapshotAndRefusesUnderStrict(t *testing
 // anything else. The refusal is the half that matters: notes read from a stale
 // file are notes that describe a different release.
 func TestReleaseNotesEmitsTheFrozenSnapshotAndRefusesAStaleOne(t *testing.T) {
+	t.Parallel()
 	root, target, _ := preparedReleaseFixture(t)
 
 	out, errOut, code := runReleaseCmd(t, root, "notes", "--version", target)
@@ -307,6 +318,7 @@ func TestReleaseNotesEmitsTheFrozenSnapshotAndRefusesAStaleOne(t *testing.T) {
 // The rule that keeps a release record honest: evidence has to name the commit
 // the tag actually points at. Nothing had ever executed it.
 func TestReleaseRecordRefusesEvidenceThatDoesNotMatchTheTag(t *testing.T) {
+	t.Parallel()
 	root, target, commit := preparedReleaseFixture(t)
 
 	evidence := func(c string) string {
@@ -340,6 +352,7 @@ func TestReleaseRecordRefusesEvidenceThatDoesNotMatchTheTag(t *testing.T) {
 // so while the last release is unverified. That refusal was unexecuted, which
 // makes it the one worth pinning.
 func TestReleaseOpenNextRefusesWhileTheLastReleaseIsUnverified(t *testing.T) {
+	t.Parallel()
 	root, target, _ := preparedReleaseFixture(t)
 
 	_, errOut, code := runReleaseCmd(t, root, "open-next", "--version", "v99.98.97")

@@ -41,6 +41,7 @@ func TestARecreatedSourceKeepsTheOriginalBesideIt(t *testing.T) {
 // Batch round 39, knowledge Save9: each move's undo puts the original
 // beside a save that recreated its source, and says where.
 func TestEachUndoLandsBesideARecreatedSource(t *testing.T) {
+	t.Parallel()
 	for name, move := range archiveMoves {
 		t.Run(name, func(t *testing.T) {
 			root, note := archiveFixture(t)

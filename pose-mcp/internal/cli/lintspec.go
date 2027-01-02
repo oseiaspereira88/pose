@@ -288,7 +288,7 @@ func siblingSpecStatus(specsDir, slug string) string {
 
 // lintFollowupDisposition mirrors lint_followup_disposition: returns the
 // disposition ("" when absent) and an error message ("" when valid).
-func lintFollowupDisposition(content string, knownSlugs map[string]bool, currentSlug string, locale cliLocale) (string, string) {
+func lintFollowupDisposition(root, content string, knownSlugs map[string]bool, currentSlug string, locale cliLocale) (string, string) {
 	m := dispositionRE.FindStringSubmatch(content)
 	if m == nil {
 		return "", cliText(locale, "missing disposition (expected [open|spawned|covered|duplicate|done|wont-do] prefix)", "sem disposição (esperado prefixo [open|spawned|covered|duplicate|done|wont-do])")
@@ -305,7 +305,7 @@ func lintFollowupDisposition(content string, knownSlugs map[string]bool, current
 		return disposition, fmt.Sprintf(cliText(locale, "disposition [%s] requires a %s (use [%s: <%s>])", "disposição [%s] exige %s (use [%s: <%s>])"), disposition, kind, disposition, kind)
 	}
 	if knownSlugs != nil && dispositionSlugTargeted[disposition] && strings.HasPrefix(target, "xref:") {
-		if reason := lintQualifiedFollowupTarget(target); reason != "" {
+		if reason := lintQualifiedFollowupTarget(root, target); reason != "" {
 			return disposition, fmt.Sprintf(cliText(locale, "disposition [%s: %s] %s", "disposição [%s: %s] %s"), disposition, target, reason)
 		}
 		return disposition, ""
@@ -326,17 +326,13 @@ func lintFollowupDisposition(content string, knownSlugs map[string]bool, current
 // is: a bound project must hold the spec. An unbound project is not evidence
 // that the spec is missing — the other repository is simply not here — so the
 // target is accepted, and verified wherever both projects are bound.
-func lintQualifiedFollowupTarget(target string) string {
+func lintQualifiedFollowupTarget(root, target string) string {
 	ref, err := posepkg.ParseArtifactRef(target)
 	if err != nil {
 		return "is not a valid qualified reference (xref:<project>/spec:<slug>)"
 	}
 	if ref.Kind != "spec" {
 		return "names a " + ref.Kind + "; only a spec can take over a follow-up"
-	}
-	root, err := projectRoot()
-	if err != nil {
-		return ""
 	}
 	resolver, project, err := posepkg.EnvironmentArtifactResolver(root, "")
 	if err != nil {
@@ -452,7 +448,6 @@ type lintInputs struct {
 	project  string
 	roots    map[string]string
 	slugs    map[string]map[string]bool
-	cwd      func() (string, error)
 }
 
 // The serial visitor has already checked uniqueness and metadata. Only
@@ -469,7 +464,7 @@ func (in *lintInputs) lookup(root string) func(string) (*posepkg.Spec, error) {
 }
 
 func newLintInputs() *lintInputs {
-	return &lintInputs{roots: make(map[string]string), slugs: make(map[string]map[string]bool), cwd: sync.OnceValues(projectRoot)}
+	return &lintInputs{roots: make(map[string]string), slugs: make(map[string]map[string]bool)}
 }
 
 func (in *lintInputs) rootAt(dir string) (string, error) {
@@ -1004,20 +999,18 @@ func lintOneSpecWith(inputs *lintInputs, r *cliout.Renderer, fields bool, specPa
 			lint.finding(cliout.StateError, "frontmatter", cliText(locale, "status: done requires populated 'completed_at' frontmatter", "status: done exige 'completed_at' preenchido no frontmatter"))
 			lifecycle++
 		}
-		if root, err := inputs.cwd(); err == nil {
-			if policy, err := posepkg.LoadArtifactPolicy(root); err != nil {
-				lint.finding(cliout.StateError, "artifacts", fmt.Sprintf("artifact policy: %v", err))
+		if policy, err := posepkg.LoadArtifactPolicy(lintProjectRoot(specPath)); err != nil {
+			lint.finding(cliout.StateError, "artifacts", fmt.Sprintf("artifact policy: %v", err))
+			lifecycle++
+		} else if policy.Enabled && strings.TrimSpace(frontmatter["completed_at"]) >= policy.AdoptedAt {
+			claims, found, err := posepkg.ParseArtifactClaims(posepkg.Spec{Slug: slug, Body: text}, policy)
+			if err != nil || !found || len(claims) == 0 {
+				lint.finding(cliout.StateError, "artifacts", fmt.Sprintf("structured Artifacts declaration required after %s: %v", policy.AdoptedAt, err))
 				lifecycle++
-			} else if policy.Enabled && strings.TrimSpace(frontmatter["completed_at"]) >= policy.AdoptedAt {
-				claims, found, err := posepkg.ParseArtifactClaims(posepkg.Spec{Slug: slug, Body: text}, policy)
-				if err != nil || !found || len(claims) == 0 {
-					lint.finding(cliout.StateError, "artifacts", fmt.Sprintf("structured Artifacts declaration required after %s: %v", policy.AdoptedAt, err))
-					lifecycle++
-				}
 			}
 		}
 		for _, content := range followups {
-			disposition, errMsg := lintFollowupDisposition(content, knownSlugs, slug, locale)
+			disposition, errMsg := lintFollowupDisposition(lintProjectRoot(specPath), content, knownSlugs, slug, locale)
 			if errMsg != "" {
 				snippet := content
 				if len([]rune(snippet)) > 60 {
@@ -1070,7 +1063,7 @@ func lintOneSpecWith(inputs *lintInputs, r *cliout.Renderer, fields bool, specPa
 		}
 	} else {
 		for _, content := range followups {
-			disposition, _ := lintFollowupDisposition(content, nil, "", locale)
+			disposition, _ := lintFollowupDisposition(lintProjectRoot(specPath), content, nil, "", locale)
 			if disposition == "open" || disposition == "" {
 				followupsOpen++
 				// Before closeout an unowned item is not reported, but metadata
@@ -1109,8 +1102,8 @@ func lintOneSpecWith(inputs *lintInputs, r *cliout.Renderer, fields bool, specPa
 	return 0
 }
 
-func cmdLintSpec(args []string, stdout, stderr io.Writer) int {
-	root, err := projectRoot()
+func (inv Invocation) cmdLintSpec(args []string, stdout, stderr io.Writer) int {
+	root, err := inv.projectRoot()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose lint-spec: %v\n", err)
 		return 2
@@ -1208,7 +1201,7 @@ func cmdLintSpecInRoot(root string, args []string, stdout, stderr io.Writer) int
 	}
 
 	if target == "--all" {
-		defer beginLintCatalogMemo()()
+		defer beginLintCatalogMemo(root)()
 	}
 	inputs := newLintInputs()
 	totalLinted, totalFailed := 0, 0
@@ -1455,18 +1448,21 @@ var loadLintWorktreeTests = posepkg.LoadWorktreeTestCatalogChecked
 
 var (
 	lintCatalogMu   sync.Mutex
-	lintCatalogMemo map[string]*lintCatalog
+	lintCatalogMemo = map[string]*lintCatalog{}
 )
 
-// beginLintCatalogMemo keeps one catalogue per root until the returned
-// function is called.
-func beginLintCatalogMemo() func() {
+// beginLintCatalogMemo keeps one catalogue of root until the returned
+// function is called. Another root read meanwhile keeps reading afresh.
+func beginLintCatalogMemo(root string) func() {
+	c := &lintCatalog{root: root}
 	lintCatalogMu.Lock()
-	lintCatalogMemo = map[string]*lintCatalog{}
+	lintCatalogMemo[root] = c
 	lintCatalogMu.Unlock()
 	return func() {
 		lintCatalogMu.Lock()
-		lintCatalogMemo = nil
+		if lintCatalogMemo[root] == c {
+			delete(lintCatalogMemo, root)
+		}
 		lintCatalogMu.Unlock()
 	}
 }
@@ -1474,15 +1470,10 @@ func beginLintCatalogMemo() func() {
 func lintCatalogFor(root string) *lintCatalog {
 	lintCatalogMu.Lock()
 	defer lintCatalogMu.Unlock()
-	if lintCatalogMemo == nil {
-		return &lintCatalog{root: root}
-	}
 	if c := lintCatalogMemo[root]; c != nil {
 		return c
 	}
-	c := &lintCatalog{root: root}
-	lintCatalogMemo[root] = c
-	return c
+	return &lintCatalog{root: root}
 }
 
 func (c *lintCatalog) load() {

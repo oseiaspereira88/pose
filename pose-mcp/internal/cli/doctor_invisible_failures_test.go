@@ -17,6 +17,7 @@ import (
 )
 
 func TestDoctorWarnsOnUnproducibleEvidenceClass(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "policy", "review.json"),
 		`{"schema_version":2,"enabled":true,"profiles":{"spec":"spec-closeout@1"}}`)
@@ -46,6 +47,7 @@ func TestDoctorWarnsOnUnproducibleEvidenceClass(t *testing.T) {
 }
 
 func TestDoctorSilentWhenEveryEvidenceClassIsProducible(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "policy", "review.json"),
 		`{"schema_version":2,"enabled":true,"profiles":{"spec":"spec-closeout@1"}}`)
@@ -64,6 +66,7 @@ func TestDoctorSilentWhenEveryEvidenceClassIsProducible(t *testing.T) {
 }
 
 func TestDoctorIgnoresAProfileThePolicyDoesNotSelect(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	// The shape a project lands in the moment it owns its profiles and leaves
 	// the shipped ones on disk: the unselected file still names unproducible
@@ -92,6 +95,7 @@ func TestDoctorIgnoresAProfileThePolicyDoesNotSelect(t *testing.T) {
 }
 
 func TestDoctorWarnsOnCheckWithoutEvidenceClass(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	// A check with no class still runs and still passes, but review evidence
 	// collection discards its result: the module looks covered and contributes
@@ -117,6 +121,7 @@ func TestDoctorWarnsOnCheckWithoutEvidenceClass(t *testing.T) {
 }
 
 func TestDoctorSilentWhenEveryCheckDeclaresAnEvidenceClass(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "indexes", "validation-matrix.json"),
 		`{"defaults":{"mode":"strict"},"stacks":{},"moduleOverrides":{"api":{"stack":"go","checks":[`+
@@ -132,6 +137,7 @@ func TestDoctorSilentWhenEveryCheckDeclaresAnEvidenceClass(t *testing.T) {
 }
 
 func TestDoctorWarnsWhenRecordedReviewsPredateTheContract(t *testing.T) {
+	t.Parallel()
 	// `.pose/policy/` is not machinery, so an update delivers a stricter engine
 	// and no statement of when the instance received it. Without the date, work
 	// reviewed under the previous contract fails, and the operator sees a wall

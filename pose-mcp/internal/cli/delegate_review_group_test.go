@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/delegation"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -128,6 +129,7 @@ func groupSectionAgent(t *testing.T) string {
 // records its group and opens its own session; a later round of a member
 // follows its own scope's thread.
 func TestReviewGroupMembersContinueOneSession(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	writeDelegation(t, root, delegationPolicy(groupSectionAgent(t)))
 
@@ -188,6 +190,7 @@ func TestReviewGroupMembersContinueOneSession(t *testing.T) {
 // R1: pose review groups proposes the in-progress specs' groups with the
 // command that runs each group.
 func TestReviewGroupsProposesTheCommands(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	code, out := runPose(t, root, "review", "groups")
 	if code != 0 || !strings.Contains(out, "pose delegate review --group review-") || !strings.Contains(out, "spec:alpha") || !strings.Contains(out, "spec:beta") {
@@ -202,6 +205,7 @@ func TestReviewGroupsProposesTheCommands(t *testing.T) {
 // Review round 2, N11: a failure that stops the proposal is a JSON document
 // under --json.
 func TestReviewGroupsReportsFailuresAsJSON(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	writeCloseoutCLIFile(t, root, ".pose/policy/artifacts.json", "{")
 	code, out := runPose(t, root, "review", "groups", "--json")
@@ -225,6 +229,7 @@ func TestReviewGroupsReportsFailuresAsJSON(t *testing.T) {
 // refused (review round 10), and a member after one that did not complete
 // says why it starts a new session.
 func TestReviewGroupRefusalsAndUncompletedMembers(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	marker := filepath.Join(t.TempDir(), "refused")
 	agent := strings.ReplaceAll(roundsAgent("rounder", "other", false), `[ -n \"$1\" ] \u0026\u0026 echo RESUMED-$1;`, `[ -n \"$1\" ] \u0026\u0026 [ ! -e `+marker+` ] \u0026\u0026 touch `+marker+` \u0026\u0026 exit 1; [ -n \"$1\" ] \u0026\u0026 echo RESUMED-$1;`)
@@ -275,6 +280,7 @@ func TestReviewGroupRefusalsAndUncompletedMembers(t *testing.T) {
 // not continue a session another run continued since; a member that continued
 // the group's session is not resumed from another process.
 func TestReviewGroupProcessContract(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
 	code, out, errOut := runPoseSplit(t, root, "delegate", "review", "--agent", "rounder", "--group", "g5", "--reason", "group review", "--json", "spec:missing", "spec:beta")
@@ -353,6 +359,7 @@ func TestReviewGroupProcessContract(t *testing.T) {
 // round, the first opens its own session and the next continues that one,
 // never a session of an earlier invocation.
 func TestReviewGroupLaterRoundsStayInTheirInvocation(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
 	before, _ := runGroup(t, root, "rounder", "r1", "spec:alpha", "spec:beta")
@@ -399,6 +406,7 @@ func TestReviewGroupLaterRoundsStayInTheirInvocation(t *testing.T) {
 // retried in a new session; setup, capture, interruption, containment and a
 // run that drafted are not.
 func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	store := posemodel.Store{Root: root}
 	// withEvents records the run's normalized events, as the dispatch does.
@@ -406,7 +414,7 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 		for i := range events {
 			events[i].Version, events[i].Seq = posemodel.DelegationEventSchemaVersion, i+1
 		}
-		raw := posemodel.EncodeDelegationEvents(events)
+		raw := delegation.EncodeDelegationEvents(events)
 		path := filepath.Join(root, ".pose", "review-runs", run.RunID+".events.ndjson")
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
@@ -489,6 +497,7 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 // the agent's usage limit, the members after it are reported not started and
 // are not dispatched.
 func TestAReviewGroupStopsAtTheUsageLimit(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	agent := strings.Replace(roundsAgent("rounder", "other", false), `in=$(cat);`, `in=$(cat); printf '%s' \"$in\" | grep -q 'review of spec:alpha' && echo 'usage limit reached' && exit 75;`, 1)
 	agent = strings.Replace(agent, `"session": {"pattern"`, `"limit": {"exit_codes": [75]}, "session": {"pattern"`, 1)

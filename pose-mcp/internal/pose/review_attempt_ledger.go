@@ -15,6 +15,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 const reviewAttemptDir = ".pose/review-attempts"
@@ -381,11 +383,11 @@ func (s reviewAttemptLedger) reviewAttemptAdmission(plan DispatchPlan) ([]Delega
 			count++
 		}
 	}
-	if count >= effectiveReviewMaxRuns(plan.Config) {
-		return nil, count, refusal(DelegationReasonBudgetExhausted, fmt.Errorf("budget exhausted: %d attempt(s) of %s on this bundle, at most %d", count, plan.Adapter, effectiveReviewMaxRuns(plan.Config)))
+	if count >= delegation.EffectiveReviewMaxRuns(plan.Config) {
+		return nil, count, delegation.Refusal(DelegationReasonBudgetExhausted, fmt.Errorf("budget exhausted: %d attempt(s) of %s on this bundle, at most %d", count, plan.Adapter, delegation.EffectiveReviewMaxRuns(plan.Config)))
 	}
 	if completed && strings.TrimSpace(plan.Reason) == "" {
-		return nil, count, refusal(DelegationReasonRerunWithoutReason, fmt.Errorf("completed run exists on unchanged bundle; an explicit --reason is required"))
+		return nil, count, delegation.Refusal(DelegationReasonRerunWithoutReason, fmt.Errorf("completed run exists on unchanged bundle; an explicit --reason is required"))
 	}
 	return attempts, count, nil
 }
@@ -920,7 +922,7 @@ func (s reviewAttemptLedger) delegatedReviewInsights(sinceDays int) *DelegatedRe
 		}
 		for _, r := range []*DelegatedReviewMetric{row(bundles, run.BundleID), row(adapters, run.Adapter)} {
 			r.Runs++
-			if run.continues() != "" && run.SupersededBy == "" {
+			if run.Continues() != "" && run.SupersededBy == "" {
 				r.Resumes++
 			}
 			decision := "unknown"

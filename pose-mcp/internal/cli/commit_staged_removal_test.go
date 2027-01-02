@@ -16,9 +16,7 @@ func TestPoseCommitTakesARemovalGitRmStaged(t *testing.T) {
 	git("rm", "-q", "lib/old.go")
 	var code int
 	var out string
-	inDir(t, root, func() {
-		code, out = runPose(t, root, "commit", "--spec", "alpha", "-m", "chore: drop old", "lib/old.go")
-	})
+	code, out = runPose(t, root, "commit", "--spec", "alpha", "-m", "chore: drop old", "lib/old.go")
 	if code != 0 || !strings.Contains(out, "commit=") {
 		t.Fatalf("R1: a staged removal was refused: %d %s", code, out)
 	}

@@ -47,13 +47,9 @@ type batchGroupJob struct {
 	out, errOut string
 }
 
-// reviewBatchParallel is the --parallel of the running batch; 0 takes the
-// setting.
-var reviewBatchParallel int
-
 // batchChildExecutable is the pose command a parallel dispatch runs: each
-// group's dispatch is its own process, since a dispatch in this process
-// changes its working directory.
+// group's dispatch is its own process, so a stopped pass can end it with
+// what it started.
 var batchChildExecutable = os.Executable
 
 // batchDispatchChild runs one group's dispatch; tests observe the schedule
@@ -61,18 +57,19 @@ var batchChildExecutable = os.Executable
 var batchDispatchChild = batchChildStep
 
 // batchParallelism resolves how many groups this run dispatches at once:
-// review.batch_parallel_groups, which --parallel may lower but never raise
+// review.batch_parallel_groups, which --parallel (asked, 0 when absent) may
+// lower but never raise
 // (spec pose-review-batch-runs-groups-in-parallel R1, D2).
-func batchParallelism(root string, groups int) (int, error) {
-	n, _, err := batchParallelismOf(root, groups)
+func batchParallelism(root string, groups, asked int) (int, error) {
+	n, _, err := batchParallelismOf(root, groups, asked)
 	return n, err
 }
 
 // batchParallelismOf is batchParallelism with the problem of an unreadable
 // or invalid setting, which falls back to one group (batch round 26, F07).
-func batchParallelismOf(root string, groups int) (int, string, error) {
+func batchParallelismOf(root string, groups, asked int) (int, string, error) {
 	ceiling, problem := posemodel.ReviewBatchParallelGroups(root, groups)
-	n, err := batchParallelismWithin(ceiling)
+	n, err := batchParallelismWithin(ceiling, asked)
 	// A ceiling of one that is the fallback for an unusable setting is
 	// named as that, not as a configured ceiling (batch round 28,
 	// Round3CeilingDiagnostic).
@@ -82,14 +79,14 @@ func batchParallelismOf(root string, groups int) (int, string, error) {
 	return n, problem, err
 }
 
-func batchParallelismWithin(ceiling int) (int, error) {
-	if reviewBatchParallel == 0 {
+func batchParallelismWithin(ceiling, asked int) (int, error) {
+	if asked == 0 {
 		return ceiling, nil
 	}
-	if reviewBatchParallel > ceiling {
-		return 0, fmt.Errorf("--parallel %d is above the %s ceiling of %d: raise the setting with `pose settings set %s %d --apply`, or ask for fewer groups", reviewBatchParallel, settingapi.SettingReviewBatchParallelGroups, ceiling, settingapi.SettingReviewBatchParallelGroups, reviewBatchParallel)
+	if asked > ceiling {
+		return 0, fmt.Errorf("--parallel %d is above the %s ceiling of %d: raise the setting with `pose settings set %s %d --apply`, or ask for fewer groups", asked, settingapi.SettingReviewBatchParallelGroups, ceiling, settingapi.SettingReviewBatchParallelGroups, asked)
 	}
-	return reviewBatchParallel, nil
+	return asked, nil
 }
 
 // batchDispatchResult is a finished dispatch of a parallel pass.

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -14,6 +15,7 @@ import (
 // or one with no id, is no seed: the search goes on to the farther whole
 // run instead of ending at a seed the carry then refuses.
 func TestANearerRunWithARepeatedCheckGivesWay(t *testing.T) {
+	t.Parallel()
 	for name, checks := range map[string][]checkResult{
 		"repeated": {{ID: "m/s/c"}, {ID: "m/s/c"}},
 		"empty":    {{ID: "m/s/c"}, {ID: " "}},
@@ -32,9 +34,9 @@ func TestANearerRunWithARepeatedCheckGivesWay(t *testing.T) {
 					MatrixSHA256: "m", EngineVersion: "e", GeneratedAt: "2026-12-13T00:00:00Z", Checks: checks}
 			}
 			first := commit("a")
-			keepValidationForCarry(root, run(first, []checkResult{{ID: "m/s/c"}}))
+			keepForCarry(root, run(first, []checkResult{{ID: "m/s/c"}}))
 			second := commit("b")
-			keepValidationForCarry(root, run(second, checks))
+			keepForCarry(root, run(second, checks))
 			commit("c")
 			writeCloseoutCLIFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"enabled":true,"results_path":".pose/results/v.json"}`+"\n")
 			if got := seedValidationCarry(root, ".pose/results/v.json", "strict"); got != first {
@@ -47,7 +49,8 @@ func TestANearerRunWithARepeatedCheckGivesWay(t *testing.T) {
 // Batch round 34, prepare N602: on Unix a path Git names may end in a
 // carriage return, which is kept; only the line feed Git appends goes.
 func TestAGitPathKeepsItsCarriageReturnOnUnix(t *testing.T) {
-	got := gitOutputLine([]byte("/repo/.git\r\n"))
+	t.Parallel()
+	got := valcap.GitLine([]byte("/repo/.git\r\n"))
 	want := "/repo/.git\r"
 	if runtime.GOOS == "windows" {
 		want = "/repo/.git"
@@ -55,7 +58,7 @@ func TestAGitPathKeepsItsCarriageReturnOnUnix(t *testing.T) {
 	if got != want {
 		t.Fatalf("N602: %q read as %q, want %q", "/repo/.git\\r\\n", got, want)
 	}
-	if got := gitOutputLine([]byte("/repo/.git  \n")); got != "/repo/.git  " {
+	if got := valcap.GitLine([]byte("/repo/.git  \n")); got != "/repo/.git  " {
 		t.Fatalf("Common5: trailing spaces lost: %q", got)
 	}
 }
@@ -63,6 +66,7 @@ func TestAGitPathKeepsItsCarriageReturnOnUnix(t *testing.T) {
 // Batch round 35, prepare N701: a prior required failure whose record lost
 // its severity is not carried as an optional one: its module runs again.
 func TestACheckRecordWithoutItsSeverityIsNotCarried(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.write("b/fail", "x\n")
 	f.commit("b fails")
@@ -112,9 +116,9 @@ func TestThePruneKeepsTheNewestEightOnTiedTimes(t *testing.T) {
 			MatrixSHA256: "m", EngineVersion: "e", GeneratedAt: "2026-12-13T00:00:0" + string(rune('0'+n)) + "Z", Checks: []checkResult{{ID: "m/s/c"}}}
 	}
 	for n := 0; n < 8; n++ {
-		keepValidationForCarry(root, run(n))
+		keepForCarry(root, run(n))
 	}
-	dir, err := validationCarryCacheDir(root)
+	dir, err := validationCheckout(root).CacheDir()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +134,7 @@ func TestThePruneKeepsTheNewestEightOnTiedTimes(t *testing.T) {
 	// (a run kept again): it is still the newest entry.
 	last := run(8)
 	last.GeneratedAt = "2026-12-12T00:00:00Z"
-	keepValidationForCarry(root, last)
+	keepForCarry(root, last)
 	if _, err := os.Lstat(filepath.Join(dir, head(8)+"-strict.json")); err != nil {
 		t.Fatalf("N706: the entry just published was pruned: %v", err)
 	}

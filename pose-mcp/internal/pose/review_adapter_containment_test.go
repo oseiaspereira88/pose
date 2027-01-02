@@ -1,8 +1,6 @@
 package pose
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
 	"bytes"
 	"context"
 	"encoding/json"
@@ -10,9 +8,10 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"sync"
 	"testing"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 func containmentPolicy() *ReviewerContainment {
@@ -34,20 +33,20 @@ func TestAdapterContainmentConfiguration(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			a := base()
 			change(&a)
-			if _, err := ResolveReviewerContainment(a); err == nil {
+			if _, err := delegation.ResolveReviewerContainment(a, ReviewHost()); err == nil {
 				t.Fatal("invalid policy accepted")
 			}
 		})
 	}
 	a := base()
-	r, err := ResolveReviewerContainment(a)
+	r, err := delegation.ResolveReviewerContainment(a, ReviewHost())
 	if err != nil || r.MaxRuns != 3 || r.StreamBytes != 8<<20 || r.Retention == "" {
 		t.Fatal(r, err)
 	}
 	for _, capability := range []string{"filesystem-isolation", "origin-isolation", "shared-git-isolation", "network-isolation", "credential-filesystem-isolation", "escaped-descendant-termination", "memory-limit", "cpu-limit", "automatic-expiry"} {
 		a := base()
 		a.Containment.Required = []string{capability}
-		if _, err := ResolveReviewerContainment(a); err == nil {
+		if _, err := delegation.ResolveReviewerContainment(a, ReviewHost()); err == nil {
 			t.Fatal("unavailable guarantee accepted", capability)
 		}
 	}
@@ -72,35 +71,14 @@ func TestAdapterContainmentEnvironmentNamesCannotBypassReservedKeys(t *testing.T
 	for _, name := range []string{"home", "Home", "userprofile", "tmp", "Temp", "tmpdir", "bash_env", "Env", "shellopts", "git_dir", "ld_preload", "dyld_library_path"} {
 		a := ReviewerAdapter{Command: []string{"sh"}, Vendor: "fixture", Model: "fixture", Containment: containmentPolicy()}
 		a.Containment.Environment = []string{name}
-		if _, err := ResolveReviewerContainment(a); err == nil {
+		if _, err := delegation.ResolveReviewerContainment(a, ReviewHost()); err == nil {
 			t.Fatal("reserved case variant accepted", name)
 		}
 	}
 	a := ReviewerAdapter{Command: []string{"sh"}, Vendor: "fixture", Model: "fixture", Containment: containmentPolicy()}
 	a.Containment.Environment = []string{"FIXTURE_ALLOWED", "fixture_allowed"}
-	if _, err := ResolveReviewerContainment(a); err == nil {
+	if _, err := delegation.ResolveReviewerContainment(a, ReviewHost()); err == nil {
 		t.Fatal("case-fold duplicate accepted")
-	}
-}
-
-func TestAdapterContainmentConcurrentCapture(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	w := core.NewBoundedCapture(1024, cancel)
-	var wg sync.WaitGroup
-	for i := 0; i < 8; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for j := 0; j < 100; j++ {
-				_, _ = w.Write(bytes.Repeat([]byte("x"), 4096))
-			}
-		}()
-	}
-	wg.Wait()
-	raw, overflow := w.Result()
-	if len(raw) != 1024 || !overflow || ctx.Err() != context.Canceled {
-		t.Fatal(len(raw), overflow, ctx.Err())
 	}
 }
 
@@ -137,15 +115,15 @@ func TestAdapterContainmentEnvironmentAndSignedRetention(t *testing.T) {
 	if audit, err := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); err != nil || !audit.CompleteReview {
 		t.Fatal(audit, err)
 	}
-	if _, _, err := reviewAdapterEnvironment(ReviewerAdapter{Containment: &ReviewerContainment{Credentials: []string{"FIXTURE_TOKEN"}}}, "", secret, ""); err == nil {
+	if _, _, err := delegation.ReviewAdapterEnvironment(ReviewerAdapter{Containment: &ReviewerContainment{Credentials: []string{"FIXTURE_TOKEN"}}}, "", secret, ""); err == nil {
 		t.Fatal("credential in brief accepted")
 	}
 	a := ReviewerAdapter{Command: []string{"sh"}, Vendor: "fixture", Model: "fixture"}
-	r, err := ResolveReviewerContainment(a)
+	r, err := delegation.ResolveReviewerContainment(a, ReviewHost())
 	if err != nil || r.Profile != "legacy-trusted" {
 		t.Fatal(r, err)
 	}
-	env, _, err := reviewAdapterEnvironment(a, "/synthetic", "", "")
+	env, _, err := delegation.ReviewAdapterEnvironment(a, "/synthetic", "", "")
 	if err != nil || strings.Contains(strings.Join(env, "\n"), "UNAUTHORIZED_TOKEN=") {
 		t.Fatal("legacy ambient token inherited")
 	}

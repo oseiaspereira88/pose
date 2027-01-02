@@ -15,6 +15,7 @@ import (
 // abandoned or superseded without being done is an error; one done and
 // later superseded owes nothing.
 func TestCheckPointsAtTheDependencyADoneSpecClosedAheadOf(t *testing.T) {
+	t.Parallel()
 	spec := func(slug, status, completed, deps string) string {
 		return "---\nslug: " + slug + "\nstatus: " + status + "\ncreated_at: 2026-12-14\ncompleted_at: " + completed + "\ndepends_on: " + deps + "\n---\n\n# Spec: " + slug + "\n"
 	}
@@ -112,6 +113,7 @@ func TestCheckFollowsAnXrefToThisProject(t *testing.T) {
 // requested, and it still held an approval, so a later seal says why it
 // was not carried.
 func TestAnApprovalSentBackForAFixHeldAnApproval(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	b := &reviewBatch{Schema: reviewBatchSchema, ID: "20261214T000000-0000000a", State: "finished", Scopes: []reviewBatchScope{
 		{Slug: "fixed", State: batchChangesRequested, Approved: true},
@@ -150,6 +152,7 @@ func TestAnXrefToThisProjectIsFollowedWhenTheGraphPastItFails(t *testing.T) {
 // Reason3: a verification that fails before the carry is weighed, a new
 // bundle with no attestation, still gives the sealed row a bounded reason.
 func TestALostApprovalWithoutACarryWarningSaysWhy(t *testing.T) {
+	t.Parallel()
 	v := posemodel.ReviewBundleVerification{Blockers: []string{"sealed review bundle has no attestation " + strings.Repeat("é", 400)}}
 	holds, why := approvalWhyFrom(v)
 	if holds || !strings.Contains(why, "the earlier approval does not verify: sealed review bundle has no attestation") {

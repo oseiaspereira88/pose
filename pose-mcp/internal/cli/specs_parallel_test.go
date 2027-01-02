@@ -10,6 +10,7 @@ import (
 )
 
 func TestSpecsWorktreePreviewsThenCreatesAndLists(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join(t.TempDir(), "proj")
 	if err := os.MkdirAll(filepath.Join(root, ".pose", "specs"), 0o755); err != nil {
 		t.Fatal(err)
@@ -51,6 +52,7 @@ func TestSpecsWorktreePreviewsThenCreatesAndLists(t *testing.T) {
 }
 
 func TestSpecsParallelPlanReadsTheSetting(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, slug := range []string{"a", "b"} {
 		dir := filepath.Join(root, ".pose", "specs")
@@ -84,6 +86,7 @@ func TestSpecsParallelPlanReadsTheSetting(t *testing.T) {
 // base that does not hold the spec is refused, and the list form takes
 // nothing else.
 func TestSpecsWorktreeValidatesItsBase(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	if out, err := exec.Command("git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "base").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
@@ -111,6 +114,7 @@ func TestSpecsWorktreeValidatesItsBase(t *testing.T) {
 // the spec's path is another spec does not hold it (F3), and a destination
 // reached through a link is refused (F4).
 func TestSpecsWorktreeChecksTheSpecIdentityAndItsDestination(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join(t.TempDir(), "proj")
 	specPath := filepath.Join(root, ".pose", "specs", "2026-12-02-one.md")
 	os.MkdirAll(filepath.Dir(specPath), 0o755)
@@ -150,6 +154,7 @@ func TestSpecsWorktreeChecksTheSpecIdentityAndItsDestination(t *testing.T) {
 // Batch review round 6, F4: a linked worktree of the project puts spec
 // worktrees where the main worktree does.
 func TestSpecWorktreeDirIsStableAcrossLinkedCheckouts(t *testing.T) {
+	t.Parallel()
 	base := t.TempDir()
 	main := filepath.Join(base, "proj")
 	os.MkdirAll(main, 0o755)
@@ -166,6 +171,7 @@ func TestSpecWorktreeDirIsStableAcrossLinkedCheckouts(t *testing.T) {
 // Batch review round 7, N3: a tracked symlink whose target text looks like a
 // spec's frontmatter does not hold the spec.
 func TestCommitHoldsSpecRefusesATrackedSymlink(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	run := func(args ...string) {
 		t.Helper()
@@ -193,6 +199,7 @@ func TestCommitHoldsSpecRefusesATrackedSymlink(t *testing.T) {
 // (N44), and a repository whose Git directory lives elsewhere still puts spec
 // worktrees beside its main worktree (N43).
 func TestSpecBaseByFileNameAndSeparateGitDir(t *testing.T) {
+	t.Parallel()
 	base := t.TempDir()
 	main := filepath.Join(base, "proj")
 	gitDir := filepath.Join(base, "store.git")

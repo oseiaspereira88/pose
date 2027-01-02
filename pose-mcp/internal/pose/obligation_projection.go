@@ -12,6 +12,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
+	specapi "github.com/harne8/pose-mcp/internal/specs"
 )
 
 // ObligationQuery filters the projection. Every field is optional; an empty
@@ -150,7 +153,7 @@ const ObligationReportSchemaVersion = 1
 
 // ProjectObligations aggregates obligations read-only. It changes no file.
 func (s ObligationReader) ProjectObligations(q ObligationQuery) (ObligationReport, error) {
-	if q.Holder != "" && (!validReviewPrincipal(q.Holder) || strings.ContainsAny(q.Holder, "* \t") || q.Actor != "") {
+	if q.Holder != "" && (!delegation.ValidReviewPrincipal(q.Holder) || strings.ContainsAny(q.Holder, "* \t") || q.Actor != "") {
 		return ObligationReport{}, fmt.Errorf("holder requires one concrete principal and excludes actor")
 	}
 	return s.projectObligationsAttempt(q, 0)
@@ -816,7 +819,7 @@ func startObligationItems(adoption func() (bool, error), statusOf func(string) (
 
 // Follow-up effects are advisory and local to execution. The preview and
 // obligation producer use the same decision for the same parsed item.
-func (f SpecFollowup) residualEffects() []ObligationEffect {
+func residualEffects(f SpecFollowup) []ObligationEffect {
 	if !f.Unresolved() && (f.Route == nil || (!f.Route.Candidate && f.Dimensions.Requirement == "")) {
 		return nil
 	}
@@ -851,7 +854,7 @@ func followupObligations(projectRoot string, sourceFS Files, readCandidates func
 	}
 	var out []Obligation
 	for _, item := range read.Items {
-		effects := item.residualEffects()
+		effects := residualEffects(item)
 		if len(effects) == 0 {
 			continue
 		}
@@ -906,7 +909,7 @@ func followupObligations(projectRoot string, sourceFS Files, readCandidates func
 			o.Message += " [linked to " + item.Dimensions.Requirement + "]"
 		} else if item.Route != nil {
 			o.Message += " [reconciliation candidate: " + item.Route.Reason + "]"
-			o.Observation.Limitations = append(o.Observation.Limitations, followupCandidateLimits)
+			o.Observation.Limitations = append(o.Observation.Limitations, specapi.FollowupCandidateLimits)
 		} else if c, ok := candidates[fmt.Sprintf("%s#%d", item.Spec, item.Ordinal)]; ok {
 			// A reconciliation reason is shown, never acted on.
 			o.Message += " [reconciliation candidate: " + strings.Join(c.Evidence, "; ") + "]"

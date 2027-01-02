@@ -46,6 +46,7 @@ func onlyAttestation(t *testing.T, root string) posemodel.ReviewAttestation {
 }
 
 func TestReviewerFlagNeverFillsAttributionRoles(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	sealed, evidence := sealCLIBundle(t, root)
 	var out, errOut bytes.Buffer
@@ -58,6 +59,7 @@ func TestReviewerFlagNeverFillsAttributionRoles(t *testing.T) {
 }
 
 func TestReviewAttestRecordsExplicitAttributionAndVerifyRendersIt(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	sealed, evidence := sealCLIBundle(t, root)
 	var out, errOut bytes.Buffer
@@ -76,24 +78,24 @@ func TestReviewAttestRecordsExplicitAttributionAndVerifyRendersIt(t *testing.T) 
 		t.Fatalf("confirmation not bound to the written content: %+v", att.Attribution)
 	}
 	var vout, verr bytes.Buffer
-	inDir(t, root, func() { Main([]string{"review", "verify", "spec:bundle"}, &vout, &verr) })
+	invocationIn(root).Main([]string{"review", "verify", "spec:bundle"}, &vout, &verr)
 	text := vout.String()
 	if !strings.Contains(text, "confirmed by human:oseias (declared, authorized the operation, did not adopt the conclusions)") || !strings.Contains(text, "prepared by agent:writer") {
 		t.Fatalf("verify does not render the attribution:\n%s", text)
 	}
 
 	var sout, serr bytes.Buffer
-	inDir(t, root, func() {
-		Main([]string{"review", "attribution-supplement", att.AttestationID, "--recorded-by", "agent:auditor", "--note", "clarifies the applier", "--applied-by", "agent:runner", "--apply"}, &sout, &serr)
-	})
+
+	invocationIn(root).Main([]string{"review", "attribution-supplement", att.AttestationID, "--recorded-by", "agent:auditor", "--note", "clarifies the applier", "--applied-by", "agent:runner", "--apply"}, &sout, &serr)
+
 	if !strings.Contains(sout.String(), "review_attribution_supplement.id=ras-") {
 		t.Fatalf("supplement not recorded: %s %s", sout.String(), serr.String())
 	}
 	sout.Reset()
 	serr.Reset()
-	inDir(t, root, func() {
-		Main([]string{"review", "attribution-supplement", att.AttestationID, "--recorded-by", "agent:auditor", "--note", "n", "--confirmed-by", "human:oseias", "--apply"}, &sout, &serr)
-	})
+
+	invocationIn(root).Main([]string{"review", "attribution-supplement", att.AttestationID, "--recorded-by", "agent:auditor", "--note", "n", "--confirmed-by", "human:oseias", "--apply"}, &sout, &serr)
+
 	if !strings.Contains(sout.String()+serr.String(), "cannot add a confirmation") {
 		t.Fatalf("a supplement confirmation was not refused: %s %s", sout.String(), serr.String())
 	}

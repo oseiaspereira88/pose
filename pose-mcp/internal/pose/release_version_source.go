@@ -1,13 +1,13 @@
 package pose
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
+
+	relcap "github.com/harne8/pose-mcp/internal/release"
 )
 
 // Release version sources (spec pose-release-version-source). The release
@@ -16,50 +16,16 @@ import (
 // any other project declares the file that holds its own.
 
 const (
-	ReleaseVersionSourceText = "text"
-	ReleaseVersionSourceJSON = "json"
+	ReleaseVersionSourceText = relcap.ReleaseVersionSourceText
+	ReleaseVersionSourceJSON = relcap.ReleaseVersionSourceJSON
 
 	// EngineVersionFile is where the engine repository keeps its version. Its
 	// presence in a project root is what makes the compiled engine version the
 	// authoritative evidence for that project.
 	EngineVersionFile = "pose-mcp/internal/version/version.go"
-
-	releaseVersionTextLimit = 4 << 10
-	releaseVersionJSONLimit = 1 << 20
-	releaseVersionDevSuffix = "-dev"
 )
 
-var releaseSourceVersionRE = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
-
-// ReleaseVersionSource declares where a project's authoritative version lives.
-type ReleaseVersionSource struct {
-	Path string `json:"path"`
-	Kind string `json:"kind"`
-	Key  string `json:"key,omitempty"`
-}
-
-// Validate checks the declaration without touching the file system.
-func (s ReleaseVersionSource) Validate() error {
-	if strings.TrimSpace(s.Path) == "" {
-		return fmt.Errorf("path is required")
-	}
-	if filepath.IsAbs(s.Path) || strings.Contains(s.Path, "\\") {
-		return fmt.Errorf("path must be project-relative")
-	}
-	switch s.Kind {
-	case ReleaseVersionSourceText:
-		if s.Key != "" {
-			return fmt.Errorf("key is only valid for kind %q", ReleaseVersionSourceJSON)
-		}
-	case ReleaseVersionSourceJSON:
-		if s.Key == "" {
-			return fmt.Errorf("key is required for kind %q", ReleaseVersionSourceJSON)
-		}
-	default:
-		return fmt.Errorf("kind must be %q or %q", ReleaseVersionSourceText, ReleaseVersionSourceJSON)
-	}
-	return nil
-}
+type ReleaseVersionSource = relcap.ReleaseVersionSource
 
 // ConfinedProjectPath resolves a project-relative path and refuses absolute
 // paths and any path or symlink that leaves the project root.
@@ -115,10 +81,7 @@ func ReadReleaseVersionSourceIn(files Files, root string, source ReleaseVersionS
 		}
 		return "", fmt.Errorf("release policy version_source %q: %s", source.Path, cause)
 	}
-	limit := int64(releaseVersionTextLimit)
-	if source.Kind == ReleaseVersionSourceJSON {
-		limit = releaseVersionJSONLimit
-	}
+	limit := source.Limit()
 	file, err := files.Open(full)
 	if err != nil {
 		return "", fmt.Errorf("release policy version_source %q: cannot read file", source.Path)
@@ -132,45 +95,7 @@ func ReadReleaseVersionSourceIn(files Files, root string, source ReleaseVersionS
 	if err != nil {
 		return "", fmt.Errorf("release policy version_source %q: cannot read file", source.Path)
 	}
-	return parseReleaseVersionSource(raw, source)
-}
-
-func parseReleaseVersionSource(raw []byte, source ReleaseVersionSource) (string, error) {
-	if err := source.Validate(); err != nil {
-		return "", fmt.Errorf("release policy version_source: %w", err)
-	}
-	limit := int64(releaseVersionTextLimit)
-	if source.Kind == ReleaseVersionSourceJSON {
-		limit = releaseVersionJSONLimit
-	}
-	if int64(len(raw)) > limit {
-		return "", fmt.Errorf("release policy version_source %q: file exceeds %d bytes", source.Path, limit)
-	}
-	value := ""
-	switch source.Kind {
-	case ReleaseVersionSourceText:
-		value = strings.TrimSpace(string(raw))
-		if strings.ContainsAny(value, "\r\n") {
-			return "", fmt.Errorf("release policy version_source %q: expected a single line", source.Path)
-		}
-	case ReleaseVersionSourceJSON:
-		var fields map[string]json.RawMessage
-		if err := json.Unmarshal(raw, &fields); err != nil {
-			return "", fmt.Errorf("release policy version_source %q: not a JSON object", source.Path)
-		}
-		field, ok := fields[source.Key]
-		if !ok {
-			return "", fmt.Errorf("release policy version_source %q: key %q is absent", source.Path, source.Key)
-		}
-		if err := json.Unmarshal(field, &value); err != nil {
-			return "", fmt.Errorf("release policy version_source %q: key %q is not a string", source.Path, source.Key)
-		}
-	}
-	value = strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(value), "v"), releaseVersionDevSuffix)
-	if !releaseSourceVersionRE.MatchString(value) {
-		return "", fmt.Errorf("release policy version_source %q: value is not a semantic version X.Y.Z", source.Path)
-	}
-	return "v" + value, nil
+	return relcap.ParseReleaseVersionSource(raw, source)
 }
 
 // ProjectHasEngineVersionFile reports whether the project is the engine

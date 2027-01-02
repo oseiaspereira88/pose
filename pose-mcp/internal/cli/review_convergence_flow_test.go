@@ -14,6 +14,7 @@ import (
 // R1: pose check refuses a convergence rule whose follow-ups the accepted
 // risk severities would keep from closing.
 func TestCheckRefusesAContradictoryConvergenceRule(t *testing.T) {
+	t.Parallel()
 	root, _ := installedInstance(t)
 	doc := readInstanceReviewPolicy(t, root)
 	doc["convergence"] = map[string]any{"blocks": "high-or-contract"}
@@ -53,6 +54,7 @@ func TestCheckRefusesAContradictoryConvergenceRule(t *testing.T) {
 // one the triage sent back from an approval, and one whose follow-ups could
 // not be read are not.
 func TestAChangesRequestedWithoutBlockerIsNamed(t *testing.T) {
+	t.Parallel()
 	b := &reviewBatch{Scopes: []reviewBatchScope{
 		{Slug: "odd", State: batchChangesRequested, Run: "rrn-1"},
 		{Slug: "blocked", State: batchChangesRequested, Run: "rrn-2", Blockers: []string{"N1 high — x"}},
@@ -96,6 +98,7 @@ func TestAChangesRequestedWithoutBlockerIsNamed(t *testing.T) {
 
 // R4: the four manuals state the rule, each copy as its source does.
 func TestTheManualsStateTheConvergenceRule(t *testing.T) {
+	t.Parallel()
 	paragraph := func(path, heading string) string {
 		raw, err := os.ReadFile(path)
 		if err != nil {
@@ -142,6 +145,7 @@ func TestTheManualsStateTheConvergenceRule(t *testing.T) {
 // in every copy, and what the manuals say pose check requires is what the
 // engine checks, rule by rule, in both languages.
 func TestTheSkillsAndManualsFollowTheCheckedRule(t *testing.T) {
+	t.Parallel()
 	read := func(path string) string {
 		raw, err := os.ReadFile(path)
 		if err != nil {

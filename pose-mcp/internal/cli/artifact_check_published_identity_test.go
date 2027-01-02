@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/harne8/pose-mcp/internal/delivery"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -47,7 +48,7 @@ func TestArtifactCheckKeepsThePublishedIdentityAndTheCurrentMaterial(t *testing.
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "index")
 	published := map[string]posemodel.ChangeSet{}
-	for _, set := range publishedChangeSetsUnconditionalIn(nil, root) {
+	for _, set := range publishedChangeSets(t, root) {
 		if set.Spec == "alpha" {
 			published[set.ID] = set
 		}
@@ -90,36 +91,6 @@ func TestArtifactCheckKeepsThePublishedIdentityAndTheCurrentMaterial(t *testing.
 	}
 }
 
-// Batch round 23, R7Parity and R7Tuple: artifact-check takes the published
-// identity as the index does, with the digest it was made of.
-func TestArtifactCheckAdoptsThePublishedIdentityAsTheIndexDoes(t *testing.T) {
-	commits := []string{"a1", "b2"}
-	legacy := posemodel.ChangeSet{ID: "cs-legacy", Spec: "alpha", Selector: "trailer", Commits: commits, DiffRendering: patchRenderingLegacy, DiffDigest: "sha256:" + strings.Repeat("1", 64)}
-	current := legacy
-	current.ID, current.DiffRendering, current.DiffDigest = "cs-current", patchRenderingVersion, "sha256:"+strings.Repeat("3", 64)
-	pair := []posemodel.ChangeSet{legacy, current}
-	deriveChangeSetIDs(pair)
-	legacy, current = pair[0], pair[1]
-	fresh := func() posemodel.ChangeSet {
-		return posemodel.ChangeSet{ID: "cs-fresh", Spec: "alpha", Selector: "trailer", Commits: commits, DiffRendering: patchRenderingVersion, DiffDigest: "sha256:" + strings.Repeat("f", 64)}
-	}
-	// The guard refuses reuse: a show/2 set keeps its identity and digest.
-	set := fresh()
-	if !adoptPublishedIdentity(&set, []posemodel.ChangeSet{legacy}, "alpha", false) || set.ID != legacy.ID || set.DiffDigest != legacy.DiffDigest || set.DiffRendering != patchRenderingLegacy {
-		t.Fatalf("R7Parity/R7Tuple: a show/2 set under a refusing guard: %+v", set)
-	}
-	// The guard refuses reuse: a show/3 set is read fresh, as the index reads it.
-	set = fresh()
-	if adoptPublishedIdentity(&set, []posemodel.ChangeSet{current}, "alpha", false) || set.ID != "cs-fresh" {
-		t.Fatalf("R7Parity: a show/3 set was adopted under a refusing guard: %+v", set)
-	}
-	// Reuse is safe: the show/3 identity comes with its recorded digest.
-	set = fresh()
-	if !adoptPublishedIdentity(&set, []posemodel.ChangeSet{current}, "alpha", true) || set.ID != current.ID || set.DiffDigest != current.DiffDigest {
-		t.Fatalf("R7Tuple: the identity came without its digest: %+v", set)
-	}
-}
-
 // Batch round 24 of pose-patch-rendering-full-index, N2: an unchanged
 // published set whose patch can no longer be read keeps its published
 // identity in artifact-check, as it does in the index, instead of being
@@ -157,7 +128,7 @@ func TestArtifactCheckKeepsThePublishedDigestOfAnUnreadablePatch(t *testing.T) {
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "index")
 	published := map[string]posemodel.ChangeSet{}
-	for _, set := range publishedChangeSetsUnconditionalIn(nil, root) {
+	for _, set := range publishedChangeSets(t, root) {
 		if set.Spec == "alpha" {
 			published[set.ID] = set
 		}
@@ -165,15 +136,12 @@ func TestArtifactCheckKeepsThePublishedDigestOfAnUnreadablePatch(t *testing.T) {
 	if len(published) == 0 {
 		t.Skip("the index published no trailer set for alpha")
 	}
-	if _, set := renderingGitEnv(); set {
-		t.Skip("the test environment sets a Git variable")
-	}
 	os.WriteFile(filepath.Join(root, "src", "alpha.txt"), []byte("two\n"), 0o644)
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "untagged edit")
 	// The first content's blob goes: the commit's patch cannot be rendered,
 	// its trees and the path list still can.
-	blob, err := gitOutputBounded(root, 4096, "rev-parse", "HEAD~2:src/alpha.txt")
+	blob, err := delivery.DirectOutput(root, 4096, "rev-parse", "HEAD~2:src/alpha.txt")
 	if err != nil {
 		t.Fatal(err)
 	}

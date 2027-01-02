@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	specapi "github.com/harne8/pose-mcp/internal/specs"
 )
 
 // Spec pose-followup-reconciliation-candidates.
@@ -36,7 +38,7 @@ func TestCandidatesAreRaisedWithReasonsAndNothingIsDispositioned(t *testing.T) {
 			t.Fatalf("a candidate without its reason or limits: %+v", c)
 		}
 	}
-	if kinds[1] != CandidateTargetTerminal || kinds[2] != CandidateEvidencePresent || kinds[3] != CandidateOverdue || kinds[4] != "" {
+	if kinds[1] != specapi.CandidateTargetTerminal || kinds[2] != specapi.CandidateEvidencePresent || kinds[3] != specapi.CandidateOverdue || kinds[4] != "" {
 		t.Fatalf("candidate kinds: %+v", kinds)
 	}
 	raw, _ := os.ReadFile(filepath.Join(root, ".pose/specs/2026-10-02-origin.md"))

@@ -13,6 +13,7 @@ import (
 // An amendment must explicitly change the frozen corpus. This test validates
 // protocol inputs only. It never substitutes for an operator or a reviewer.
 func TestIntegratedPilotRegistration(t *testing.T) {
+	t.Parallel()
 	root, err := repoRootForTest()
 	if err != nil {
 		t.Fatal(err)

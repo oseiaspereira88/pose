@@ -47,6 +47,7 @@ func treeListing(t *testing.T, root string) string {
 }
 
 func TestMigrationSnapshotDetectsAContentOnlyRewrite(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	path := filepath.Join(root, "same-size.txt")
 	if err := os.WriteFile(path, []byte("before"), 0o600); err != nil {
@@ -69,6 +70,7 @@ func TestMigrationSnapshotDetectsAContentOnlyRewrite(t *testing.T) {
 }
 
 func TestMigrateDryRunInventoriesLegacyWithoutWriting(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	spec := func(slug, status string) string {
 		return "---\nslug: " + slug + "\nstatus: " + status + "\n---\n\n# Spec: " + slug + "\n"

@@ -15,7 +15,7 @@ func TestStorageProofReviewBarrier(t *testing.T) {
 		t.Run(step, func(t *testing.T) {
 			s := ProjectRead{Root: t.TempDir()}
 			original := []byte("review transcript")
-			run := ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-ledger", Status: ReviewRunCompleted, Events: "events", eventsBytes: []byte("{}\n")}
+			run := ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-ledger", Status: ReviewRunCompleted, Events: "events", EventsBytes: []byte("{}\n")}
 			named, _ := identifiedReviewRun(run, original)
 			place := legacyReviewRunPlace(named.RunID)
 			local := func(rel string) string { return filepath.Join(s.Root, filepath.FromSlash(rel)) }

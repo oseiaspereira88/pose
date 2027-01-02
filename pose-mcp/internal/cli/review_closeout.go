@@ -19,6 +19,7 @@ import (
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"github.com/harne8/pose-mcp/internal/core"
+	"github.com/harne8/pose-mcp/internal/delegation"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	settingapi "github.com/harne8/pose-mcp/internal/settings"
 	specapi "github.com/harne8/pose-mcp/internal/specs"
@@ -586,7 +587,7 @@ func cmdReviewBundle(root string, args []string, stdout, stderr io.Writer) int {
 				i++
 				value = args[i]
 			}
-			if _, _, err := posemodel.ParseLead(value); err != nil {
+			if _, _, err := delegation.ParseLead(value); err != nil {
 				render(stdout, stderr).Failure("pose review bundle: " + strings.TrimPrefix(err.Error(), "pose: "))
 				return 2
 			}
@@ -632,7 +633,7 @@ func cmdReviewBundle(root string, args []string, stdout, stderr io.Writer) int {
 	} else {
 		fmt.Fprintf(stdout, "review_bundle.id=%s\nreview_bundle.digest=%s\nreview_bundle.scope=%s\nreview_bundle.state=%s\nreview_bundle.subject.patch_digest=%s\nreview_bundle.subject.tree_digest=%s\nreview_bundle.criteria=%d\nreview_bundle.tools=%d\nreview_bundle.evidence=%d\n", bundle.BundleID, bundle.BundleDigest, bundle.Payload.Scope.Ref, bundle.State, bundle.Payload.Subject.PatchDigest, bundle.Payload.Subject.TreeDigest, len(bundle.Payload.Plan.Criteria), len(bundle.Payload.Plan.Tools), len(bundle.Payload.Evidence))
 		if impl := bundle.Payload.Implementation; impl != nil {
-			fmt.Fprintf(stdout, "review_bundle.implementation=%s\n", posemodel.DescribeImplementation(*impl))
+			fmt.Fprintf(stdout, "review_bundle.implementation=%s\n", delegation.DescribeImplementation(*impl))
 		}
 		if explain {
 			// The levels an agent decides with (spec
@@ -2270,7 +2271,7 @@ type continuousStatusData struct {
 // continuousCloseoutStatus reads the persisted selection and its closeout
 // state into one result for both renderers.
 func continuousCloseoutStatus(root, path string) posemodel.OperationResult {
-	result := posemodel.NewOperationResult("continuous-closeout.status", "")
+	result := core.NewOperationResult("continuous-closeout.status", "")
 	data := &continuousStatusData{}
 	result.Data = data
 	raw, err := os.ReadFile(path)

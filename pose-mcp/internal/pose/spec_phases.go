@@ -2,6 +2,7 @@ package pose
 
 import (
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/delivery"
 	"slices"
 	"sort"
 	"strings"
@@ -17,6 +18,10 @@ type PhasePoint struct {
 	At     time.Time `json:"at"`
 	Run    string    `json:"run,omitempty"`
 	Source string    `json:"source"`
+	// Inferred says a commit dates the phase, and no recorded event does.
+	Inferred bool `json:"inferred,omitempty"`
+	// day is the calendar day of the commit where it was made.
+	day string
 }
 type PhaseRow struct {
 	Spec    string             `json:"spec"`
@@ -24,6 +29,8 @@ type PhaseRow struct {
 	Seconds map[string]float64 `json:"seconds"`
 	Rounds  int                `json:"rounds"`
 	Partial bool               `json:"partial"`
+	// undated says the requirement trace is settled and no event dates it.
+	undated bool
 }
 type ExternalParticipation struct {
 	Member   string `json:"member"`
@@ -75,28 +82,78 @@ func phaseTasksDone(body string) bool {
 
 // Reuse the canonical trailer parser. The date travels alongside the hash
 // so even a large catalogue requires just one history read.
-func phaseCommits(projectRoot string, sourceFS Files) map[string]PhasePoint {
-	out := map[string]PhasePoint{}
-	args := append([]string{}, SpecTrailerLogArgs...)
+func phaseCommits(projectRoot string, sourceFS Files) map[string][]PhasePoint {
+	out := map[string][]PhasePoint{}
+	args := append([]string{}, delivery.SpecTrailerLogArgs...)
 	args[len(args)-1] = "--format=%H %cI%x00%B%x00"
 	raw, err := CaptureGovernanceRawHistoryGitIn(sourceFS, projectRoot, "phase-history", 32<<20, args...)
 	if err != nil {
 		return out
 	}
-	for _, e := range ParseSpecTrailerLogOrdered(raw) {
+	for _, e := range delivery.ParseSpecTrailerLogOrdered(raw) {
 		sha, stamp, ok := strings.Cut(e.SHA, " ")
 		at, err := time.Parse(time.RFC3339, stamp)
 		if !ok || err != nil {
 			continue
 		}
 		for _, slug := range e.Specs {
-			out[slug] = PhasePoint{Phase: "ready", At: at.UTC(), Source: sha}
+			out[slug] = append(out[slug], PhasePoint{At: at.UTC(), Source: sha, Inferred: true, day: at.Format(time.DateOnly)})
 		}
 	}
 	return out
 }
 
-func phaseRow(sp Spec, events []ActivityEvent, inferred PhasePoint) PhaseRow {
+// inferredReady is the last commit of the spec before its review began. Later
+// ones correct findings or close the spec. Without a commit that early, the
+// last one stands, and its order shows the interval is unknown.
+func inferredReady(events, commits []PhasePoint) PhasePoint {
+	if len(commits) == 0 {
+		return PhasePoint{}
+	}
+	var began time.Time
+	for _, e := range events {
+		if (e.Phase == "round" || e.Phase == "accepted") && (began.IsZero() || e.At.Before(began)) {
+			began = e.At
+		}
+	}
+	ready := commits[len(commits)-1]
+	if !began.IsZero() {
+		for _, c := range slices.Backward(commits) {
+			if !c.At.After(began) {
+				ready = c
+				break
+			}
+		}
+	}
+	ready.Phase = "ready"
+	return ready
+}
+
+// inferredClose is the last commit of a done spec on the day it declares it
+// was completed, if nothing recorded the close and the order holds.
+func inferredClose(sp Spec, events, commits []PhasePoint) PhasePoint {
+	var accepted time.Time
+	for _, e := range events {
+		if e.Phase == "closed" {
+			return PhasePoint{}
+		}
+		if e.Phase == "accepted" && e.At.After(accepted) {
+			accepted = e.At
+		}
+	}
+	if sp.Status != "done" || sp.CompletedAt == "" {
+		return PhasePoint{}
+	}
+	for _, c := range slices.Backward(commits) {
+		if c.day == sp.CompletedAt && !c.At.Before(accepted) {
+			c.Phase = "closed"
+			return c
+		}
+	}
+	return PhasePoint{}
+}
+
+func phaseRow(sp Spec, events []ActivityEvent, commits ...PhasePoint) PhaseRow {
 	row := PhaseRow{Spec: sp.Slug, Seconds: map[string]float64{}, Events: []PhasePoint{}}
 	var ready PhasePoint
 	var correction time.Time
@@ -137,11 +194,15 @@ func phaseRow(sp Spec, events []ActivityEvent, inferred PhasePoint) PhaseRow {
 		row.Events = append(row.Events, p)
 	}
 	if ready.At.IsZero() && phaseTasksDone(sp.Body) {
-		ready = inferred
+		ready = inferredReady(row.Events, commits)
 	}
-	if !ready.At.IsZero() {
-		row.Events = append(row.Events, ready)
+	closed := inferredClose(sp, row.Events, commits)
+	for _, p := range []PhasePoint{ready, closed} {
+		if !p.At.IsZero() {
+			row.Events = append(row.Events, p)
+		}
 	}
+	row.undated = ready.At.IsZero() && workProgressOf(sp.Body).Done
 	sort.SliceStable(row.Events, func(i, j int) bool { return row.Events[i].At.Before(row.Events[j].At) })
 	times := map[string]time.Time{}
 	for _, p := range row.Events {
@@ -245,7 +306,7 @@ func (s PhaseReader) SpecPhases(scope string) (PhaseReport, error) {
 				local = append(local, ActivityEvent{Kind: settingapi.ActivitySpecStarted, OccurredAt: record.RecordedAt, EventID: record.PlanDigest})
 			}
 		}
-		row := phaseRow(sp, local, commits[sp.Slug])
+		row := phaseRow(sp, local, commits[sp.Slug]...)
 		row.Partial = row.Partial || missing
 		report.Specs = append(report.Specs, row)
 		report.Rounds += row.Rounds
@@ -323,8 +384,18 @@ func sealedPhaseChildren(b ReviewBundle, load func(string) (ReviewBundle, error)
 			return nil
 		}
 		sealed, err := load(child.BundleID)
-		if err != nil || sealed.BundleID != child.BundleID || sealed.BundleDigest != child.BundleDigest || sealed.Payload.Scope.Ref != child.Scope {
+		if err != nil || sealed.BundleID != child.BundleID || sealed.BundleDigest != child.BundleDigest {
 			return nil
+		}
+		if sealed.Payload.Scope.Ref != child.Scope {
+			// A milestone of one member is reviewed as that member (ADR
+			// a-milestone-of-one-member-is-that-member): its bundle is the spec's.
+			member, err := ParseScopeRef(sealed.Payload.Scope.Ref)
+			if err != nil || ref.Kind != "milestone" || member.Kind != "spec" || ValidateSlug(member.Slug) != nil || b.Payload.Basis[member.Slug] == "" {
+				return nil
+			}
+			members = append(members, member.Slug)
+			continue
 		}
 		if ref.Kind == "spec" {
 			members = append(members, ref.Slug)
@@ -345,6 +416,20 @@ func sealedPhaseChildren(b ReviewBundle, load func(string) (ReviewBundle, error)
 	}
 	sort.Strings(members)
 	return slices.Compact(members)
+}
+
+// coversBasis says the members found are every local one the bundle sealed. A
+// missing or exempt child leaves a member of the basis out.
+func coversBasis(b ReviewBundle, members []string) bool {
+	if len(b.Payload.Basis) == 0 {
+		return false
+	}
+	for slug := range b.Payload.Basis {
+		if !slices.Contains(members, slug) {
+			return false
+		}
+	}
+	return true
 }
 
 // Only a verified local bundle can attest past membership. A batch checkout
@@ -374,12 +459,12 @@ func phaseParticipants(project string, runs []ReviewRun, load func(string) (Revi
 				b, err := load(r.BundleID)
 				if err == nil && b.BundleID == r.BundleID && b.BundleDigest == r.BundleDigest && b.Payload.Scope.Ref == r.Scope && r.BundleID != "" && r.BundleDigest != "" {
 					if b.Payload.FederatedManifest != nil || len(b.Payload.Basis) == 0 {
-						partial = true
 						if b.Payload.FederatedManifest != nil && len(b.Payload.Children) == 0 {
 							members = sealedLocalOwnership(project, b, &childBudget)
 						} else {
 							members = sealedPhaseChildren(b, load, &childBudget)
 						}
+						partial = partial || !coversBasis(b, members)
 					} else {
 						limit := remaining
 						members = sealedLocalBasis(b, &limit)

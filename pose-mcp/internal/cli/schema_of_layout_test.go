@@ -13,6 +13,7 @@ import (
 // schema-version with the schema its layout carries, so a layout-2 instance
 // at schema 2 is current and one at layout 1 expects 1.
 func TestDoctorExpectsTheSchemaOfTheLayout(t *testing.T) {
+	t.Parallel()
 	for layout, want := range map[string]int{"": 1, `,"layout_version":2`: 2} {
 		root := t.TempDir()
 		os.MkdirAll(filepath.Join(root, ".pose"), 0o755)

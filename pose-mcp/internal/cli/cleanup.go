@@ -21,6 +21,7 @@ import (
 	"syscall"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 )
 
 // cleanupReport is the JSON form of pose cleanup.
@@ -54,7 +55,7 @@ type cleanupRegistration struct {
 	Reason string `json:"reason"`
 }
 
-func cmdCleanup(args []string, stdout, stderr io.Writer) int {
+func (inv Invocation) cmdCleanup(args []string, stdout, stderr io.Writer) int {
 	locale := cliLocaleValue()
 	text := func(english, portuguese string) string { return cliText(locale, english, portuguese) }
 	jsonOut, apply := false, false
@@ -75,7 +76,7 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	report := cleanupReport{Applied: apply}
-	root, rootErr := projectRoot()
+	root, rootErr := inv.projectRoot()
 	// Outside Git the project root falls back to the working directory:
 	// there is no registration to check, so none is listed or pruned
 	// (batch round 33, reclaims N12). Only a directory Git says is no
@@ -809,7 +810,7 @@ func worktreeAdminDir(root, worktree string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("the common Git directory cannot be read: %w", err)
 	}
-	admin := filepath.Join(gitOutputLine(out), "worktrees")
+	admin := filepath.Join(valcap.GitLine(out), "worktrees")
 	entries, err := os.ReadDir(admin)
 	if err != nil {
 		return "", err
@@ -822,7 +823,7 @@ func worktreeAdminDir(root, worktree string) (string, error) {
 		// directory cannot stall or exhaust the cleanup (batch round 36,
 		// reclaims K11).
 		raw, err := readGitdirFile(filepath.Join(dir, "gitdir"))
-		if err == nil && filepath.Clean(gitOutputLine(raw)) == want {
+		if err == nil && filepath.Clean(valcap.GitLine(raw)) == want {
 			return dir, nil
 		}
 	}

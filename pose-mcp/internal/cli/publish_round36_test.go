@@ -12,6 +12,7 @@ import (
 // Batch round 36, operator Tail9: a step whose kept tail starts just after
 // a URL's scheme shows no credentials.
 func TestATailCutAfterASchemeShowsNoCredentials(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("uses sh")
 	}
@@ -32,9 +33,7 @@ func TestACommentCharDoesNotDropTheTrailer(t *testing.T) {
 	os.WriteFile(filepath.Join(root, "lib/a.go"), []byte("package lib // edit\n"), 0o644)
 	var code int
 	var out string
-	inDir(t, root, func() {
-		code, out = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: the reader", "lib/a.go")
-	})
+	code, out = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: the reader", "lib/a.go")
 	if code != 0 {
 		t.Fatalf("commit: %d %s", code, out)
 	}
@@ -68,6 +67,7 @@ func TestARecreatedIndexRemovalIsNotCommitted(t *testing.T) {
 // Batch round 36, operator Last9: a long progress line before a short fatal
 // line keeps the fatal line in the bounded diagnostic.
 func TestALongProgressLineKeepsTheFatalLine(t *testing.T) {
+	t.Parallel()
 	out := strings.Repeat("p", 5<<10) + "\nfatal: the push was rejected\n"
 	if text := publishFailureText("push", 1, out); !strings.Contains(text, "fatal: the push was rejected") || len(text) > gitDiagnosticMaxBytes+200 {
 		t.Fatalf("Last9: the fatal line was cut: %d bytes, %q", len(text), text[len(text)-80:])
@@ -91,9 +91,7 @@ func TestAHookThatDropsTheTrailerKeepsTheCommit(t *testing.T) {
 	os.WriteFile(filepath.Join(root, "lib/a.go"), []byte("package lib // edit\n"), 0o644)
 	var code int
 	var out string
-	inDir(t, root, func() {
-		code, out = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: the reader", "--log", "the reader streams", "lib/a.go")
-	})
+	code, out = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: the reader", "--log", "the reader streams", "lib/a.go")
 	if code == 0 || !strings.Contains(out, "commit was made") {
 		t.Fatalf("Rollback10: a dropped trailer was not reported: %d %s", code, out)
 	}

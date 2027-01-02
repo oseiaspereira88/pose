@@ -11,6 +11,7 @@ import (
 // instance path outside them (knowledge here) is left, even when it changed
 // while the close ran.
 func TestACloseCommitsOnlyItsOutputDirectories(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	changed := []string{".pose/knowledge/notes/x.md", ".pose/specs/2026-12-08-x.md", ".pose/state/x.json"}
 	paths, left := closeoutCommitSelection(root, changed, nil)
@@ -23,6 +24,7 @@ func TestACloseCommitsOnlyItsOutputDirectories(t *testing.T) {
 // close's write guard: another governed writer cannot take the root while
 // the close selects and commits what it changed.
 func TestACloseCommitsUnderItsWriteGuard(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	held := false
 	hook := &closeCommitHook{

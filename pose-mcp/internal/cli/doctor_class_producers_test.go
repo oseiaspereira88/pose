@@ -37,6 +37,7 @@ func classProducerFixture(t *testing.T, produced string) string {
 }
 
 func TestDoctorReportsADemandedClassNoCheckProduces(t *testing.T) {
+	t.Parallel()
 	root := classProducerFixture(t, "unit")
 
 	f, ok := findDoctorFinding(runDoctorJSON(t, root), "validate.class-producers")
@@ -61,6 +62,7 @@ func TestDoctorReportsADemandedClassNoCheckProduces(t *testing.T) {
 // This is the case that motivated it: the class stays valid and demanded, and
 // the only check that produced it starts producing something else.
 func TestMovingTheOnlyProducerIsReported(t *testing.T) {
+	t.Parallel()
 	root := classProducerFixture(t, "unit")
 	if f, _ := findDoctorFinding(runDoctorJSON(t, root), "validate.class-producers"); !strings.Contains(f.Message, "c2") {
 		t.Fatalf("fixture does not start from the expected state: %q", f.Message)
@@ -83,6 +85,7 @@ func TestMovingTheOnlyProducerIsReported(t *testing.T) {
 // A module override producing the class counts: the question is whether the
 // repository generates the evidence, not which stack does.
 func TestAModuleOverrideCountsAsAProducer(t *testing.T) {
+	t.Parallel()
 	root := classProducerFixture(t, "unit")
 	mustWrite(t, filepath.Join(root, ".pose", "indexes", "validation-matrix.json"),
 		`{"defaults":{"mode":"strict"},"deliveryProfiles":{},"stacks":{"go":{"checks":[`+
@@ -98,6 +101,7 @@ func TestAModuleOverrideCountsAsAProducer(t *testing.T) {
 // An instance whose profiles demand nothing produces no finding, rather than an
 // ok about an empty set.
 func TestNoFindingWhenNothingIsDemanded(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "policy", "review.json"),
 		`{"schema_version":2,"enabled":true,"profiles":{"spec":"acme@1"}}`)
@@ -115,6 +119,7 @@ func TestNoFindingWhenNothingIsDemanded(t *testing.T) {
 // produced — a true statement naming nothing to fix, which is how a check earns
 // being ignored.
 func TestACriterionAcceptingAProducedClassIsNotReported(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "policy", "review.json"),
 		`{"schema_version":2,"enabled":true,"profiles":{"spec":"acme@1"}}`)
@@ -134,6 +139,7 @@ func TestACriterionAcceptingAProducedClassIsNotReported(t *testing.T) {
 // A profile selected by a language the repository does not have can never apply
 // to any component, so its criteria are not ones anyone here will be held to.
 func TestAProfileForAnAbsentLanguageIsNotReported(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "policy", "review.json"),
 		`{"schema_version":2,"enabled":true,"profiles":{"spec":"acme@1"},"overlay_profiles":["web@1"]}`)

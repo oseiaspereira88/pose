@@ -16,6 +16,7 @@ import (
 // Batch round 30, Kill5: a descendant is killed only while it is the life
 // the snapshot read, and its group only when every member is owned.
 func TestOnlyOwnedProcessesAreKilled(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	pidFile := filepath.Join(dir, "bg.pid")
 	// The leader and a background member share one new group; only the
@@ -57,6 +58,7 @@ func TestOnlyOwnedProcessesAreKilled(t *testing.T) {
 // is no proof its child ended, and finish changes nothing while a recorded
 // child runs.
 func TestFinishWaitsForRecordedChildren(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if out, err := exec.Command("git", "-C", root, "init", "-q").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)

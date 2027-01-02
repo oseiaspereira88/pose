@@ -18,6 +18,7 @@ func rec(at time.Time, task, hash, outcome string) historyRecord {
 }
 
 func TestRecurrenceGroupsResolveFailuresByALaterPassOfTheSameHash(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	cutoff := now.AddDate(0, 0, -14)
 	h := func(n int) time.Time { return now.Add(-time.Duration(n) * time.Hour) }
@@ -51,6 +52,7 @@ func TestRecurrenceGroupsResolveFailuresByALaterPassOfTheSameHash(t *testing.T) 
 }
 
 func TestRecurrenceGroupsIncludePassKeepsCountingEveryRecord(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	records := []historyRecord{rec(now.Add(-3*time.Hour), "t", "a", "fail"), rec(now.Add(-2*time.Hour), "t", "b", "pass"), rec(now.Add(-time.Hour), "t", "a", "fail")}
 	groups, resolved := recurrenceGroups(records, now.AddDate(0, 0, -14), true)
@@ -77,6 +79,7 @@ func writeRecurrenceHistory(t *testing.T, records []historyRecord) string {
 }
 
 func TestRecurrenceCheckDisclosesResolvedClustersAndExitsClean(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	root := writeRecurrenceHistory(t, []historyRecord{
 		rec(now.Add(-4*time.Hour), "validate-native", "5b47855e60f6", "fail"),
@@ -100,6 +103,7 @@ func TestRecurrenceCheckDisclosesResolvedClustersAndExitsClean(t *testing.T) {
 }
 
 func TestRecurrenceCheckStillFlagsAnUnresolvedCluster(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	root := writeRecurrenceHistory(t, []historyRecord{
 		rec(now.Add(-4*time.Hour), "t", "a", "fail"),
@@ -119,6 +123,7 @@ func TestRecurrenceCheckStillFlagsAnUnresolvedCluster(t *testing.T) {
 // A task that keeps alternating is reported as flapping, never gated, even
 // when every failure cluster resolved (spec pose-recurrence-flapping-signal).
 func TestRecurrenceFlappingIsReportedNotGated(t *testing.T) {
+	t.Parallel()
 	now := time.Now()
 	outcomes := []string{"fail", "pass", "fail", "pass", "fail", "pass"}
 	records := []historyRecord{}

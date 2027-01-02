@@ -20,6 +20,7 @@ func countFiles(t *testing.T, dir string) int {
 }
 
 func TestClosePlanPreviewsWithoutWriting(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	code, out := runPose(t, root, "close", "spec:bundle", "--plan")
 	if code != 0 || !strings.Contains(out, "closeout_plan.step.seal=pending") || !strings.Contains(out, "closeout_plan.step.transition=pending") {
@@ -36,6 +37,7 @@ func TestClosePlanPreviewsWithoutWriting(t *testing.T) {
 }
 
 func TestAnInterruptedCloseoutResumesWithoutDuplication(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	// No reviewer: the plan seals, then stops at the mechanical attestation.
 	code, out := runPose(t, root, "close", "spec:bundle", "--apply")
@@ -111,6 +113,7 @@ func TestGovernanceReadViewCloseoutReportsPublishedBundleWithUnconfirmedDurabili
 }
 
 func TestTheClosePlanStopsAtJudgmentAndNeverAnswersIt(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	writeCloseoutCLIFile(t, root, ".pose/review-profiles/spec-closeout.json", `{
   "schema_version":2,"id":"spec-closeout","version":2,"scope":"spec",
@@ -127,6 +130,7 @@ func TestTheClosePlanStopsAtJudgmentAndNeverAnswersIt(t *testing.T) {
 }
 
 func TestAStalePlanDigestIsRefused(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--digest", "sha256:old", "--reviewer", "agent:r")
 	if code == 0 || !strings.Contains(out, "the repository changed since the plan was computed") {

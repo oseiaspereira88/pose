@@ -11,6 +11,7 @@ import (
 // edits only once the batch is merged; before the merge they are the
 // origin's own and keep the tree unclean.
 func TestAnOwedIndexBeforeTheMergeKeepsTheOriginsEdits(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatalf("prepare: %s", out)
@@ -37,6 +38,7 @@ func TestAnOwedIndexBeforeTheMergeKeepsTheOriginsEdits(t *testing.T) {
 // Batch round 21, finish N32: a batch whose worktree is gone still settles
 // the regeneration it owes before deleting its branch.
 func TestAGoneWorktreeStillSettlesTheOwedIndex(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatalf("prepare: %s", out)
@@ -65,6 +67,7 @@ func TestAGoneWorktreeStillSettlesTheOwedIndex(t *testing.T) {
 // Batch round 23, N501: the gone-worktree recovery regenerates under the
 // finish's preflight: uncommitted unrelated inputs stop it first.
 func TestAGoneWorktreeRegeneratesOnlyFromACleanOrigin(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatalf("prepare: %s", out)
@@ -94,6 +97,7 @@ func TestAGoneWorktreeRegeneratesOnlyFromACleanOrigin(t *testing.T) {
 // Batch round 23, prepares N502: without its worktree and branch, a batch is
 // finished only over an origin that holds the prepared head.
 func TestAGoneBatchIsNotFinishedOverAnOriginWithoutItsHead(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatalf("prepare: %s", out)
@@ -115,6 +119,7 @@ func TestAGoneBatchIsNotFinishedOverAnOriginWithoutItsHead(t *testing.T) {
 // Batch round 23, prepares N501: a preparing record whose worktree was never
 // created is removed by an explicit abandon.
 func TestAPreparationStoppedBeforeItsWorktreeIsAbandoned(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	head := strings.TrimSpace(groupGit(t, root, "rev-parse", "HEAD"))
 	b := &reviewBatch{Schema: reviewBatchSchema, ID: "20261210T000000-dead", State: batchPreparing, Branch: "pose-batch/20261210T000000-dead", Worktree: filepath.Join(t.TempDir(), "never-created"), Origin: "main", BaseCommit: head, Trailer: "batchspec"}

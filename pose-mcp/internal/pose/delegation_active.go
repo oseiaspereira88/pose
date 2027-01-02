@@ -1,5 +1,7 @@
 package pose
 
+import "github.com/harne8/pose-mcp/internal/delegation"
+
 // Active delegated runs and cancellation (spec pose-delegation-surface R13).
 //
 // A run's record is written when it ends, so a running run is known only by a
@@ -28,45 +30,6 @@ import (
 )
 
 const delegationActiveDir = reviewPrivateDir + "/active"
-
-// DelegationActiveRun is the marker of a run in progress.
-type DelegationActiveRun struct {
-	SchemaVersion int    `json:"schema_version"`
-	AttemptID     string `json:"attempt_id"`
-	// RunToken names this run of the attempt: a cancellation request carries
-	// it, so a request meant for one run never stops another.
-	RunToken  string         `json:"run_token"`
-	Resumes   string         `json:"resumes,omitempty"`
-	Label     string         `json:"label,omitempty"`
-	Purpose   string         `json:"purpose"`
-	Agent     string         `json:"agent"`
-	Scope     string         `json:"scope"`
-	BundleID  string         `json:"bundle_id"`
-	StartedAt string         `json:"started_at"`
-	Owner     StartLockOwner `json:"owner"`
-	// HeartbeatAt is rewritten every HeartbeatEvery seconds by the process
-	// that runs the attempt (spec pose-delegated-review-completion-signal R4,
-	// D2).
-	HeartbeatAt    string `json:"heartbeat_at,omitempty"`
-	HeartbeatEvery int    `json:"heartbeat_every,omitempty"`
-	// StalledAt is computed by the reader from the stall claim the first
-	// reader that found the run stalled published.
-	StalledAt string `json:"stalled_at,omitempty"`
-	// Liveness is computed by the reader: owner-active, owner-dead or owner-unknown.
-	Liveness string `json:"liveness,omitempty"`
-	Detail   string `json:"detail,omitempty"`
-	// CancelRequested is computed by the reader.
-	CancelRequested bool `json:"cancel_requested,omitempty"`
-	// Round is the review round the run reviews (spec
-	// pose-delegated-review-round-protocol R1).
-	Round int `json:"round,omitempty"`
-	// ContinuesFrom and Group keep, for a release of a stalled run, the run
-	// whose session it continued and its review group: a release records them,
-	// so a later round does not resume a session this run already used (spec
-	// pose-review-groups-share-a-session, review round 17).
-	ContinuesFrom string `json:"continues_from,omitempty"`
-	Group         string `json:"group,omitempty"`
-}
 
 func resolveDelegationActiveDir(root string, create bool) (string, error) {
 	return ensureReviewArtifactDir(root, delegationActiveDir, create)
@@ -102,7 +65,7 @@ func markDelegationActive(projectRoot string, run ReviewRun, cancel context.Canc
 	every := delegationHeartbeatEvery
 	marker := DelegationActiveRun{SchemaVersion: 1, AttemptID: run.AttemptID, RunToken: hex.EncodeToString(token), Resumes: run.Resumes, Label: run.Label, Purpose: run.Purpose, Agent: run.Adapter, Scope: run.Scope, BundleID: run.BundleID, StartedAt: run.StartedAt, Owner: owner, Round: run.Round, Group: run.Group,
 		HeartbeatAt: engineEffects().Now().UTC().Format(time.RFC3339Nano), HeartbeatEvery: int(every / time.Second)}
-	if run.Thread.continued() {
+	if run.Thread.Continued() {
 		marker.ContinuesFrom = run.Thread.From
 	}
 	raw, _ := json.MarshalIndent(marker, "", "  ")
@@ -356,7 +319,7 @@ func (s DelegationActivity) DelegationPrivateDir(name string) (string, error) {
 	if name == "supervisors" && errors.Is(err, errReviewPrivate) {
 		base := filepath.Join(s.Root, reviewPrivateDir)
 		for _, path := range []string{base, filepath.Join(base, name)} {
-			if componentErr := privateStateComponent(path); componentErr != nil {
+			if componentErr := delegation.PrivateStateComponent(path); componentErr != nil {
 				// A concurrent creator may still be establishing the private
 				// root. A missing child adds no diagnosis. Keep the original
 				// refusal and never expose the private path in a PathError.

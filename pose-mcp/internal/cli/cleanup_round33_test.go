@@ -42,6 +42,7 @@ func TestAWorktreePresentAgainKeepsItsRegistrationAndFiles(t *testing.T) {
 // Batch round 33, N14: the text output names each registration --apply
 // would forget.
 func TestCleanupTextNamesEachCandidate(t *testing.T) {
+	t.Parallel()
 	r := cleanupReport{Prune: &cleanupWorktreeRegistrations{Prunable: []string{"/tmp/pose-review-run-1/worktree"}, Entries: []cleanupRegistration{{Path: "/tmp/pose-review-run-1/worktree", Bytes: 2048, Reason: "gone"}}}}
 	var out bytes.Buffer
 	cleanupPrint(&out, r, cliLocale(""))
@@ -60,7 +61,7 @@ func TestCleanupOutsideGitChecksNoRegistration(t *testing.T) {
 	for _, args := range [][]string{{"--json"}, {"--apply", "--json"}} {
 		var out, errB bytes.Buffer
 		code := 0
-		inDir(t, dir, func() { code = cmdCleanup(args, &out, &errB) })
+		code = invocationIn(dir).cmdCleanup(args, &out, &errB)
 		if code != 0 || strings.Contains(out.String(), "exit status 128") {
 			t.Fatalf("N12 %v: exit %d: %s %s", args, code, out.String(), errB.String())
 		}

@@ -197,6 +197,7 @@ func loadLauncherParity(t *testing.T) (launcherParity, map[string][]string, []st
 // a row, and every row a documented pose delegate command and tests that
 // exist.
 func TestLauncherParityMatrixCoversEveryLauncherCapability(t *testing.T) {
+	t.Parallel()
 	m, adr, unrecognized := loadLauncherParity(t)
 	if len(adr["secondary-agent"]) == 0 || len(adr["secondary-agent-watch"]) == 0 {
 		t.Fatalf("the ADR's parity inventory could not be read: %v", adr)
@@ -214,6 +215,7 @@ func TestLauncherParityMatrixCoversEveryLauncherCapability(t *testing.T) {
 // exist, a command or a flag the help does not document, and a capability
 // the ADR enumerates that no row carries.
 func TestLauncherParityCheckFailsOnEveryUncoveredRow(t *testing.T) {
+	t.Parallel()
 	m, adr, _ := loadLauncherParity(t)
 	tests := repositoryTestNames(t, "../..")
 	fixtures := map[string]func(*launcherParity) string{
@@ -674,6 +676,7 @@ func helpProblems() []string {
 // aliases and the launchers appear only in removal notes and in historical
 // records.
 func TestActiveDocumentsNameOnlyPoseDelegate(t *testing.T) {
+	t.Parallel()
 	problems := append(activeDocumentProblems(t, "../../.."), helpProblems()...)
 	problems = append(problems, sourceStringProblems(t, "../../..", "pose-mcp")...)
 	problems = append(problems, sourceStringProblems(t, "../../..", "mcp-enforce")...)
@@ -688,6 +691,7 @@ func TestActiveDocumentsNameOnlyPoseDelegate(t *testing.T) {
 // passes, a sentence that says the command stays does not, and the
 // historical records are not read.
 func TestActiveDocumentCheckFailsOnAReplacedCommand(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	write := func(rel, text string) {
 		path := filepath.Join(root, filepath.FromSlash(rel))
@@ -780,6 +784,7 @@ func TestActiveDocumentCheckFailsOnAReplacedCommand(t *testing.T) {
 // capability added to a launcher's paragraph has no row, and one added in
 // any other form is not read and fails closed.
 func TestLauncherParityFollowsTheADRsText(t *testing.T) {
+	t.Parallel()
 	m, _, _ := loadLauncherParity(t)
 	raw, err := os.ReadFile(repoRefPath(m.ADR))
 	if err != nil {
@@ -864,6 +869,7 @@ func init() {
 // PG-R6-01: the reader reads every configuration the release builds, and
 // without cgo as the release builds it.
 func TestActiveDocumentReaderFollowsTheReleaseMatrix(t *testing.T) {
+	t.Parallel()
 	targets := parityBuildTargets(t)
 	seen := map[string]bool{}
 	for _, target := range targets {
@@ -879,6 +885,7 @@ func TestActiveDocumentReaderFollowsTheReleaseMatrix(t *testing.T) {
 // PG-R7-03: the release definition is read build by build; a tuple added in
 // a new build is read, and a construct that changes what builds is refused.
 func TestLauncherParityReadsTheReleaseDefinitionBuildByBuild(t *testing.T) {
+	t.Parallel()
 	yaml := "builds:\n  - id: a\n    env: [CGO_ENABLED=0]\n    goos: [linux]\n    goarch: [amd64, arm64]\n  - id: b\n    goos: [freebsd]\n    goarch: [amd64]\n\narchives:\n  - id: x\n"
 	targets, err := releaseBuildTargets(yaml)
 	if got := fmt.Sprint(targets); err != nil || got != "[{linux amd64 false} {linux arm64 false} {freebsd amd64 true}]" {
@@ -894,6 +901,7 @@ func TestLauncherParityReadsTheReleaseDefinitionBuildByBuild(t *testing.T) {
 // PG-R8-03: through the relative root the gate itself uses, a finding names
 // its file.
 func TestActiveDocumentSourceFindingsNameTheirFile(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, "pose-mcp/go.mod"), "module example\n\ngo 1.22\n")
 	mustWrite(t, filepath.Join(root, "pose-mcp/internal/cli/u.go"), "package cli\n\nconst u = \"pose review dispatch spec:x\"\n")

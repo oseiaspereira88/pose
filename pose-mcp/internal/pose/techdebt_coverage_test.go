@@ -1,6 +1,7 @@
 package pose
 
 import (
+	specapi "github.com/harne8/pose-mcp/internal/specs"
 	"strings"
 	"testing"
 )
@@ -34,15 +35,15 @@ func TestDocumentCoversDebtRequiresMarkerEvidence(t *testing.T) {
 	items := scanAssessmentFileForDebt(assessmentFile{RelPath: "a.go", Content: "// TODO a\n// TODO b"})
 	a, b := items[0], items[1]
 	section := "### Debt commitments\n- covers: " + a.ID
-	if ids := debtCommitments(section, "in-progress"); !ids[a.ID] || ids[b.ID] {
+	if ids := specapi.DebtCommitments(section, "in-progress"); !ids[a.ID] || ids[b.ID] {
 		t.Fatal(ids)
 	}
 	for _, body := range []string{"a.go", a.ID, section + "-more", "not " + section, strings.Replace(section, "\n", "\nExample only:\n", 1), "~~~\n" + section + "\n~~~", "<!--\n" + section + "\n-->", "    ### Debt commitments\n    - covers: " + a.ID} {
-		if debtCommitments(body, "in-progress")[a.ID] {
+		if specapi.DebtCommitments(body, "in-progress")[a.ID] {
 			t.Error(body)
 		}
 	}
-	if debtCommitments(section, "draft")[a.ID] || mentionsDebt("a.go.bak dir/a.go "+a.ID+"x", a) || !mentionsDebt("see a.go.", a) {
+	if specapi.DebtCommitments(section, "draft")[a.ID] || mentionsDebt("a.go.bak dir/a.go "+a.ID+"x", a) || !mentionsDebt("see a.go.", a) {
 		t.Fatal("scope")
 	}
 }

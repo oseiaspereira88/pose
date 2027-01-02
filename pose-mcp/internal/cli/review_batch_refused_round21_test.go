@@ -11,6 +11,7 @@ import (
 // committed; a refused conclusion left in the worktree stopped the next
 // close as a change no batch step produced.
 func TestARefusedConclusionIsCommitted(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	script := `cat >/dev/null; echo "session: refusing-sess"; echo "I cannot complete this review."`
 	argv, _ := json.Marshal([]string{"sh", "-c", script})

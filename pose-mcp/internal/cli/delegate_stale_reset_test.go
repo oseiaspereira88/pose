@@ -12,6 +12,7 @@ import (
 // to the account that hit the limit, so resuming before it stays available
 // next to waiting (R2), and a resume before it says so (R1).
 func TestAResumeBeforeTheRecordedResetStaysAvailable(t *testing.T) {
+	t.Parallel()
 	root := groupInstance(t)
 	later := time.Now().Add(48 * time.Hour).Format("Jan 2, 2006 3:04 PM")
 	// The first dispatch hits the limit after naming its session; the resume

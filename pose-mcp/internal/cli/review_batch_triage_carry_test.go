@@ -12,6 +12,7 @@ import (
 // with F2 undecided carries both into the next batch, F1 with its decision,
 // and the record the next decision rewrites keeps F1's.
 func TestAPartialTriageSurvivesAnAbandonedBatch(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "",
 		`{"id":"F1","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":1,"summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`,
 		`{"id":"F2","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":2,"summary":"document the helper","action":"add a doc comment","owner":"@pose-maintainers","review_by":"2027-01-31"}`)
@@ -73,6 +74,7 @@ func TestAPartialTriageSurvivesAnAbandonedBatch(t *testing.T) {
 // Batch round 28, Triage10ReadLimit: a record the reader would refuse is
 // never published.
 func TestATriageRecordOverTheReadBoundIsNotWritten(t *testing.T) {
+	t.Parallel()
 	wt := t.TempDir()
 	s := &reviewBatchScope{Slug: "beta", Run: "rrn-0123456789abcdef", Triage: []batchFollowUp{{ID: "F1", Text: "x", Disposition: triageWait, Reason: strings.Repeat("r", triageRecordMaxBytes)}}}
 	if _, err := writeTriageRecord(wt, &reviewBatch{ID: "b"}, s); err == nil || !strings.Contains(err.Error(), "would exceed") {
@@ -91,6 +93,7 @@ func TestATriageRecordOverTheReadBoundIsNotWritten(t *testing.T) {
 // Batch round 28, F09 and F10: a follow-up decided twice is refused, and
 // the triage file is admitted only within the record bound.
 func TestATriageFileIsBoundedAndDecidesEachFollowUpOnce(t *testing.T) {
+	t.Parallel()
 	if err := uniqueTriageDecisions([]triageDecision{{"a", "F1", triageFix, "x"}, {"a", "F1", triageWait, "y"}}); err == nil {
 		t.Fatal("F09: a follow-up decided twice was admitted")
 	}
@@ -108,6 +111,7 @@ func TestATriageFileIsBoundedAndDecidesEachFollowUpOnce(t *testing.T) {
 // exceed the reader's bound reports the durable state, with the follow-up
 // still undecided, not the refused decision.
 func TestARefusedTriageReportsTheDurableState(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "",
 		`{"id":"F1","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":1,"summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`)
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
@@ -136,6 +140,7 @@ func TestARefusedTriageReportsTheDurableState(t *testing.T) {
 // reason and time when the next batch carries the approval and rewrites the
 // record for another decision.
 func TestACarriedFixKeepsItsReasonAndTime(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "",
 		`{"id":"F1","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":1,"summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`,
 		`{"id":"F2","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":2,"summary":"document the helper","action":"add a doc comment","owner":"@pose-maintainers","review_by":"2027-01-31"}`)

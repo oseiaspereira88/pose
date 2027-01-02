@@ -913,34 +913,6 @@ func gitTreeInventory(listing []byte) (entries int64, depth int) {
 	return entries + int64(len(dirs)), depth
 }
 
-const (
-	gitEmptyTreeSHA1   = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
-	gitEmptyTreeSHA256 = "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321"
-)
-
-// GitEmptyTree is the empty tree in commit's object format: the base of a change
-// set that starts at a repository's first commit (spec
-// pose-history-readers-read-raw R2, D2).
-func GitEmptyTree(commit string) string {
-	if len(commit) == len(gitEmptyTreeSHA256) {
-		return gitEmptyTreeSHA256
-	}
-	return gitEmptyTreeSHA1
-}
-
-// IsGitEmptyTree says that revision is the base of such a change set.
-func IsGitEmptyTree(revision string) bool {
-	return revision == gitEmptyTreeSHA1 || revision == gitEmptyTreeSHA256
-}
-
-// ChangeSetRange is the revision range of a change set for rev-list and log.
-func ChangeSetRange(base, head string) string {
-	if IsGitEmptyTree(base) {
-		return head
-	}
-	return base + ".." + head
-}
-
 func linkAbove(worktree, name string, checked map[string]bool) bool {
 	parts := strings.Split(name, "/")
 	dir := ""

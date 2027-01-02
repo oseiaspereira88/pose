@@ -19,6 +19,7 @@ import (
 )
 
 func TestReviewTrustReuseCLILegacyTimeIsNotAHistoricalReceipt(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	sealAndAttestCLIBundle(t, root, "agent:reviewer")
 	domain, err := posemodel.Verification(posemodel.Store{Root: root}).VerifyReviewBundle("spec:bundle")
@@ -26,7 +27,7 @@ func TestReviewTrustReuseCLILegacyTimeIsNotAHistoricalReceipt(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer
-	inDir(t, root, func() { Main([]string{"review", "verify", "spec:bundle", "--json"}, &out, &errOut) })
+	invocationIn(root).Main([]string{"review", "verify", "spec:bundle", "--json"}, &out, &errOut)
 	var got posemodel.ReviewBundleVerification
 	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
 		t.Fatalf("%v: %s %s", err, out.String(), errOut.String())
@@ -37,7 +38,7 @@ func TestReviewTrustReuseCLILegacyTimeIsNotAHistoricalReceipt(t *testing.T) {
 	for _, args := range [][]string{{"review", "verify", "spec:bundle"}, {"review-check", "spec:bundle"}, {"closeout-check", "spec:bundle"}} {
 		out.Reset()
 		errOut.Reset()
-		inDir(t, root, func() { Main(args, &out, &errOut) })
+		invocationIn(root).Main(args, &out, &errOut)
 		if !strings.Contains(out.String(), "historical authorization not-established") || !strings.Contains(out.String(), "legacy-editable-attested-at") {
 			t.Fatalf("surface %v: %s %s", args, out.String(), errOut.String())
 		}
@@ -88,7 +89,7 @@ func TestReviewTrustReuseCLISignedHistoryMatchesMCPAndDomain(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer
-	inDir(t, root, func() { Main([]string{"review", "verify", "spec:bundle", "--json"}, &out, &errOut) })
+	invocationIn(root).Main([]string{"review", "verify", "spec:bundle", "--json"}, &out, &errOut)
 	var got posemodel.ReviewBundleVerification
 	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
 		t.Fatalf("%v: %s %s", err, out.String(), errOut.String())

@@ -24,8 +24,11 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 	selected := fs.String("select", "", "")
 	expected := fs.String("expect-plan", "", "")
 	asJSON := fs.Bool("json", false, "")
-	if fs.Parse(args) != nil || fs.NArg() != 0 || *dry && *apply || *apply != (*expected != "") || (*apply || *restore) && *selected == "" {
+	if fs.Parse(args) != nil || fs.NArg() != 0 || *dry && *apply || *apply != (*expected != "") || *restore && *selected == "" {
 		return usageError(stderr, "pose storage cleanup [--select PATH] [--restore] [--dry-run | --apply --expect-plan DIGEST] [--json]")
+	}
+	if *selected == "" {
+		return cmdStorageCleanupBatch(root, *apply, *expected, *asJSON, stdout, stderr)
 	}
 	preview := func() (pose.CleanupPlan, error) {
 		if *restore {
@@ -42,7 +45,7 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 		// A replay after removal must verify the original receipt. It cannot
 		// overwrite the diagnostic with caller-supplied, unverified data.
 		replay := !*restore && p.Class == pose.StorageOperational && p.Reason == "checkpoint-absent"
-		if !replay && (p.Digest != *expected || !p.Complete || p.Action != "archive" && p.Action != "quarantine" && p.Action != "restore") {
+		if !replay && (p.Digest != *expected || !p.Complete || p.Action != "archive" && p.Action != "remove" && p.Action != "quarantine" && p.Action != "restore") {
 			writeContractLine(stderr, tr("Plan changed or blocked. Preview again.", "Plano alterado ou bloqueado. Gere nova prévia."))
 			return 1
 		}
@@ -73,11 +76,6 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 			p.Action = "quarantined"
 			p.Digest = *expected
 		default:
-			to := path.Join(path.Dir(*selected), "archive", path.Base(*selected))
-			operation := "reports-archive"
-			if path.Dir(*selected) == pose.InstanceRel(root, "knowledge") {
-				operation = "knowledge-archive"
-			}
 			check := func() error {
 				current, err := preview()
 				if err != nil || current != p {
@@ -85,9 +83,11 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 				}
 				return nil
 			}
-			err = archiveRecordedChecked(root, filepath.Join(root, filepath.FromSlash(*selected)), filepath.Join(root, filepath.FromSlash(to)), operation, p.Object, check)
 			failure = tr("Archive not confirmed. Inspect the relocation journal and retry the preview.", "Arquivo não confirmado. Consulte o journal de realocação e gere nova prévia.")
-			p.Action = "archived"
+			if p.Action == "remove" {
+				failure = tr("Removal not confirmed. Retry the preview.", "Remoção não confirmada. Gere nova prévia.")
+			}
+			p.Action, err = applyDocumentCleanup(root, *selected, p.Action, p.Object, check)
 		}
 		if err != nil {
 			if err := log("unconfirmed"); err != nil {
@@ -111,39 +111,85 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 		out.Field("storage.cleanup.class", string(p.Class))
 		out.Field("storage.cleanup.complete", fmt.Sprint(p.Complete))
 		out.Field("storage.cleanup.logical_bytes", fmt.Sprint(p.Bytes))
-		out.Field("storage.cleanup.net_recovered_bytes", "0")
+		out.Field("storage.cleanup.net_recovered_bytes", fmt.Sprint(p.Recovered))
 		out.Field("storage.cleanup.plan_digest", p.Digest)
 	}
-	if p.Action == "block" {
+	if p.Action == "block" || !p.Complete {
 		return 1
 	}
 	return 0
 }
 
-func cleanupDiagnostic(cache *os.Root, p pose.CleanupPlan) func(string) error {
-	started := core.SystemClock().Now().UTC()
-	var startedRecord []byte
-	log := func(state string) error {
-		// A single rotating diagnostic, never used for replay. The relocation
-		// journal and its guard are authoritative and retained separately.
-		item := map[string]string{"object": p.Object, "result": state}
-		if state == "unconfirmed" {
-			item["error"] = p.Action + "-unconfirmed"
+// applyDocumentCleanup runs one planned effect with the safeguards of the
+// housekeeping commands. It returns the state reached, which stays the planned
+// action when the effect is not confirmed.
+func applyDocumentCleanup(root, selection, action, object string, check func() error) (string, error) {
+	from := filepath.Join(root, filepath.FromSlash(selection))
+	if action == "remove" {
+		judged, err := os.Lstat(from)
+		if err != nil {
+			return action, err
 		}
-		data, err := json.Marshal(map[string]any{
+		label, note := purgeLabelChecked(root, from, true, &err, judged, nil, check, object)
+		if label != "PURGED" {
+			return action, errors.Join(errors.New(label+note), err)
+		}
+		return "removed", nil
+	}
+	operation := "reports-archive"
+	if path.Dir(selection) == pose.InstanceRel(root, "knowledge") {
+		operation = "knowledge-archive"
+	}
+	to := filepath.Join(root, filepath.FromSlash(path.Dir(selection)), "archive", path.Base(selection))
+	if err := archiveRecordedChecked(root, from, to, operation, object, check); err != nil {
+		return action, err
+	}
+	return "archived", nil
+}
+
+// cleanupStep is what one item of a plan reached, without its path.
+type cleanupStep struct {
+	Object string `json:"object"`
+	Result string `json:"result"`
+	Error  string `json:"error,omitempty"`
+}
+
+func cleanupDiagnostic(cache *os.Root, p pose.CleanupPlan) func(string) error {
+	record := cleanupRecord(cache, p)
+	return func(state string) error {
+		item := cleanupStep{Object: p.Object, Result: state}
+		if state == "unconfirmed" {
+			item.Error = p.Action + "-unconfirmed"
+		}
+		return record(state, item, nil)
+	}
+}
+
+// cleanupRecord keeps a single rotating diagnostic, never used for replay. The
+// relocation journal and its guard are authoritative and retained separately.
+func cleanupRecord(cache *os.Root, p pose.CleanupPlan) func(string, cleanupStep, []cleanupStep) error {
+	started := core.SystemClock().Now().UTC()
+	var prior []byte
+	return func(state string, item cleanupStep, steps []cleanupStep) error {
+		record := map[string]any{
 			"schema_version": 1, "plan": p.Digest, "policy": p.Policy,
-			"reason": p.Reason, "action": p.Action, "items": 1, "item": item,
+			"reason": p.Reason, "action": p.Action, "items": max(1, len(steps)),
 			"started_at": started, "observed_at": core.SystemClock().Now().UTC(), "result": state,
-		})
+		}
+		if steps != nil {
+			record["steps"] = steps
+		} else {
+			record["item"] = item
+		}
+		data, err := json.Marshal(record)
 		if err != nil {
 			return err
 		}
 		data = append(data, '\n')
-		if err := pose.PublishCleanupDiagnostic(cache, data, startedRecord); err != nil {
+		if err := pose.PublishCleanupDiagnostic(cache, data, prior); err != nil {
 			return err
 		}
-		startedRecord = data
+		prior = data
 		return nil
 	}
-	return log
 }

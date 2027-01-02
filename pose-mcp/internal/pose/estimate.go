@@ -36,6 +36,10 @@ type Estimate struct {
 	Implementation Forecast            `json:"implementation"`
 	Acceptance     Forecast            `json:"acceptance"`
 	Changes        []string            `json:"changes"`
+	// Comparison says how the previous forecast was compared: by the whole
+	// distribution, or by averages when its file kept no more than that.
+	Comparison  string       `json:"comparison,omitempty"`
+	Calibration *Calibration `json:"calibration,omitempty"`
 }
 
 type deliverySample struct {
@@ -211,7 +215,87 @@ func (s closeoutMembers) estimateWork(scope string, all map[string]Spec) ([]stri
 	return uniqueSorted(work), nil
 }
 
-func (s FlowReader) EstimateThroughput(scope string, asOf time.Time, prior *Estimate) (Estimate, error) {
+// deliveryHistory is what the recorded phases show up to an instant.
+type deliveryHistory struct {
+	ready, accepted []deliverySample
+	implemented     map[string]bool
+	done            int
+}
+
+func (h deliveryHistory) remaining(work []string) int {
+	n := 0
+	for _, slug := range work {
+		if !h.implemented[slug] {
+			n++
+		}
+	}
+	return n
+}
+
+// withUndated adds the specs implemented at no known date. It holds only for
+// a forecast made now: an earlier one could not tell.
+func (h deliveryHistory) withUndated(rows []PhaseRow) deliveryHistory {
+	for _, row := range rows {
+		h.implemented[row.Spec] = h.implemented[row.Spec] || row.undated
+	}
+	return h
+}
+
+// throughputHistory trains on the specs done in the catalogue given.
+func throughputHistory(rows []PhaseRow, all map[string]Spec, asOf time.Time) deliveryHistory {
+	h := deliveryHistory{implemented: map[string]bool{}}
+	for _, row := range rows {
+		var r, a time.Time
+		for _, event := range row.Events {
+			if event.At.After(asOf) {
+				continue
+			}
+			if event.Phase == "ready" {
+				r = event.At
+			}
+			if event.Phase == "accepted" {
+				a = event.At
+			}
+		}
+		if all[row.Spec].Status != "done" {
+			h.implemented[row.Spec] = !r.IsZero()
+			continue
+		}
+		h.done++
+		if !r.IsZero() {
+			h.ready = append(h.ready, deliverySample{r, 1})
+		}
+		if !a.IsZero() {
+			rounds := 0
+			for _, p := range row.Events {
+				if p.Phase == "round" && !p.At.After(a) {
+					rounds++
+				}
+			}
+			if rounds > 0 {
+				h.accepted = append(h.accepted, deliverySample{a, rounds})
+			}
+		}
+	}
+	return h
+}
+
+// restoreDigests fills the distribution digests of a forecast saved without
+// them, when the evidence up to its date gives the same sample. It reports
+// whether the forecast can be compared by distribution.
+func restoreDigests(prior *Forecast, samples []deliverySample, asOf time.Time) bool {
+	if prior.Samples == 0 || prior.WeeklyDigest != "" && prior.EffortDigest != "" {
+		return true
+	}
+	f := simulateDelivery(samples, asOf, 0)
+	if f.Samples != prior.Samples || f.Weeks != prior.Weeks || f.MeanEffort != prior.MeanEffort {
+		return false
+	}
+	prior.WeeklyDigest, prior.EffortDigest = f.WeeklyDigest, f.EffortDigest
+	return true
+}
+
+func (s FlowReader) EstimateThroughput(scope string, asOf time.Time, prior *Estimate, calibrate bool) (Estimate, error) {
 	e := Estimate{Scope: scope, AsOf: asOf.UTC(), Fallback: "project", Changes: []string{}}
 	if scope != "project" && !strings.HasPrefix(scope, "roadmap:") && !strings.HasPrefix(scope, "milestone:") {
 		return e, fmt.Errorf("unsupported forecast scope")
@@ -240,49 +324,15 @@ func (s FlowReader) EstimateThroughput(scope string, asOf time.Time, prior *Esti
 	if err != nil {
 		return e, err
 	}
-	var ready, accepted []deliverySample
-	already := map[string]bool{}
-	for _, row := range history.Specs {
-		var r, a time.Time
-		for _, event := range row.Events {
-			if event.At.After(asOf) {
-				continue
-			}
-			if event.Phase == "ready" {
-				r = event.At
-			}
-			if event.Phase == "accepted" {
-				a = event.At
-			}
-		}
-		if all[row.Spec].Status != "done" {
-			already[row.Spec] = !r.IsZero()
-			continue
-		}
-		e.History++
-		if !r.IsZero() {
-			ready = append(ready, deliverySample{r, 1})
-		}
-		if !a.IsZero() {
-			rounds := 0
-			for _, p := range row.Events {
-				if p.Phase == "round" && !p.At.After(a) {
-					rounds++
-				}
-			}
-			if rounds > 0 {
-				accepted = append(accepted, deliverySample{a, rounds})
-			}
+	h := throughputHistory(history.Specs, all, asOf).withUndated(history.Specs)
+	e.History = h.done
+	e.Implementation = calibratedDelivery(h.ready, e.AsOf, h.remaining(e.Work))
+	e.Acceptance = calibratedDelivery(h.accepted, e.AsOf, len(e.Work))
+	if calibrate {
+		if e.Calibration, err = s.calibrate(scope, e.AsOf, history.Specs, all); err != nil {
+			return e, err
 		}
 	}
-	remaining := 0
-	for _, slug := range e.Work {
-		if !already[slug] {
-			remaining++
-		}
-	}
-	e.Implementation = calibratedDelivery(ready, e.AsOf, remaining)
-	e.Acceptance = calibratedDelivery(accepted, e.AsOf, len(e.Work))
 	if prior != nil {
 		e.Implementation.Prior = priorObservation(prior.Work, prior.Implementation, history.Specs, "ready", asOf)
 		e.Acceptance.Prior = priorObservation(prior.Work, prior.Acceptance, history.Specs, "accepted", asOf)
@@ -293,10 +343,20 @@ func (s FlowReader) EstimateThroughput(scope string, asOf time.Time, prior *Esti
 		if strings.Join(prior.Work, "\n") != strings.Join(e.Work, "\n") {
 			e.Changes = append(e.Changes, "scope")
 		}
-		if paceChanged(prior.Implementation, e.Implementation) || paceChanged(prior.Acceptance, e.Acceptance) {
+		// A forecast saved before the digests existed is compared by shape only
+		// when today's evidence reproduces its own numbers.
+		e.Comparison = "distribution"
+		priorImplementation, priorAcceptance := prior.Implementation, prior.Acceptance
+		was := throughputHistory(history.Specs, all, prior.AsOf)
+		implementation := restoreDigests(&priorImplementation, was.ready, prior.AsOf)
+		acceptance := restoreDigests(&priorAcceptance, was.accepted, prior.AsOf)
+		if !implementation || !acceptance {
+			e.Comparison = "average"
+		}
+		if paceChanged(priorImplementation, e.Implementation) || paceChanged(priorAcceptance, e.Acceptance) {
 			e.Changes = append(e.Changes, "throughput")
 		}
-		if prior.Acceptance.MeanEffort != e.Acceptance.MeanEffort || prior.Acceptance.EffortDigest != "" && prior.Acceptance.EffortDigest != e.Acceptance.EffortDigest {
+		if priorAcceptance.MeanEffort != e.Acceptance.MeanEffort || priorAcceptance.EffortDigest != "" && priorAcceptance.EffortDigest != e.Acceptance.EffortDigest {
 			e.Changes = append(e.Changes, "rounds")
 		}
 	}
@@ -360,7 +420,7 @@ func paceChanged(before, after Forecast) bool {
 // EstimateFromCheckout reconstructs the previous membership and training set
 // in a separate, caller-selected checkout. Never reuse today's dependency
 // graph to score an earlier week. Neither checkout is switched or updated.
-func EstimateFromCheckout[S readInput](input S, scope, previousRoot string, now time.Time) (Estimate, error) {
+func EstimateFromCheckout[S readInput](input S, scope, previousRoot string, now time.Time, calibrate bool) (Estimate, error) {
 	s := projectRead(input)
 	old := ProjectRead{Root: previousRoot}
 	project, declared, err := ReadProjectFileIn(FilesOrNative(old.FS), old.Root)
@@ -408,11 +468,11 @@ func EstimateFromCheckout[S readInput](input S, scope, previousRoot string, now 
 	if err != nil || !origin.Before(now) {
 		return Estimate{}, fmt.Errorf("invalid historical cutoff")
 	}
-	prior, err := FlowFor(old).EstimateThroughput(scope, origin, nil)
+	prior, err := FlowFor(old).EstimateThroughput(scope, origin, nil, false)
 	if err != nil {
 		return Estimate{}, err
 	}
-	result, err := FlowFor(s).EstimateThroughput(scope, now, &prior)
+	result, err := FlowFor(s).EstimateThroughput(scope, now, &prior, calibrate)
 	if err != nil {
 		return Estimate{}, err
 	}

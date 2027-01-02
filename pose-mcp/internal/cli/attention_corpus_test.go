@@ -14,6 +14,7 @@ import (
 // TestAttentionHarne8 compares two prebuilt CLIs on the same checkout.
 // Opt in with absolute paths. No builds, tracing or JSON decoding are timed.
 func TestAttentionHarne8(t *testing.T) {
+	t.Parallel()
 	root := os.Getenv("POSE_ATTENTION_HARNE8")
 	if root == "" {
 		t.Skip("requires the Harne8 corpus and two prebuilt CLIs")

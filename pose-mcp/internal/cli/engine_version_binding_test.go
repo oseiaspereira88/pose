@@ -11,6 +11,7 @@ import (
 // engine package stopped importing internal/version
 // (spec pose-engine-package-stays-mirrorable).
 func TestBinaryRecordsItsVersionInAssessmentBindings(t *testing.T) {
+	t.Parallel()
 	if posemodel.EngineVersion != version.Version {
 		t.Fatalf("pose.EngineVersion = %q, want the binary's %q", posemodel.EngineVersion, version.Version)
 	}

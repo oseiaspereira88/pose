@@ -14,6 +14,7 @@ import (
 )
 
 func TestReportChangedFilesKeepsTheFirstPath(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, args := range [][]string{
 		{"init", "-q"},

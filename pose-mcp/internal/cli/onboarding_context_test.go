@@ -9,6 +9,7 @@ import (
 )
 
 func TestExcerptMarkdownTitleAndParagraph(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "README.md"), "# Widget Factory\n\nWidget Factory builds widgets from raw gears.\nIt has a CLI and a web dashboard.\n\n## Installation\n\nrun make install\n")
 	got := excerptMarkdown(filepath.Join(dir, "README.md"))
@@ -19,6 +20,7 @@ func TestExcerptMarkdownTitleAndParagraph(t *testing.T) {
 }
 
 func TestExcerptMarkdownSkipsBadgesAndHTMLComments(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "README.md"), "[![CI](https://example.com/badge.svg)](https://example.com)\n![logo](logo.png)\n\n<!-- internal note\n   spanning lines -->\n\n# Widget Factory\n\nBuilds widgets.\n")
 	got := excerptMarkdown(filepath.Join(dir, "README.md"))
@@ -28,6 +30,7 @@ func TestExcerptMarkdownSkipsBadgesAndHTMLComments(t *testing.T) {
 }
 
 func TestExcerptMarkdownBadgesOnlyYieldsNothing(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "README.md"), "[![CI](https://example.com/badge.svg)](https://example.com)\n![logo](logo.png)\n")
 	if got := excerptMarkdown(filepath.Join(dir, "README.md")); got != "" {
@@ -36,6 +39,7 @@ func TestExcerptMarkdownBadgesOnlyYieldsNothing(t *testing.T) {
 }
 
 func TestExcerptMarkdownAbsentFile(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if got := excerptMarkdown(filepath.Join(dir, "README.md")); got != "" {
 		t.Errorf("expected empty excerpt for an absent file, got %q", got)
@@ -43,6 +47,7 @@ func TestExcerptMarkdownAbsentFile(t *testing.T) {
 }
 
 func TestExcerptMarkdownNoHeadingUsesFirstParagraph(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "README.md"), "Just a plain description with no heading at all.\nSecond line of the same paragraph.\n\nA second paragraph that should not be included.\n")
 	got := excerptMarkdown(filepath.Join(dir, "README.md"))
@@ -52,6 +57,7 @@ func TestExcerptMarkdownNoHeadingUsesFirstParagraph(t *testing.T) {
 }
 
 func TestTruncateSummaryCutsOnWordBoundary(t *testing.T) {
+	t.Parallel()
 	s := strings.Repeat("word ", 200)
 	got := truncateSummary(s, 50)
 	if len(strings.TrimSuffix(got, "…")) > 50 {
@@ -66,12 +72,14 @@ func TestTruncateSummaryCutsOnWordBoundary(t *testing.T) {
 }
 
 func TestTruncateSummaryUnderLimitUnchanged(t *testing.T) {
+	t.Parallel()
 	if got := truncateSummary("short", 50); got != "short" {
 		t.Errorf("got %q", got)
 	}
 }
 
 func TestExtractProjectContextCombinesReadmeAndClaude(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "README.md"), "# Widget Factory\n\nBuilds widgets.\n")
 	mustWrite(t, filepath.Join(dir, "CLAUDE.md"), "# Agent notes\n\nRun tests with make test before every commit.\n")
@@ -85,6 +93,7 @@ func TestExtractProjectContextCombinesReadmeAndClaude(t *testing.T) {
 }
 
 func TestExtractProjectContextNeitherFilePresent(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if got := extractProjectContext(dir); got != "" {
 		t.Errorf("expected empty summary, got %q", got)
@@ -92,6 +101,7 @@ func TestExtractProjectContextNeitherFilePresent(t *testing.T) {
 }
 
 func TestInjectExtractedProjectContextReplacesPlaceholderPrefixOnly(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "README.md"), "# Widget Factory\n\nBuilds widgets.\n")
 	content := "# AGENTS.md — {{PROJECT_NAME}}\n\n## Project context\n\n{{PROJECT_NAME}}: describe the repository's purpose and its main components.\n\n## Instance notes\n"
@@ -105,6 +115,7 @@ func TestInjectExtractedProjectContextReplacesPlaceholderPrefixOnly(t *testing.T
 }
 
 func TestInjectExtractedProjectContextNoOpWithoutReadme(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	content := "{{PROJECT_NAME}}: describe the repository's purpose and its main components.\n"
 	if got := injectExtractedProjectContext(content, dir); got != content {
@@ -115,6 +126,7 @@ func TestInjectExtractedProjectContextNoOpWithoutReadme(t *testing.T) {
 // --- cmdInstall integration ---
 
 func TestInstallExtractsProjectContextFromReadme(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	mustWrite(t, filepath.Join(repo, "README.md"), "# Widget Factory\n\nWidget Factory turns raw gears into finished widgets via a CLI and a web dashboard.\n")
 
@@ -137,6 +149,7 @@ func TestInstallExtractsProjectContextFromReadme(t *testing.T) {
 }
 
 func TestInstallWithoutReadmeKeepsPlaceholderUnchanged(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 
 	var out, errB bytes.Buffer
@@ -154,6 +167,7 @@ func TestInstallWithoutReadmeKeepsPlaceholderUnchanged(t *testing.T) {
 }
 
 func TestInstallPreservesHandEditedProjectContextOnRerun(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	mustWrite(t, filepath.Join(repo, "README.md"), "# Widget Factory\n\nBuilds widgets from raw gears.\n")
 

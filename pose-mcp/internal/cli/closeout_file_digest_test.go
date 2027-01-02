@@ -10,6 +10,7 @@ import (
 // Batch round 15, close-orders N11: a dirty link is described, never
 // followed, and an unreadable file is not taken for an absent one.
 func TestTheDirtyDigestDoesNotFollowOrHide(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	target := filepath.Join(t.TempDir(), "outside")
 	if err := os.WriteFile(target, []byte("secret\n"), 0o644); err != nil {

@@ -23,7 +23,7 @@ var commitLogDated = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}\b`)
 // R2): the message ends with one contiguous trailer block, a closed spec is
 // refused, the paths the spec does not declare yet are declared in its
 // ### Artifacts, and --log adds an execution-log entry, all in the same commit.
-func cmdCommit(root string, args []string, stdout, stderr io.Writer) int {
+func (inv Invocation) cmdCommit(root string, args []string, stdout, stderr io.Writer) int {
 	const usage = "Usage: pose commit --spec <slug> -m <message> [--log <text>] [--trailer <Key: value>]... <path>..."
 	slug, message, logText, trailers, paths, ok := parseCommitArgs(args)
 	if !ok {
@@ -35,7 +35,7 @@ func cmdCommit(root string, args []string, stdout, stderr io.Writer) int {
 	r := render(stdout, stderr)
 	rels := []string{}
 	for _, p := range paths {
-		rel, err := repoRelative(root, p)
+		rel, err := repoRelative(inv.Dir, root, p)
 		if err != nil {
 			r.Failure("pose commit: " + err.Error())
 			return 1
@@ -185,7 +185,7 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 		}
 	}
 	for _, p := range paths {
-		rel, err := repoRelative(root, p)
+		rel, err := repoRelative(".", root, p)
 		if err != nil {
 			return fail(err.Error())
 		}
@@ -521,12 +521,12 @@ func commitCarriesTrailers(root, commit, body string) error {
 
 var commitTrailerKey = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]*$`)
 
-// repoRelative resolves p (absolute, or relative to the working directory)
+// repoRelative resolves p (absolute, or relative to dir)
 // to a slash path inside root.
-func repoRelative(root, p string) (string, error) {
+func repoRelative(dir, root, p string) (string, error) {
 	abs := p
 	if !filepath.IsAbs(abs) {
-		wd, err := os.Getwd()
+		wd, err := filepath.Abs(dir)
 		if err != nil {
 			return "", err
 		}

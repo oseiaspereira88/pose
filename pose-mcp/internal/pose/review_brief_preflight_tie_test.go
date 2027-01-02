@@ -31,7 +31,7 @@ var preflightFunctions = map[string][]string{
 	"review_conclusions.go":      {"reviewConclusionChecks", "reviewConclusionCurrency", "concludeReviewRun"},
 	"delegated_verdicts.go":      {"verdictCoverageReasons"},
 	"review_run_provenance.go":   {"runBackedReviewBlockers", "verifyRunReviewReference", "verifyRunProofCore", "verifyRunProof", "SignReviewRunProof", "VerifyReviewRunProof"},
-	"delegation_policy.go":       {"exactJSONKeys"},
+	"../delegation/policy.go":    {"ExactJSONKeys"},
 	"review_trust_time.go":       {"reviewClaimTimeBlockers", "reviewNewOperationTimeBlockers", "reviewAuthorityTime"},
 	"review_closeout.go":         {"evaluateReviewToolCoverageIn", "reviewToolEvidenceBlocker"},
 }

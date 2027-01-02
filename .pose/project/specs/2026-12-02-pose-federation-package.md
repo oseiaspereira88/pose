@@ -67,6 +67,39 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/federation/README.md
 - modified: pose-mcp/ARCHITECTURE.md
 - modified: README.md
+- created: pose-mcp/internal/core/canonical.go
+- created: pose-mcp/internal/federation/acceptance_walk.go
+- created: pose-mcp/internal/federation/acceptance_walk_test.go
+- created: pose-mcp/internal/federation/isolate_main_test.go
+- created: pose-mcp/internal/federation/reach_test.go
+- created: pose-mcp/internal/federation/source_proof.go
+- created: pose-mcp/internal/federation/transfer_plan.go
+- created: pose-mcp/internal/federation/transfer_ports.go
+- created: pose-mcp/internal/federation/transfer_records.go
+- created: pose-mcp/internal/federation/transfer_run.go
+- created: pose-mcp/internal/pose/federated_source_untouched_test.go
+- created: .pose/project/changelogs/unreleased/pose-federation-package.md
+- created: pose-mcp/internal/pose/spec_transfer_layout_test.go
+- modified: pose-mcp/internal/core/README.md
+- modified: pose-mcp/internal/core/files.go
+- modified: pose-mcp/internal/core/identity.go
+- modified: pose-mcp/internal/pose/aggregate_operations.go
+- modified: pose-mcp/internal/pose/artifact_ref_test.go
+- modified: pose-mcp/internal/pose/closeout_review_policy_test.go
+- modified: pose-mcp/internal/pose/evidence_gate_test.go
+- modified: pose-mcp/internal/pose/federated_acceptance_test.go
+- modified: pose-mcp/internal/pose/federated_source_proof_memo_test.go
+- modified: pose-mcp/internal/pose/legacy_inventory.go
+- modified: pose-mcp/internal/pose/milestone_review_proportional_test.go
+- modified: pose-mcp/internal/pose/operation_context_test.go
+- modified: pose-mcp/internal/pose/release_lifecycle.go
+- modified: pose-mcp/internal/pose/spec.go
+- modified: pose-mcp/internal/pose/spec_transfer_reconcile_test.go
+- modified: pose-mcp/internal/pose/spec_transfer_test.go
+- modified: pose-mcp/internal/pose/storage_reference_sources.go
+- modified: pose-mcp/internal/pose/strict_json_test.go
+- modified: pose-mcp/internal/release/model.go
+- modified: pose-mcp/internal/pose/testdata/pose_path_literals.json
 
 ### Delivery targets
 - capability:federation-package module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -74,16 +107,47 @@ O que não está nos requisitos abaixo.
 ## 4. Tasks
 
 - [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
 ### Strategy
 
-R1 compara resolução do grafo, manifesto de aceitação e transferência em fixtures. R2 verifica por AST as escritas de transferência e testa conflitos e bloqueios. R3 executa a guarda de imports.
+R1 compara resolução do grafo, manifesto de aceitação e transferência em fixtures. R2 segue as chamadas de toda função que abre outro projeto, compara a origem antes e depois da prova e testa conflitos e bloqueios. R3 executa a guarda de imports.
 
 ### Execution log
+
+- self-review: at=2027-01-01T16:07:27Z session=same passes=2 findings=4 fixed=4 stop=clean
+
+2027-01-01 · R1 concluído. O pacote planeja, aplica e retoma a transferência, lê
+e grava seus registros, percorre as dependências de outro projeto e julga a prova
+da origem. Em `internal/pose` ficou o que abre projetos, lê a revisão e consulta
+as políticas. Comparação com o motor de d944fbd37, com saída, código e arquivos iguais:
+468 casos de aceitação na CLI e no MCP (origem pronta, suja, sem bundle, sem
+atestado, política ausente, desligada ou inválida, ciclo, posse em conflito) e 24
+cenários de transferência nos layouts 1 e 2. Da aceitação só foi mascarado o
+id da leitura, que já muda entre duas execuções do mesmo motor.
+
+2027-01-01 · R2 concluído. TestForeignProjectWrites resolve tipos e segue métodos,
+funções passadas como valor e auxiliares a partir de toda função que abre outro
+projeto em pose, cli e mcpserver. A prova da origem usa o leitor de fechamento da
+própria origem, que divide tipos com os escritores. Ali a análise para, e
+TestFederatedAcceptanceLeavesTheSourceUntouched compara a origem byte a byte, com
+uma execução delegada morta que uma leitura local registraria como parada.
+
+2027-01-01 · A comparação encontrou dois defeitos anteriores na transferência, já
+corrigidos em commit separado e cobertos por teste. No layout 2, `spec-transfer
+apply` falhava sempre com `path-escape`. Em qualquer layout, retomar depois de
+criar o destino falhava com `destination-identity-conflict`.
+
+### Decision D1
+- Basis: R2
+- A trava compartilhada com start e close e o diário de ações continuam com seus donos. O pacote decide quando agir e os chama por portas; mover os dois para cá duplicaria os escritores. O teste nomeia esses dois efeitos e recusa qualquer outro.
+
+### Decision D2
+- Basis: R1
+- Um redirecionamento guardado num diretório que não corresponde à própria operação agora é recusado na leitura do registro. Antes, a recusa vinha do resolvedor, com o mesmo estado `transfer-state-invalid`.
 
 2026-12-30 · Continuidade 14. O percurso de leitura não recebe criação, bloqueio ou publicação. A análise distingue a abertura confinada com flags somente de leitura e rejeita permissões de escrita. Evidências e limites em knowledge:pose-continuation-14.
 
@@ -113,11 +177,11 @@ ainda autoriza os projetos, lê as provas e coordena as fases da transferência.
 
 ### Requirement trace
 
-- R1 [deferred-integration: faltam recuperação da transferência e projeção de dependências] test:TestArtifactGraphSharedDAGChecksLongestPath test:TestTransferLockRollback test:TestGovernanceProofRejectsPartialInputs
-- R2 [deferred-integration: falta cobrir efeitos indiretos e outros adaptadores] test:TestFederationAdapterWrites test:TestFederationAdapterIndirectWrites test:TestFederationHelperWrites test:TestIndirectTransferCallback
+- R1 [satisfied] test:TestAcceptanceProvesOnlyATrustedSource test:TestSourceProofNeedsCoveredTargets test:TestOwnershipConflicts test:TestSpecTransferAppliesInEveryLayout test:TestArtifactGraphSharedDAGChecksLongestPath test:TestTransferLockRollback test:TestGovernanceProofRejectsPartialInputs
+- R2 [satisfied] test:TestForeignProjectWrites test:TestFederatedAcceptanceLeavesTheSourceUntouched test:TestFederationAdapterWrites test:TestFederationAdapterIndirectWrites test:TestFederationHelperWrites test:TestIndirectTransferCallback
 - R3 [satisfied] test:TestCoreDirection
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+Aceitação federada, resolução de xref e transferência moram em `internal/federation`; `internal/pose` abre projetos e fornece leituras. Fechamento e revisão separada ficam para o lote.

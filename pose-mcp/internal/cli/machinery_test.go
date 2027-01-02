@@ -16,6 +16,7 @@ import (
 // — while keeping a backup of whatever the instance had edited, and without
 // resurrecting a file the instance deliberately deleted.
 func TestDeliverMachineryRefreshesBacksUpAndRespectsDeletion(t *testing.T) {
+	t.Parallel()
 	target := t.TempDir()
 	dist := scaffold.Dist()
 	var errB bytes.Buffer
@@ -94,6 +95,7 @@ func TestDeliverMachineryRefreshesBacksUpAndRespectsDeletion(t *testing.T) {
 // An instance installed in pt-BR must keep receiving pt-BR machinery: the
 // locale is a property of the instance, not of the shell running the upgrade.
 func TestDeliverMachineryHonoursTheInstanceLocale(t *testing.T) {
+	t.Parallel()
 	target := t.TempDir()
 	dist := scaffold.Dist()
 	var errB bytes.Buffer
@@ -128,6 +130,7 @@ func TestDeliverMachineryHonoursTheInstanceLocale(t *testing.T) {
 // pose-machinery-backs-up-only-local-edits). A file the instance did edit
 // still gets its backup.
 func TestDeliverMachineryBacksUpOnlyWhatTheInstanceEdited(t *testing.T) {
+	t.Parallel()
 	target := t.TempDir()
 	var errB bytes.Buffer
 	older := fstest.MapFS{
@@ -177,6 +180,7 @@ func TestDeliverMachineryBacksUpOnlyWhatTheInstanceEdited(t *testing.T) {
 // of calling it customized. The delivery then records a digest, so the next
 // release needs no guess.
 func TestDeliverMachineryWithoutADigestSaysWhyItBacksUp(t *testing.T) {
+	t.Parallel()
 	target := t.TempDir()
 	rule := filepath.Join(target, ".pose", "rules", "rule.md")
 	if err := os.MkdirAll(filepath.Dir(rule), 0o755); err != nil {

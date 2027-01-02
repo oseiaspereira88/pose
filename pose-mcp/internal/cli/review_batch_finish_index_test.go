@@ -32,6 +32,7 @@ func conflictingBatch(t *testing.T, path string) (string, string) {
 // in generated indexes is settled by regenerating them, and the finish
 // completes.
 func TestAFinishRegeneratesConflictingIndexes(t *testing.T) {
+	t.Parallel()
 	root, wt := conflictingBatch(t, ".pose/indexes/spec-graph.json")
 	code, doc, out := runBatch(t, root, "finish", "--abandon")
 	if code != 0 || doc.Batch.State != "finished" {
@@ -67,6 +68,7 @@ func TestAFinishRegeneratesConflictingIndexes(t *testing.T) {
 // R2: a conflict in any other file aborts the merge, changes nothing and
 // names the file.
 func TestAFinishStopsOnAConflictOutsideTheIndexes(t *testing.T) {
+	t.Parallel()
 	root, wt := conflictingBatch(t, ".pose/indexes/validation-matrix.json")
 	head := groupGit(t, root, "rev-parse", "HEAD")
 	code, doc, _ := runBatch(t, root, "finish", "--abandon")
@@ -87,6 +89,7 @@ func TestAFinishStopsOnAConflictOutsideTheIndexes(t *testing.T) {
 // Batch round 15, finish F02: uncommitted edits in the origin stop the
 // finish before it merges, and stay as they were.
 func TestAFinishRefusesADirtyOrigin(t *testing.T) {
+	t.Parallel()
 	root, wt := conflictingBatch(t, ".pose/indexes/spec-graph.json")
 	head := groupGit(t, root, "rev-parse", "HEAD")
 	writeCloseoutCLIFile(t, root, ".pose/indexes/roadmaps.json", "{\"edited\":true}\n")
@@ -109,6 +112,7 @@ func TestAFinishRefusesADirtyOrigin(t *testing.T) {
 // Batch round 15, finish F01: a merge already in progress in the origin is
 // not concluded under the batch's trailer.
 func TestAFinishRefusesAMergeInProgress(t *testing.T) {
+	t.Parallel()
 	root, _ := conflictingBatch(t, ".pose/indexes/spec-graph.json")
 	groupGit(t, root, "checkout", "-qb", "other", "HEAD~1")
 	writeCloseoutCLIFile(t, root, ".pose/indexes/spec-graph.json", "{\"side\":\"other\"}\n")
@@ -132,6 +136,7 @@ func TestAFinishRefusesAMergeInProgress(t *testing.T) {
 // Batch round 15, finish F03: a regeneration the batch still owes is done
 // on the retry, even when the merge itself is already complete.
 func TestAFinishRetryRegeneratesAnOwedIndex(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatalf("prepare: %s", out)
@@ -166,6 +171,7 @@ func TestAFinishRetryRegeneratesAnOwedIndex(t *testing.T) {
 // regenerates on its retry. A post-merge hook copies the batch record as the
 // merge leaves it.
 func TestTheOwedIndexIsRecordedBeforeTheMerge(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatalf("prepare: %s", out)

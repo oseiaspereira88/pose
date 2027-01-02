@@ -145,6 +145,7 @@ func TestSignedAnswerThroughTheCLIIsVerifiedAndReverified(t *testing.T) {
 }
 
 func TestDoctorReportsHumanRolesThatCannotProveAnAnswer(t *testing.T) {
+	t.Parallel()
 	keygen := sshKeygenOrSkip(t)
 	repo, _ := installedInstance(t)
 	actions := instPath(repo, "policy/actions.json")
@@ -165,11 +166,11 @@ func TestDoctorReportsHumanRolesThatCannotProveAnAnswer(t *testing.T) {
 	var report struct {
 		Findings []doctorFinding `json:"findings"`
 	}
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		Main([]string{"doctor", "--json"}, &out, &errB)
+		invocationIn(repo).Main([]string{"doctor", "--json"}, &out, &errB)
 		_ = json.Unmarshal(out.Bytes(), &report)
-	})
+	}
 	f, _ = findDoctorFinding(report.Findings, "actions.keys")
 	if f.Level != "error" {
 		t.Fatalf("require_presence with no presence key is not an error: %+v", f)

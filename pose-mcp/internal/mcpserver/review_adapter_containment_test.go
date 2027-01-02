@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/harne8/pose-mcp/internal/core"
+	"github.com/harne8/pose-mcp/internal/delegation"
 	pose "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -30,12 +32,12 @@ func TestAdapterContainmentMCPReportsFailedCleanupWithoutApproval(t *testing.T) 
 	write(".pose/specs/alpha.md", []byte("---\nslug: alpha\nstatus: done\ncreated_at: 2026-06-01\ncompleted_at: 2026-06-02\n---\n# Alpha\n"))
 	write(".pose/policy/review.json", []byte(`{"schema_version":1,"enabled":false,"profiles":{"spec":"spec-closeout@1"}}`))
 	write(".pose/review-profiles/spec-closeout.json", []byte(`{"schema_version":1,"id":"spec-closeout","version":1,"scope":"spec","criteria":[{"id":"correctness","description":"reviewed"}]}`))
-	safety, err := pose.ResolveReviewerContainment(pose.ReviewerAdapter{Command: []string{"sh"}, Vendor: "fixture", Model: "fixture", Containment: &pose.ReviewerContainment{SchemaVersion: 1, Profile: "trusted-process"}})
+	safety, err := delegation.ResolveReviewerContainment(pose.ReviewerAdapter{Command: []string{"sh"}, Vendor: "fixture", Model: "fixture", Containment: &pose.ReviewerContainment{SchemaVersion: 1, Profile: "trusted-process"}}, pose.ReviewHost())
 	if err != nil {
 		t.Fatal(err)
 	}
 	safety.CaptureComplete = true
-	safety.Operation = pose.NewOperationResult("review.dispatch.cleanup", "spec:alpha")
+	safety.Operation = core.NewOperationResult("review.dispatch.cleanup", "spec:alpha")
 	safety.Operation.Fail(pose.OutcomeFailed, "cleanup", "cleanup-incomplete", "synthetic owned resources remain")
 	output := "decision: approved\n"
 	hash := sha256.Sum256([]byte(output))

@@ -171,7 +171,7 @@ func (s ResidualTriage) PreviewResidualTriage(name string) (TriagePreview, error
 
 func observeTriage(f SpecFollowup, path string) TriageObservation {
 	o := TriageObservation{
-		Effects: f.residualEffects(), ResidualIdentity: f.ResidualIdentity,
+		Effects: residualEffects(f), ResidualIdentity: f.ResidualIdentity,
 		Spec: f.Spec, Path: path, Status: f.SpecStatus, Text: f.Text, Target: f.Target,
 		Before: f.RawDisposition, After: f.RawDisposition, Dimensions: f.Dimensions, Open: f.Unresolved(),
 		Authority: "not-evaluated", Reason: "preserve recorded disposition", Trigger: "new evidence or change in scope",

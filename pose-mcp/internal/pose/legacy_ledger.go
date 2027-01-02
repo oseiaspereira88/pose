@@ -247,7 +247,7 @@ func trustedLegacyEntriesRead(projectRoot string, sourceFS Files) (map[string]st
 			continue
 		}
 		if ledger.Project != project {
-			coverage.addExclusion("legacy-ledger", "other-project", "ledgers bound to another project do not apply here", rel)
+			coverage.AddExclusion("legacy-ledger", "other-project", "ledgers bound to another project do not apply here", rel)
 			continue
 		}
 		public, err := DecodeCanonicalBase64(base64.StdEncoding, ledger.PublicKey)
@@ -266,7 +266,7 @@ func trustedLegacyEntriesRead(projectRoot string, sourceFS Files) (map[string]st
 			trusted = trusted || candidate == pin
 		}
 		if !trusted {
-			coverage.addExclusion("legacy-ledger", "issuer-not-pinned", "ledgers by an issuer this project does not pin are not trusted", rel)
+			coverage.AddExclusion("legacy-ledger", "issuer-not-pinned", "ledgers by an issuer this project does not pin are not trusted", rel)
 			continue
 		}
 		for _, entry := range ledger.Entries {

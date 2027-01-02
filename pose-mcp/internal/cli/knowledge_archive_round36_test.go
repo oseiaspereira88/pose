@@ -55,6 +55,7 @@ func TestASavedSourceIsNotArchived(t *testing.T) {
 // checks the moved object, and its undo leaves a replacement at the
 // destination in place.
 func TestEachArchiveMoveIsBoundToTheMovedObject(t *testing.T) {
+	t.Parallel()
 	for name, move := range archiveMoves {
 		t.Run(name, func(t *testing.T) {
 			root, note := archiveFixture(t)
@@ -132,6 +133,7 @@ func TestARecreatedArchiveDirectoryIsNotJournaled(t *testing.T) {
 // Batch round 37, knowledge Rollback7: a name the journal's resolver
 // refuses is not moved at all.
 func TestABracketedNameIsNotArchived(t *testing.T) {
+	t.Parallel()
 	root, _ := archiveFixture(t)
 	note := filepath.Join(root, ".pose", "knowledge", "2020-01-01-[audit].md")
 	if err := os.WriteFile(note, []byte("x\n"), 0o644); err != nil {
@@ -149,6 +151,7 @@ func TestABracketedNameIsNotArchived(t *testing.T) {
 // Batch round 37, knowledge Length7: a name that fits its directories is
 // archived whatever its length; the claim name does not grow with it.
 func TestALongNameIsArchived(t *testing.T) {
+	t.Parallel()
 	root, _ := archiveFixture(t)
 	note := filepath.Join(root, ".pose", "knowledge", "2020-01-01-"+strings.Repeat("a", 240)+".md")
 	if err := os.WriteFile(note, []byte("x\n"), 0o644); err != nil {

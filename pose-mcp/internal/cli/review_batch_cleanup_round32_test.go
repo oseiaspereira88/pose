@@ -13,6 +13,7 @@ import (
 // Batch round 32, N13: only a record that reads as a finished batch lets a
 // prepare collect; a schema-matching record without a state does not.
 func TestOnlyAFinishedRecordLetsThePrepareCollect(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	dir, err := batchGitDir(root)
 	if err != nil {

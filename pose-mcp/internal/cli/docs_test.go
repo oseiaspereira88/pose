@@ -11,6 +11,7 @@ import (
 )
 
 func TestCmdDocsInit_ScaffoldsManifest(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var stdout, stderr bytes.Buffer
 	if code := cmdDocsInit(root, []string{"--profile", "cli"}, &stdout, &stderr); code != 0 {
@@ -30,6 +31,7 @@ func TestCmdDocsInit_ScaffoldsManifest(t *testing.T) {
 }
 
 func TestCmdDocsInit_RejectsUnknownProfile(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var stdout, stderr bytes.Buffer
 	if code := cmdDocsInit(root, []string{"--profile", "bogus"}, &stdout, &stderr); code != 2 {
@@ -38,6 +40,7 @@ func TestCmdDocsInit_RejectsUnknownProfile(t *testing.T) {
 }
 
 func TestCmdDocsInit_RefusesToOverwriteExisting(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var stdout, stderr bytes.Buffer
 	if code := cmdDocsInit(root, nil, &stdout, &stderr); code != 0 {
@@ -51,6 +54,7 @@ func TestCmdDocsInit_RefusesToOverwriteExisting(t *testing.T) {
 }
 
 func TestCmdDocsCheck_NoManifestErrors(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var stdout, stderr bytes.Buffer
 	if code := cmdDocsCheck(root, nil, &stdout, &stderr); code != 1 {
@@ -59,6 +63,7 @@ func TestCmdDocsCheck_NoManifestErrors(t *testing.T) {
 }
 
 func TestCmdDocsCheck_ExplainKnownRule(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var stdout, stderr bytes.Buffer
 	if code := cmdDocsCheck(root, []string{"--explain", "undeclared"}, &stdout, &stderr); code != 0 {
@@ -70,6 +75,7 @@ func TestCmdDocsCheck_ExplainKnownRule(t *testing.T) {
 }
 
 func TestCmdDocsCheck_ExplainUnknownRuleErrors(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var stdout, stderr bytes.Buffer
 	if code := cmdDocsCheck(root, []string{"--explain", "bogus"}, &stdout, &stderr); code != 2 {
@@ -89,6 +95,7 @@ func writeCLIDocsFixture(t *testing.T, root, rel, content string) {
 }
 
 func TestCmdDocsCheck_ReportsUndeclaredAndExitsZeroOnWarningsOnly(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCLIDocsFixture(t, root, "docs/orphan.md", "---\ntitle: Orphan\ndoc_type: reference\n---\nbody\n")
 	manifest := pose.DocsManifest{SchemaVersion: 1, Roots: []string{"docs"}, Entries: []pose.DocsEntry{}}
@@ -106,6 +113,7 @@ func TestCmdDocsCheck_ReportsUndeclaredAndExitsZeroOnWarningsOnly(t *testing.T) 
 }
 
 func TestCmdDocsCheck_ExitsOneOnErrors(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	manifest := pose.DocsManifest{SchemaVersion: 1, Roots: []string{"docs"}, Entries: []pose.DocsEntry{
 		{Path: "docs/missing.md", DocType: "reference"},
@@ -120,6 +128,7 @@ func TestCmdDocsCheck_ExitsOneOnErrors(t *testing.T) {
 }
 
 func TestCmdDocsCheck_JSONOutputParses(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	manifest := pose.DocsManifest{SchemaVersion: 1, Roots: []string{"docs"}, Entries: []pose.DocsEntry{}}
 	raw, _ := json.Marshal(manifest)
@@ -139,6 +148,7 @@ func TestCmdDocsCheck_JSONOutputParses(t *testing.T) {
 }
 
 func TestCheckStrict_IncorporatesDocsCheckWhenManifestPresent(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	var installOut, installErr bytes.Buffer
 	if code := cmdInstall([]string{root, "--skip-mcp"}, &installOut, &installErr); code != 0 {
@@ -161,6 +171,7 @@ func TestCheckStrict_IncorporatesDocsCheckWhenManifestPresent(t *testing.T) {
 }
 
 func TestCheckStrict_NoDocsManifestIsNoOp(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	var installOut, installErr bytes.Buffer
 	if code := cmdInstall([]string{root, "--skip-mcp"}, &installOut, &installErr); code != 0 {

@@ -33,6 +33,7 @@ Pending.
 // trace the closeout refuses, with the parser's own message, and accepts a
 // clean one.
 func TestReadyCheckRefusesWhatTheCloseoutRefuses(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		trace, want string
 	}{

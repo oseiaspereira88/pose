@@ -2,6 +2,7 @@ package pose
 
 import (
 	"encoding/json"
+	fedcap "github.com/harne8/pose-mcp/internal/federation"
 	"os"
 	"path/filepath"
 	"strings"
@@ -78,8 +79,8 @@ func TestSpecTransferReconcileTerminalRetiresCoordinatorWithoutTouchingExecutor(
 	if err != nil || strings.Contains(string(sourceRaw), "- R1:") || !strings.Contains(string(sourceRaw), "xref:proj.destination/spec:shared-task") {
 		t.Fatalf("coordinator was not retired to a redirect stub: %s err=%v", sourceRaw, err)
 	}
-	var redirect specTransferRedirect
-	raw, err := os.ReadFile(sourceRedirectPath(sourceRoot, "shared-task"))
+	var redirect fedcap.SpecTransferRedirect
+	raw, err := os.ReadFile(transferRecords(nil, sourceRoot).RedirectPath("shared-task"))
 	if err != nil || json.Unmarshal(raw, &redirect) != nil {
 		t.Fatalf("redirect unreadable: %v", err)
 	}
@@ -157,7 +158,7 @@ func TestSpecTransferNegativeReconcileTerminalChangedExecutorAndOldSchema(t *tes
 	}
 	downgraded := plan
 	downgraded.SchemaVersion = SpecTransferSchemaVersion
-	if err := validateTransferPlan(downgraded); err == nil {
+	if err := transferLayout.ValidatePlan(downgraded); err == nil {
 		t.Fatal("a terminal plan validated under the transfer schema")
 	}
 	executorPath := filepath.Join(destinationRoot, ".pose/specs/2026-09-24-shared-task.md")

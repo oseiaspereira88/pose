@@ -30,6 +30,7 @@ func indexBytes(t *testing.T, root, name string) []byte {
 }
 
 func TestIndexPublishesOneIdentifiedGenerationAndRepeatsIt(t *testing.T) {
+	t.Parallel()
 	root, _, _ := artifactGitFixture(t)
 	if code, _, errOut := runIndex(t, root); code != 0 {
 		t.Fatalf("index code=%d err=%s", code, errOut)
@@ -60,6 +61,7 @@ func TestIndexPublishesOneIdentifiedGenerationAndRepeatsIt(t *testing.T) {
 }
 
 func TestIndexJSONReportsTheGeneration(t *testing.T) {
+	t.Parallel()
 	root, _, _ := artifactGitFixture(t)
 	code, out, errOut := runIndex(t, root, "--json")
 	if code != 0 {
@@ -71,6 +73,7 @@ func TestIndexJSONReportsTheGeneration(t *testing.T) {
 }
 
 func TestIndexVerifyNamesEveryStateAndPassesOnlyForACurrentSet(t *testing.T) {
+	t.Parallel()
 	root, _, _ := artifactGitFixture(t)
 	// Before the first pose index there is no set to verify.
 	_ = os.Remove(filepath.Join(root, ".pose", "indexes", "generation.json"))
@@ -144,6 +147,7 @@ func TestIndexWithABlockedOutputKeepsThePreviousGenerationInForce(t *testing.T) 
 }
 
 func TestRefreshDeliveryIndexKeepsTheDescriptorTruthful(t *testing.T) {
+	t.Parallel()
 	root, _, _ := artifactGitFixture(t)
 	if code, _, errOut := runIndex(t, root); code != 0 {
 		t.Fatalf("index: %d %s", code, errOut)
@@ -179,6 +183,7 @@ func TestRefreshDeliveryIndexKeepsTheDescriptorTruthful(t *testing.T) {
 }
 
 func TestSuggestDoesNotInferADomainFromAnUnavailableComponentMap(t *testing.T) {
+	t.Parallel()
 	root, _, _ := artifactGitFixture(t)
 	if code, _, errOut := runIndex(t, root); code != 0 {
 		t.Fatalf("index: %d %s", code, errOut)
@@ -197,6 +202,7 @@ func TestSuggestDoesNotInferADomainFromAnUnavailableComponentMap(t *testing.T) {
 }
 
 func TestIndexVerifyReportsAHandEditedIndexWhileTheGenerationIsWhole(t *testing.T) {
+	t.Parallel()
 	root, _, _ := artifactGitFixture(t)
 	if code, _, errOut := runIndex(t, root); code != 0 {
 		t.Fatalf("index: %d %s", code, errOut)
@@ -245,6 +251,7 @@ func TestIndexAnUnsyncedCommitSaysTheNewGenerationIsCurrent(t *testing.T) {
 }
 
 func TestIndexWithAnotherPublicationRunningWritesNothingAndSaysSo(t *testing.T) {
+	t.Parallel()
 	root, _, _ := artifactGitFixture(t)
 	if code, _, errOut := runIndex(t, root); code != 0 {
 		t.Fatalf("index: %d %s", code, errOut)
@@ -267,6 +274,7 @@ func TestIndexWithAnotherPublicationRunningWritesNothingAndSaysSo(t *testing.T) 
 
 // F10: the refresh reports a retention failure.
 func TestRefreshDeliveryIndexReportsAFailedRetention(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root removes read-only directories")
 	}
@@ -329,6 +337,7 @@ func TestRefreshDeliveryIndexNamesACommittedGenerationWhoseDurabilityIsUnconfirm
 // by --verify, and `pose index` repairs it: the indexes are derived, and the command the readers
 // name as the remedy has to be able to run.
 func TestIndexRepairsAnUnavailableGenerationThatItsReadersTellYouToRun(t *testing.T) {
+	t.Parallel()
 	root, _, _ := artifactGitFixture(t)
 	if code, _, errOut := runIndex(t, root); code != 0 {
 		t.Fatalf("index: %d %s", code, errOut)

@@ -243,7 +243,7 @@ func delegateRefusalText(code any) string {
 		return "a completed run on this unchanged bundle runs again only with a reason"
 	case pose.DelegationReasonBudgetExhausted:
 		return "the attempt budget is spent"
-	case pose.DelegationReasonContainment:
+	case delegation.DelegationReasonContainment:
 		return "no agent's containment meets the policy for this purpose"
 	case pose.DelegationReasonAgentUnavailable:
 		return "no agent the routing allows is available now"

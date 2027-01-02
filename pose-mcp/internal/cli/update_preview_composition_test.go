@@ -72,17 +72,17 @@ func TestUpdatePreviewForceStagesInstructionsBeforeFinalGate(t *testing.T) {
 func TestUpdatePreviewReleaseCurrentTreeAndHistoricalTagStaySeparate(t *testing.T) {
 	root := cliReleaseRepo(t)
 	p := posemodel.NewPreviewFiles(time.Now())
-	if gaps, m := checkRelease(root, "v1.0.0", p); m == nil || len(gaps) != 0 {
+	if gaps, m := posemodel.ReleaseChecks(posemodel.Store{Root: root, FS: p}).Gaps("v1.0.0"); m == nil || len(gaps) != 0 {
 		t.Fatalf("fixture: %v", gaps)
 	}
 	version := filepath.Join(root, "VERSION")
 	if err := p.WriteFile(version, []byte("2.0.0\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if gaps, _ := checkRelease(root, "v1.0.0", p); !strings.Contains(strings.Join(gaps, ";"), "version file says v2.0.0") {
+	if gaps, _ := posemodel.ReleaseChecks(posemodel.Store{Root: root, FS: p}).Gaps("v1.0.0"); !strings.Contains(strings.Join(gaps, ";"), "version file says v2.0.0") {
 		t.Fatalf("staged version lost: %v", gaps)
 	}
-	if gaps, _ := checkRelease(root, "v1.0.0"); len(gaps) != 0 {
+	if gaps, _ := posemodel.ReleaseChecks(posemodel.Store{Root: root}).Gaps("v1.0.0"); len(gaps) != 0 {
 		t.Fatalf("physical candidate changed: %v", gaps)
 	}
 	// Restore the staged version; changing policy is a candidate defect.
@@ -98,7 +98,7 @@ func TestUpdatePreviewReleaseCurrentTreeAndHistoricalTagStaySeparate(t *testing.
 	if err := p.WriteFile(policy, changed, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if gaps, _ := checkRelease(root, "v1.0.0", p); !strings.Contains(strings.Join(gaps, ";"), "policy digest differs") {
+	if gaps, _ := posemodel.ReleaseChecks(posemodel.Store{Root: root, FS: p}).Gaps("v1.0.0"); !strings.Contains(strings.Join(gaps, ";"), "policy digest differs") {
 		t.Fatalf("staged policy lost: %v", gaps)
 	}
 	if out, err := exec.Command("git", "-C", root, "tag", "v1.0.0").CombinedOutput(); err != nil {
@@ -110,14 +110,14 @@ func TestUpdatePreviewReleaseCurrentTreeAndHistoricalTagStaySeparate(t *testing.
 	if err != nil || !snap.Intact() {
 		t.Fatalf("tag snapshot: %v %+v", err, snap)
 	}
-	if gaps, _ := checkRelease(root, "v1.0.0", p); len(gaps) != 0 {
+	if gaps, _ := posemodel.ReleaseChecks(posemodel.Store{Root: root, FS: p}).Gaps("v1.0.0"); len(gaps) != 0 {
 		t.Fatalf("current policy contaminated historical cut: %v", gaps)
 	}
 	archive := instPath(root, "changelogs/v1.0.0/alpha.md")
 	if err := p.WriteFile(archive, []byte("corrupt staged fragment"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if gaps, _ := checkRelease(root, "v1.0.0", p); len(gaps) == 0 {
+	if gaps, _ := posemodel.ReleaseChecks(posemodel.Store{Root: root, FS: p}).Gaps("v1.0.0"); len(gaps) == 0 {
 		t.Fatal("staged archive corruption ignored")
 	}
 	if snap, err := posemodel.ReadReleaseSnapshot(root, "v1.0.0"); err != nil || !snap.Intact() {
@@ -127,7 +127,7 @@ func TestUpdatePreviewReleaseCurrentTreeAndHistoricalTagStaySeparate(t *testing.
 	if err := p.WriteFile(manifest, []byte(`{"version":"v1.0.0","version":"v1.0.0"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if gaps, m := checkRelease(root, "v1.0.0", p); m != nil || !strings.Contains(strings.Join(gaps, ";"), "manifest missing or invalid") {
+	if gaps, m := posemodel.ReleaseChecks(posemodel.Store{Root: root, FS: p}).Gaps("v1.0.0"); m != nil || !strings.Contains(strings.Join(gaps, ";"), "manifest missing or invalid") {
 		t.Fatalf("strict staged manifest decoding lost: %v", gaps)
 	}
 }

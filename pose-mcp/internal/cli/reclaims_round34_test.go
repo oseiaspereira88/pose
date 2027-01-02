@@ -137,6 +137,7 @@ func TestPrunableRegistrationsCarrySizeAndReason(t *testing.T) {
 // never deletes a checkout that came back with edits, and forgets a gone
 // one.
 func TestForgettingTheBatchWorktreeKeepsAReturnedCheckout(t *testing.T) {
+	t.Parallel()
 	root := committedRepo(t)
 	w := filepath.Join(t.TempDir(), "batch")
 	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", w).CombinedOutput(); err != nil {

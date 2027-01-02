@@ -9,35 +9,17 @@ import (
 	relcap "github.com/harne8/pose-mcp/internal/release"
 )
 
-// The extension is absent on whole-queue v1 cuts. The digest commits to
-// exactly the selected members, their evidence and the preview's boundaries.
-type ReleaseSelection struct {
-	Residuals  []ResidualDimensions `json:"residuals,omitempty"`
-	Schema     int                  `json:"schema_version"`
-	Scope      string               `json:"scope"`
-	Specs      []string             `json:"specs"`
-	Sources    map[string]string    `json:"sources"`
-	Conditions []ReleaseCondition   `json:"conditions"`
-	Plan       string               `json:"plan_digest"`
-}
+type ReleaseSelection = relcap.ReleaseSelection
 
-func selectionDigest(base string, sel *ReleaseSelection) string {
-	if sel == nil {
-		return base
-	}
-	return ReleaseDigest(struct {
-		Base      string
-		Selection *ReleaseSelection
-	}{base, sel})
-}
 func (p ReleasePlan) freezeManifest(at string, cl ChangelogPolicy) ReleaseManifest {
 	m := NewReleaseManifest(p.Version, p.Previous, at, p.Fragments, p.Policy, cl, p.Evidence)
 	if p.Scope != "queue" {
 		m.Selection = &ReleaseSelection{Schema: 1, Scope: p.Scope, Specs: p.Specs, Sources: p.Sources, Conditions: p.Conditions, Plan: p.Binding, Residuals: p.Residuals}
-		m.ReleaseInputDigest = selectionDigest(m.ReleaseInputDigest, m.Selection)
+		m.ReleaseInputDigest = relcap.SelectionDigest(m.ReleaseInputDigest, m.Selection)
 	}
 	return m
 }
+
 func releaseScope(scope string) string {
 	if scope == "" {
 		return "queue"
@@ -52,6 +34,7 @@ func (s ReleasePlanner) PlanReleaseScope(v string, allow bool, scope string) (Re
 	}
 	return s.selectCut(v, q, prev, policy, ev, allow, releaseScope(scope))
 }
+
 func (s ReleaseSelector) selectCut(v string, q []ReleaseFragment, prev string, policy ReleasePolicy, ev map[string]string, allow bool, scope string) (ReleasePlan, error) {
 	wanted := map[string]bool{}
 	var acceptance *FederatedRoadmapAcceptanceReport

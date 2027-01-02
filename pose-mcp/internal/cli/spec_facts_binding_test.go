@@ -10,6 +10,7 @@ import (
 
 // Spec pose-spec-facts-evidence-binding: the human text and the JSON carry one classification.
 func TestSpecsFactsLabelsCandidatesAndFreshnessInBothOutputs(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, ".pose/specs/2026-10-01-alpha.md", "---\nslug: alpha\nstatus: in-progress\n---\n\n# Spec: alpha\n")
 	graphJSON := `{"schema_version":1,"change_sets":[{"id":"cs","spec":"alpha","head":"h1","resolved_base":"b0","resolved_head":"h1","diff_digest":"sha256:d","commits":["c"],"paths":[{"action":"modified","path":"api/a.go"}]}],"validation_results":[{"id":"1","module":"api","check":"go-test","evidence_class":"unit","outcome":"pass","git_head":"h1","scope_provenance":{"alpha":"@scoped"}},{"id":"2","module":"web","check":"lint","evidence_class":"lint","outcome":"pass","git_head":"h1"}]}`
@@ -49,6 +50,7 @@ func TestSpecsFactsLabelsCandidatesAndFreshnessInBothOutputs(t *testing.T) {
 
 // F06 of the second review: the text names both ends of a rename, as the JSON does.
 func TestSpecsFactsRendersBothEndsOfARename(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, ".pose/specs/2026-10-01-alpha.md", "---\nslug: alpha\nstatus: in-progress\n---\n\n# Spec: alpha\n")
 	writeCloseoutCLIFile(t, root, ".pose/indexes/delivery-integrity.json", `{"schema_version":1,"change_sets":[{"id":"cs","spec":"alpha","head":"h1","resolved_base":"b0","resolved_head":"h1","diff_digest":"sha256:d","commits":["c"],"paths":[{"action":"renamed","old_path":"api/a.go","new_path":"web/a.go"}]}]}`)
@@ -61,6 +63,7 @@ func TestSpecsFactsRendersBothEndsOfARename(t *testing.T) {
 // Third review, F05: data cannot begin a line of the human output, and the source and severity
 // of a result are on its line.
 func TestSpecsFactsDataCannotInjectALineOfEvidence(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, ".pose/specs/2026-10-01-alpha.md", "---\nslug: alpha\nstatus: in-progress\n---\n\n# Spec: alpha\n")
 	graphJSON, _ := json.Marshal(map[string]any{"schema_version": 1,
@@ -83,6 +86,7 @@ func TestSpecsFactsDataCannotInjectALineOfEvidence(t *testing.T) {
 
 // Fourth review, F03: the action of a path is data too.
 func TestSpecsFactsAnActionCannotInjectALine(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, ".pose/specs/2026-10-01-alpha.md", "---\nslug: alpha\nstatus: in-progress\n---\n\n# Spec: alpha\n")
 	graphJSON, _ := json.Marshal(map[string]any{"schema_version": 1,

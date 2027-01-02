@@ -405,7 +405,7 @@
         {
           "name": "delegated-output-redaction-diagnostics-integration",
           "program": "go",
-          "args": ["test", "./internal/pose", "./internal/cli", "-run", "TestDelegateTaskExplainsTheLegacyClaudeSessionCaptureFailure|TestDelegateTaskDiagnosesRedactionGrowth|TestDelegationCaptureFailureWithholdsPrivateErrorDetails", "-count=1"],
+          "args": ["test", "./internal/pose", "./internal/cli", "./internal/delegation", "-run", "TestDelegateTaskExplainsTheLegacyClaudeSessionCaptureFailure|TestDelegateTaskDiagnosesRedactionGrowth|TestDelegationCaptureFailureWithholdsPrivateErrorDetails", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },
@@ -504,6 +504,7 @@
             "./internal/pose",
             "./internal/cli",
             "./internal/mcpserver",
+            "./internal/delivery",
             "-run",
             "ReadView|GovernanceWriteGuard|ReviewOperationView|IndexGeneration|IndexFederatedMaterial|IndexMaterialPreflight|IndexBuildFailure|ArtifactGraph|FederatedAcceptanceUniqueNodeBudgetAfterDedup|ModuleDiscoveryBinding|ValidationResultsBinding|SmokeResultsBinding|ReleaseStatusBinding|ReleaseStatusUsesCapturedTagObjectAfterRefMoves|ValidateCanonicalResult|LegacyDoneCloseout|TerminalVerification",
             "-count=1"
@@ -1549,6 +1550,7 @@
             "test",
             "./internal/pose",
             "./internal/cli",
+            "./internal/specs",
             "-run",
             "Projection|Resolving|FailingProducer|Unintegrated|Correlation|SnapshotChanges|QueryFilters|TestAdversarialCorpus|Followup",
             "-count=1"
@@ -1713,6 +1715,7 @@
             "test",
             "./internal/pose",
             "./internal/cli",
+            "./internal/delivery",
             "-run",
             "BookkeepingChanges|EquivalenceAgrees|Reuse",
             "-count=1"
@@ -1741,6 +1744,7 @@
             "test",
             "./internal/pose",
             "./internal/cli",
+            "./internal/specs",
             "-run",
             "CandidatesAreRaised|FollowupCandidatesAreReachable|Followup",
             "-count=1"
@@ -2304,6 +2308,7 @@
             "./internal/pose",
             "./internal/cli",
             "./internal/mcpserver",
+            "./internal/specs",
             "-run",
             "ProportionalNextAction|RelatedRequestsAreGrouped|ActionRecoveryNextSteps|ConditionMetrics|GovernanceWaits|WaitsSeparateAge|ResidualTriage|ResidualDimensions|FollowupMetadataCalendar|FollowupRouting|ResidualIdentity|DocumentCoversDebt|ProjectAgnosticAssessment|SourceCoverage|UnreadableSpec|UnresolvedFollowups|FollowupProducerIsIncomplete|DroppedObligation|VeryLongLine|TechDebtCoverage|TechDebtReportSays|UnreadableNewerAttempt|UnreadableOlderAttempt|NoReadableAttempt|AnotherScopeDoesNotConcern|UnscopedUnreadable|UnreadableAttestation|UnreadableBundle|FindingsProducerIsIncomplete|BacklogAndTheProjectState|SpecItCouldNotRead|FailOverdueRefuses|AssessTechDebtStates|ReviewCheckCarries|FollowupParity|UnreadableLaterRejection|ReviewRecordRefusesToSupersede|ClosedScopeDoesNotRetain|Sniffing|DecoyInATruncated|ValidJSONWithoutAHeader|UnreadableAttemptOfTheSameSecond|OldMalformedAttempt|RequiredFields|FindingsLossInAnother|ComponentDiscoveryFinds|SkippedDirectoriesAndLinks|UnlistableSpecFolder|LegacySplitLayout|TruncatedHeaderIsALoss|AttentionCarriesTheFollowup|DebtClassificationSays|GovernanceConsumersDisclose|UnreadableLegacyLedger|InvalidElementWithoutAProducer|AttentionTextNames|CandidatesRefuse|UnknownDispositionAsUnresolved|ARejectionThatFailsItsDigest|RepeatedHeaderName|SniffingSeesARepeated|UnresolvableSpecEntry|FindingsLossOfTheRequested|DirectorySymlinkIsADeclared|ARoadmapOrTheProjectState|UnreadableLedgerDirectory|InvalidValuesIsALoss|NotPlannedOverAnIncomplete|ConsolidatedAssessmentDeclares|ProjectStateDoesNotCertify|HumanOutputsCarry|CaseFoldedHeaderNames|LostLaterBundleBlocks|ComparedAsInstants|TruncatedFindingLine|DanglingSpecFolderLink|DanglingReviewsRoot|LostRootForAbsence|InheritsTheLossOfItsMilestone|DoesNotCutTheTable|KeepsTheDebtReports|AttemptsAreReadInInstantOrder|ItemCutAnywhere|AttestationsAreOrderedByInstant|EmptyOpenFollowup|FutureSchemaIsUnsupported|UnreadablePersistedComponentState|WithoutASealedInstant|AnnotatedFollowupThatLost|PersistedComponentStateIsValidated|NoConsumerOrdersTheBundle|KeepsTheKindOfItsFailure|NamesItsScopeTwice|ReadsComponentsThroughTheValidating|ADiscoveryOfOneComponentKeeps|RepeatedAttemptFieldIsALoss",
             "-count=1"
@@ -2376,7 +2381,7 @@
         {
           "name": "delivery-later-removal-integration",
           "program": "go",
-          "args": ["test", "./internal/cli", "./internal/pose", "-run", "LaterRemoval", "-count=1"],
+          "args": ["test", "./internal/cli", "./internal/pose", "./internal/delivery", "-run", "LaterRemoval", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },
@@ -2404,7 +2409,7 @@
         {
           "name": "history-readers-read-raw-integration",
           "program": "go",
-          "args": ["test", "./internal/pose", "./internal/cli", "-run", "TestGitCommandReadsRawHistory|TestReviewReadersReadRawHistory|TestRangeReadersTakeTheEmptyTree|TestChangeSetRange|TestChangeSetResolvesFromTheFirstCommit|TestChangeSetFromACommitWithAParentKeepsItsBase|TestShallowBoundaryIsNotARoot|TestRootCommitIsReadFromItsObject|TestExplicitEmptyTreeBaseResolves|TestRootWithALargeMessageResolves|TestUnreadableHeaderRefuses", "-count=1"],
+          "args": ["test", "./internal/pose", "./internal/cli", "./internal/delivery", "-run", "TestGitCommandReadsRawHistory|TestReviewReadersReadRawHistory|TestRangeReadersTakeTheEmptyTree|TestChangeSetRange|TestChangeSetResolvesFromTheFirstCommit|TestChangeSetFromACommitWithAParentKeepsItsBase|TestShallowBoundaryIsNotARoot|TestRootCommitIsReadFromItsObject|TestExplicitEmptyTreeBaseResolves|TestRootWithALargeMessageResolves|TestUnreadableHeaderRefuses", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },
@@ -2432,7 +2437,7 @@
         {
           "name": "governance-operation-performance-integration",
           "program": "go",
-          "args": ["test", "./internal/pose", "./internal/cli", "./internal/mcpserver", "-run", "GovernanceOperationPerformance|ReviewOperationView", "-count=1"],
+          "args": ["test", "./internal/pose", "./internal/cli", "./internal/mcpserver", "./internal/delivery", "./internal/specs", "-run", "GovernanceOperationPerformance|ReviewOperationView", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },
@@ -2516,14 +2521,14 @@
         {
           "name": "read-view-streamed-object-digests-integration",
           "program": "go",
-          "args": ["test", "./internal/pose", "./internal/cli", "-run", "Streamed", "-count=1"],
+          "args": ["test", "./internal/pose", "./internal/cli", "./internal/delivery", "-run", "Streamed", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },
         {
           "name": "index-streams-each-commit-once-integration",
           "program": "go",
-          "args": ["test", "./internal/cli", "-run", "SinglePass", "-count=1"],
+          "args": ["test", "./internal/cli", "./internal/delivery", "-run", "SinglePass", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },
@@ -3108,6 +3113,7 @@
             "-race",
             "./internal/pose",
             "./internal/cli",
+            "./internal/delegation",
             "-run",
             "TestTheClaudeAgentDeclaresASandboxedProfile|TestTheSandboxedProfile|TestTheDelegationPolicyReports|TestDelegateAgentsAndDoctorSay",
             "-count=1"

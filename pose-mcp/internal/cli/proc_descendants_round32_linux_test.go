@@ -14,6 +14,7 @@ import (
 // in the same pass as its parent link, so a later life of the PID is never
 // taken for it.
 func TestTheDescendantScanBindsEachLife(t *testing.T) {
+	t.Parallel()
 	parent := exec.Command("sh", "-c", "sleep 5 & wait")
 	parent.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := parent.Start(); err != nil {

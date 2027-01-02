@@ -8,6 +8,7 @@ import (
 // Spec pose-engine-diagnoses-operating-pitfalls R4: a temporary directory
 // below what validation needs is a warning that says how to fix it.
 func TestDoctorWarnsAboutASmallTemporaryDirectory(t *testing.T) {
+	t.Parallel()
 	free := func(n uint64, ok bool) func(string) (uint64, bool) {
 		return func(string) (uint64, bool) { return n, ok }
 	}

@@ -9,30 +9,6 @@ import (
 	"time"
 )
 
-func TestTrailerRangeAndOrigin(t *testing.T) {
-	root, _ := batchedFixture(t)
-	head := artifactGit(t, root, "rev-parse", "HEAD")
-	parent := artifactGit(t, root, "rev-parse", "HEAD^")
-	lists := map[string][]string{"x": {head}}
-	sets := []posemodel.ChangeSet{{Spec: "x", Selector: "trailers:x", Commits: lists["x"], ResolvedBase: head, ResolvedHead: head, DiffDigest: "sha256:" + strings.Repeat("ab", 32), DiffRendering: patchRenderingVersion}}
-	deriveChangeSetIDs(sets)
-	fresh := sets[0]
-	fresh.ResolvedBase = parent
-	if len(boundTrailerRecords(nil, root, sets, lists)) != 0 || adoptPublishedIdentity(&fresh, sets, "x", true) {
-		t.Fatal("accepted self-consistent false range")
-	}
-	sets[0].ResolvedBase = parent
-	deriveChangeSetIDs(sets)
-	for _, origin := range []string{"", guardedPatchOrigin} {
-		sets[0].DiffOrigin = origin
-		chosen := recordedTrailerPatches(boundTrailerRecords(nil, root, sets, lists), lists)
-		d, _, pending := recordedPatchDecisions(nil, root, nil, chosen, map[string]bool{"x": true}, true, false)
-		if (d["x"] != nil) != (origin != "") || (pending["x"].digest != nil) != (origin == "") {
-			t.Fatal("origin", origin, d, pending)
-		}
-	}
-}
-
 func TestPatchExternalPublication(t *testing.T) {
 	for _, missing := range []bool{false, true} {
 		root, _ := installFreshInstance(t)

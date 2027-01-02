@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/harne8/pose-mcp/internal/delivery"
 )
 
 // A batch review checks each scope out at the batch head: the commit where the
@@ -23,14 +25,6 @@ import (
 
 // CheckoutBasisBatchHead names a run checked out at the batch head.
 const CheckoutBasisBatchHead = "batch-head"
-
-// ReviewBatchCommit is one commit between the subject head and the batch head
-// that other specs claim (a commit this scope shares with another is kept).
-type ReviewBatchCommit struct {
-	Commit  string   `json:"commit"`
-	Specs   []string `json:"specs,omitempty"`
-	Subject string   `json:"subject"`
-}
 
 const (
 	// batchHeadMaxCommits bounds what the brief lists; the run records all.
@@ -223,7 +217,7 @@ func entryDigestAt(ctx context.Context, root, commit, path string, e ReviewBundl
 // engine attributes change sets: every line that starts with the prefix, its
 // whole trimmed value one slug (ParseSpecTrailerLogOrdered).
 func batchCommitSpecs(message string) []string {
-	entries := ParseSpecTrailerLogOrdered([]byte("x\x00" + message + "\x00"))
+	entries := delivery.ParseSpecTrailerLogOrdered([]byte("x\x00" + message + "\x00"))
 	if len(entries) == 0 {
 		return []string{}
 	}

@@ -10,88 +10,19 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	pathpkg "path"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 )
-
-const DeliveryIntegritySchemaVersion = 1
 
 type ArtifactPolicy = delivery.ArtifactPolicy
 type ArtifactClaim = delivery.ArtifactClaim
 type ObservedPath = delivery.ObservedPath
 
-type ChangeSet struct {
-	ID           string         `json:"id"`
-	Spec         string         `json:"spec,omitempty"`
-	Selector     string         `json:"selector"`
-	Base         string         `json:"base"`
-	Head         string         `json:"head"`
-	ResolvedBase string         `json:"resolved_base"`
-	ResolvedHead string         `json:"resolved_head"`
-	Commits      []string       `json:"commits,omitempty"`
-	Paths        []ObservedPath `json:"paths"`
-	DiffDigest   string         `json:"diff_digest"`
-	// DiffRendering names how DiffDigest's patch was rendered; a published
-	// digest is reused only under the same rendering.
-	DiffRendering string `json:"diff_rendering,omitempty"`
-	DiffOrigin    string `json:"diff_origin,omitempty"`
-	// PreBaselinePaths are observed paths that only commits at or before the
-	// history baseline changed: they are not judged for attribution.
-	PreBaselinePaths []string `json:"pre_baseline_paths,omitempty"`
-	// MaterialDigest digests the diffs of the commits that are not purely
-	// administrative records (material_binding.go); empty when not computed.
-	MaterialDigest string `json:"material_digest,omitempty"`
-	// MaterialInputs are the names and rename destinations the digest was computed from.
-	MaterialInputs *MaterialInputs `json:"material_inputs,omitempty"`
-}
-
 type DeliveryIntegrityFinding = delivery.DeliveryIntegrityFinding
 type DeliveryIntegrityNode = delivery.DeliveryIntegrityNode
 type DeliveryIntegrityEdge = delivery.DeliveryIntegrityEdge
-
-type DeliveryIntegrityGraph struct {
-	SchemaVersion     int                        `json:"schema_version"`
-	InputDigest       string                     `json:"input_digest"`
-	ProvenanceDigest  string                     `json:"provenance_digest,omitempty"`
-	Nodes             []DeliveryIntegrityNode    `json:"nodes"`
-	Edges             []DeliveryIntegrityEdge    `json:"edges"`
-	Claims            []ArtifactClaim            `json:"claims"`
-	ChangeSets        []ChangeSet                `json:"change_sets"`
-	Reverse           map[string][]string        `json:"reverse"`
-	Findings          []DeliveryIntegrityFinding `json:"findings"`
-	Deliveries        []DeliveryTarget           `json:"deliveries,omitempty"`
-	ValidationResults []DeliveryValidationResult `json:"validation_results,omitempty"`
-	RoadmapCriteria   []RoadmapCriterion         `json:"roadmap_criteria,omitempty"`
-	// PreBaseline counts the undeclared changes the history baseline leaves
-	// unjudged; they are information, not findings.
-	PreBaseline int                 `json:"pre_baseline,omitempty"`
-	Paths       map[string][]string `json:"paths,omitempty"`
-	// Archivals lists the release archivals that resolved a claim (spec
-	// pose-release-archival-attested-by-the-ledger).
-	Archivals []ArchivedFragment `json:"archivals,omitempty"`
-	// Removals lists the later removals that resolved a claim (spec
-	// pose-delivery-later-removal).
-	Removals []ArtifactRemoval `json:"removals,omitempty"`
-}
-
-// ArtifactRemoval is what Git says about a path a spec declares removed and
-// that is absent at the head (spec pose-delivery-later-removal R1–R3): the
-// commit of the removing spec's change set that deleted it, and, for each
-// other spec that declares the path created or modified, the deletion that
-// all of that spec's changes to the path precede (Supersedes, spec to
-// deleting commit) or why none does (Refusals). Commit is the first deleting
-// commit, empty when the removing spec's change set deletes nothing there.
-type ArtifactRemoval struct {
-	Spec       string            `json:"spec"`
-	Path       string            `json:"path"`
-	Commit     string            `json:"commit,omitempty"`
-	Supersedes map[string]string `json:"supersedes,omitempty"`
-	Refusals   map[string]string `json:"refusals,omitempty"`
-}
 
 func LoadArtifactPolicyIn(files Files, root string) (ArtifactPolicy, error) {
 	path := InstancePath(root, "policy/artifacts.json")
@@ -602,461 +533,75 @@ func committedBlobDigest(root, path string) (string, bool) {
 	return "sha256:" + hex.EncodeToString(sum[:]), true
 }
 
-// relocationIndex is the journal read once for a graph: each source's
-// destination and the digest its move carried, the sources moved to two
-// places, and the directory moves (batch round 28, GraphRepeatedScan).
-type relocationIndex struct {
-	bySource  map[string]string
-	digest    map[string]string
-	ambiguous map[string]bool
-	dirs      []RelocationEntry
-	// blocked are sources whose own file record is not resolved through:
-	// a directory move containing them never stands in for it (batch
-	// round 31, J13Fallback).
-	blocked map[string]bool
-	// verify checks a chain's final destination in the worktree against
-	// the digest its first file move carried.
-	verify func(path, digest string) bool
-	// committed reads the stopping file of a chain in the commit the
-	// records are pinned to: its digest when HEAD holds it as a regular
-	// blob (batch round 33, N1501).
-	committed func(path string) (string, bool)
-	// destinationProblem says, for a source whose own move is not resolved
-	// through because of its destination's content, where it went and why
-	// (batch round 31, J13Reason).
-	destinationProblem map[string]string
-	// keyed are the ledger directories whose records the keyed migration
-	// moved, each by its id into its bundle's directory, and keyedResolve
-	// is that rule (spec pose-evidence-ledgers-keyed-by-scope R5).
-	keyed        map[string]bool
-	keyedResolve func(path string) (string, bool)
-}
-
-func newRelocationIndex(relocations []RelocationEntry, normalize func(string) string) relocationIndex {
-	idx := relocationIndex{bySource: map[string]string{}, digest: map[string]string{}, ambiguous: map[string]bool{}, blocked: map[string]bool{}, destinationProblem: map[string]string{}, keyed: map[string]bool{}}
-	every := map[string]string{}
+// newRelocationIndex gives the graph the journal's records, in the vocabulary
+// of its claims, and the readers that check where a move ended.
+func newRelocationIndex(relocations []RelocationEntry, normalize func(string) string) delivery.Relocations {
+	var read delivery.RelocationReader
+	moves := make([]delivery.Relocation, 0, len(relocations))
 	for _, e := range relocations {
 		if e.SchemaVersion == relocationJournalUnreadable {
 			continue
 		}
-		// A keyed entry moves no one path: each record of its ledger went
-		// where the rule finds it by its id.
-		if e.Kind == RelocationKeyedKind {
-			idx.keyed[normalize(e.From)] = true
-			if e.origin != nil && idx.keyedResolve == nil {
-				store := ProjectRead{Root: e.origin.root, FS: e.origin.files}
-				idx.keyedResolve = func(path string) (string, bool) {
+		keyed := e.Kind == RelocationKeyedKind
+		moves = append(moves, delivery.Relocation{
+			From: normalize(e.From), To: normalize(e.To), Digest: e.Digest,
+			Directory: e.Kind == "directory", Keyed: keyed, Untrusted: e.untrusted, Why: e.untrustedWhy,
+		})
+		if e.origin == nil {
+			continue
+		}
+		origin := e.origin
+		if keyed {
+			if read.Keyed == nil {
+				store := ProjectRead{Root: origin.root, FS: origin.files}
+				read.Keyed = func(path string) (string, bool) {
 					to, ok, err := Evidence(store).resolveByKeyedRule(path)
 					return to, err == nil && ok
 				}
 			}
-			continue
-		}
-		from, to := normalize(e.From), normalize(e.To)
-		if have, seen := every[from]; seen && have != to {
-			idx.ambiguous[from] = true
-		}
-		every[from] = to
-		if e.origin != nil && idx.verify == nil {
-			origin := e.origin
-			idx.verify = func(path, digest string) bool {
+		} else if read.Verify == nil {
+			read.Verify = func(path, digest string) bool {
 				got, err := digestConfined(origin.files, origin.root, ResolveInstanceRef(origin.root, path))
 				return err == nil && got == digest
 			}
-			idx.committed = func(path string) (string, bool) {
+			read.Committed = func(path string) (string, bool) {
 				return committedBlobDigest(origin.root, ResolveInstanceRef(origin.root, path))
 			}
 		}
-		if e.untrusted {
-			if e.Kind != "directory" {
-				idx.blocked[from] = true
-				if e.untrustedWhy != "" {
-					idx.destinationProblem[from] = "the relocation journal moved it to " + to + ", which " + e.untrustedWhy
-				}
-			}
-			continue
-		}
-		if e.Kind == "directory" {
-			idx.dirs = append(idx.dirs, RelocationEntry{From: strings.TrimSuffix(from, "/"), To: strings.TrimSuffix(to, "/")})
-		} else {
-			idx.digest[from] = e.Digest
-		}
-		idx.bySource[from] = to
 	}
-	return idx
-}
-
-// next is where the journal moved path: its own entry, or the entry of the
-// nearest directory move that contains it.
-func (idx relocationIndex) next(path string) (string, bool) {
-	if idx.ambiguous[path] || idx.blocked[path] {
-		return "", false
-	}
-	if to, ok := idx.bySource[path]; ok {
-		return to, true
-	}
-	if idx.keyedResolve != nil {
-		dir := pathpkg.Dir(path)
-		if idx.keyed[dir] || idx.keyed[pathpkg.Dir(dir)] {
-			return idx.keyedResolve(path)
-		}
-	}
-	best := RelocationEntry{}
-	for _, d := range idx.dirs {
-		if strings.HasPrefix(path, d.From+"/") && len(d.From) > len(best.From) {
-			best = d
-		}
-	}
-	if best.From == "" || idx.ambiguous[best.From] {
-		return "", false
-	}
-	return best.To + strings.TrimPrefix(path, best.From), true
-}
-
-// relocatedDestination follows path's chain in the journal to a tracked
-// destination. A source the journal moves to two places, a chain longer
-// than the journal, or a file hop that carried other bytes than the first
-// file move of the chain resolves nothing (batch round 30, J12Chain).
-func (idx relocationIndex) relocatedDestination(path string, tracked func(string) bool) (string, bool) {
-	limit := len(idx.bySource) + len(idx.dirs)
-	carried := ""
-	for hops := 0; hops <= limit; hops++ {
-		if d, ok := idx.digest[path]; ok {
-			if carried == "" {
-				carried = d
-			} else if d != carried {
-				return "", false
-			}
-		}
-		to, ok := idx.next(path)
-		if !ok {
-			return "", false
-		}
-		if tracked(to) {
-			// The tracked destination must be in the worktree, a regular
-			// file with the bytes the chain's first file move carried: an
-			// index name over a deleted file, or a directory hop to other
-			// bytes, is no destination (batch round 31, J13Inherited and
-			// J13Snapshot).
-			if carried != "" && idx.verify != nil && !idx.verify(to, carried) {
-				return "", false
-			}
-			// The stopping file itself is read in the pinned commit, with or
-			// without a digest carried: a file only staged at the end of a
-			// directory move, or an intermediate staged name, is no
-			// destination (batch round 33, N1501).
-			if idx.committed != nil {
-				got, ok := idx.committed(to)
-				if !ok || (carried != "" && got != carried) {
-					return "", false
-				}
-			}
-			return to, true
-		}
-		path = to
-	}
-	return "", false
+	return delivery.NewRelocations(moves, read)
 }
 
 // BuildDeliveryIntegrityWithJournalIn is BuildDeliveryIntegrityWithHistoryIn
 // with the relocation journal: a declared artifact the engine moved (a
 // knowledge archive, a layout move) exists where the journal says it went
 // (spec pose-instance-relocation-journal R4).
-func BuildDeliveryIntegrityWithJournalIn(files Files, specs []Spec, claims []ArtifactClaim, changeSets []ChangeSet, tracked []string, policy ArtifactPolicy, archived []ArchivedFragment, removals []ArtifactRemoval, relocations []RelocationEntry) DeliveryIntegrityGraph {
-	// The graph speaks the layout-1 vocabulary claims are written in: tracked
-	// and observed paths of a layout-2 instance are mapped back, so a claim
-	// matches in both layouts and the published graph does not depend on
-	// the layout (spec pose-instance-path-resolver).
-	// A layout-1 instance keeps every path as recorded: a file whose name has
-	// the shape of a layout-2 path is its own file there, and the published
-	// graph stays byte for byte what it was (R4; batch round 23,
-	// Resolver6Identity).
-	if policy.LayoutVersion >= LayoutVersion2 {
-		tracked, changeSets = layoutV1Tracked(tracked), layoutV1ChangeSets(changeSets)
-		// Claims are read in the same vocabulary, so a claim spelled with a
-		// layout-2 path matches the file it names (batch review F14).
-		claims = layoutV1Claims(claims)
+func BuildDeliveryIntegrityWithJournalIn(_ Files, specs []Spec, claims []ArtifactClaim, changeSets []ChangeSet, tracked []string, policy ArtifactPolicy, archived []ArchivedFragment, removals []ArtifactRemoval, relocations []RelocationEntry) DeliveryIntegrityGraph {
+	nodes := make([]delivery.SpecNode, 0, len(specs))
+	for _, spec := range specs {
+		nodes = append(nodes, delivery.SpecNode{Slug: spec.Slug, Status: spec.Status})
 	}
+	return delivery.BuildIntegrity(DeliveryGraphInput(nodes, claims, changeSets, tracked, policy, archived, removals, relocations))
+}
+
+// DeliveryGraphInput is what the delivery graph is built from, with the
+// layout's vocabulary and the relocation journal read for it.
+func DeliveryGraphInput(specs []delivery.SpecNode, claims []ArtifactClaim, changeSets []ChangeSet, tracked []string, policy ArtifactPolicy, archived []ArchivedFragment, removals []ArtifactRemoval, relocations []RelocationEntry) delivery.GraphInput {
+	in := delivery.GraphInput{Specs: specs, Claims: claims, ChangeSets: changeSets, Tracked: tracked, Policy: policy, Archived: archived, Removals: removals}
 	// The journal's endpoints are read in the same vocabulary as the claims
 	// and the tracked paths (batch round 28, GraphLayoutAndRename).
 	journalPath := func(p string) string { return filepath.ToSlash(filepath.Clean(p)) }
 	if policy.LayoutVersion >= LayoutVersion2 {
+		in.LayoutV1 = LayoutV1Path
 		journalPath = func(p string) string { return LayoutV1Path(filepath.ToSlash(filepath.Clean(p))) }
 	}
-	relocated := newRelocationIndex(relocations, journalPath)
-	journalUnreadable := ""
+	in.Relocations = newRelocationIndex(relocations, journalPath)
 	for _, e := range relocations {
 		if e.SchemaVersion == relocationJournalUnreadable {
-			journalUnreadable = e.From
+			in.JournalUnreadable = e.From
 		}
 	}
-	graph := DeliveryIntegrityGraph{SchemaVersion: DeliveryIntegritySchemaVersion, Claims: append([]ArtifactClaim{}, claims...), ChangeSets: append([]ChangeSet{}, changeSets...), Reverse: map[string][]string{}, Nodes: []DeliveryIntegrityNode{}, Edges: []DeliveryIntegrityEdge{}, Findings: []DeliveryIntegrityFinding{}}
-	sort.Slice(graph.Claims, func(i, j int) bool { return claimKey(graph.Claims[i]) < claimKey(graph.Claims[j]) })
-	sort.Slice(graph.ChangeSets, func(i, j int) bool { return graph.ChangeSets[i].ID < graph.ChangeSets[j].ID })
-	claimBySpec := map[string][]ArtifactClaim{}
-	claimedPaths := map[string]bool{}
-	trackedSet := map[string]bool{}
-	normalizedTrackedSet := map[string]bool{}
-	for _, path := range tracked {
-		p := filepath.ToSlash(path)
-		trackedSet[p] = true
-		normalizedTrackedSet[normalizeSpecPath(p)] = true
-	}
-	isTracked := func(path string) bool {
-		return len(tracked) == 0 || trackedSet[path] || normalizedTrackedSet[normalizeSpecPath(path)]
-	}
-	ledger := newArchivalLedger(archived, isTracked)
-	// recordArchival records a release archival that resolved a claim: the
-	// declared artifact is archived-by the release, which archives the file at
-	// its new path, and that path counts as claimed by the spec.
-	recordArchival := func(a ArchivedFragment) {
-		for _, used := range graph.Archivals {
-			if used == a {
-				return
-			}
-		}
-		graph.Archivals = append(graph.Archivals, a)
-		claimedPaths[a.Archived] = true
-		graph.Reverse[a.Archived] = appendUnique(graph.Reverse[a.Archived], a.Spec)
-		graph.Nodes = appendNode(graph.Nodes, DeliveryIntegrityNode{ID: "release:" + a.Version, Type: "release", Attributes: map[string]string{"version": a.Version}})
-		graph.Nodes = appendNode(graph.Nodes, DeliveryIntegrityNode{ID: "artifact:" + a.Archived, Type: "artifact", Attributes: map[string]string{"path": a.Archived}})
-		graph.Edges = append(graph.Edges,
-			DeliveryIntegrityEdge{From: "artifact:" + a.Pending, To: "release:" + a.Version, Type: "archived-by"},
-			DeliveryIntegrityEdge{From: "release:" + a.Version, To: "artifact:" + a.Archived, Type: "archives"})
-	}
-	// recordRemoval records a later removal that satisfied a claim: the
-	// artifact is removed-by the removing spec, at the deleting commit.
-	recordRemoval := func(r ArtifactRemoval, claim ArtifactClaim) {
-		used := false
-		for _, have := range graph.Removals {
-			if have.Spec == r.Spec && have.Path == r.Path {
-				used = true
-			}
-		}
-		if !used {
-			graph.Removals = append(graph.Removals, r)
-		}
-		graph.Nodes = appendNode(graph.Nodes, DeliveryIntegrityNode{ID: "spec:" + r.Spec, Type: "spec"})
-		graph.Edges = append(graph.Edges, DeliveryIntegrityEdge{From: "artifact:" + claim.Path, To: "spec:" + r.Spec, Type: "removed-by"})
-	}
-	// recordRelocation resolves a missing path through the journal and
-	// records the move with a destination node a client can traverse and
-	// look up (batch round 28, GraphDanglingEdge).
-	recordRelocation := func(path string) bool {
-		to, ok := relocated.relocatedDestination(path, func(p string) bool { return trackedSet[p] || normalizedTrackedSet[normalizeSpecPath(p)] })
-		if !ok {
-			return false
-		}
-		graph.Nodes = appendNode(graph.Nodes, DeliveryIntegrityNode{ID: "artifact:" + to, Type: "artifact", Attributes: map[string]string{"path": to}})
-		for _, owner := range graph.Reverse[path] {
-			graph.Reverse[to] = appendUnique(graph.Reverse[to], owner)
-		}
-		graph.Edges = append(graph.Edges, DeliveryIntegrityEdge{From: "artifact:" + path, To: "artifact:" + to, Type: "relocated-to"})
-		return true
-	}
-	for _, claim := range graph.Claims {
-		claimBySpec[claim.Spec] = append(claimBySpec[claim.Spec], claim)
-		if claim.Action == "none" {
-			continue
-		}
-		paths := []string{claim.Path}
-		if claim.Action == "renamed" {
-			paths = []string{claim.OldPath, claim.NewPath}
-		}
-		for _, path := range paths {
-			claimedPaths[path] = true
-			claimedPaths[normalizeSpecPath(path)] = true
-			graph.Reverse[path] = appendUnique(graph.Reverse[path], claim.Spec)
-			graph.Nodes = appendNode(graph.Nodes, DeliveryIntegrityNode{ID: "artifact:" + path, Type: "artifact", Attributes: map[string]string{"path": path}})
-			graph.Edges = append(graph.Edges, DeliveryIntegrityEdge{From: "spec:" + claim.Spec, To: "artifact:" + path, Type: "declares"})
-		}
-		existencePath := claim.Path
-		if claim.Action == "renamed" {
-			existencePath = claim.NewPath
-		}
-		if len(tracked) > 0 && (claim.Action == "created" || claim.Action == "modified" || claim.Action == "renamed") && !trackedSet[existencePath] && !normalizedTrackedSet[normalizeSpecPath(existencePath)] {
-			message := "declared current artifact is not tracked at the selected head"
-			// A renamed artifact the engine moved afterwards is where the
-			// journal says its new path went (GraphLayoutAndRename).
-			// A renamed claim whose new path is a pending fragment goes
-			// through the release ledger like any other claim of one: a
-			// move does not stand in for the manifest's owner and digest
-			// checks (batch round 30, J12Ledger).
-			if claim.Action == "renamed" {
-				a, note, ok := ledger.resolve(claim.Spec, existencePath, "")
-				if ok {
-					recordArchival(a)
-					continue
-				}
-				if note != "" {
-					message += "; " + note
-				} else if recordRelocation(existencePath) {
-					continue
-				}
-			}
-			if claim.Action != "renamed" {
-				// A fragment the spec created and a release then archived
-				// is where the manifest says it went.
-				a, note, ok := ledger.resolve(claim.Spec, claim.Path, "")
-				if ok {
-					recordArchival(a)
-					continue
-				}
-				if note != "" {
-					message += "; " + note
-				}
-				// A file the engine moved is where its journal entry says
-				// (spec pose-instance-relocation-journal R4) — unless the
-				// release ledger already refused it: a pending fragment is
-				// resolved by the ledger alone, and a move does not clear a
-				// rejected manifest (batch round 28, ReleaseLedgerBypass).
-				if note == "" && recordRelocation(claim.Path) {
-					continue
-				}
-				// A later spec that removed the file, after this spec's
-				// change to it, is where it went (spec
-				// pose-delivery-later-removal R1–R3).
-				if r, note, ok := laterRemoval(removals, claim); ok {
-					recordRemoval(r, claim)
-					continue
-				} else if note != "" {
-					message += "; " + note
-				}
-			}
-			hint := "correct the exact path or commit the artifact before closeout"
-			if problem := relocated.destinationProblem[claim.Path]; problem != "" {
-				// The artifact was moved and its destination changed: the
-				// remedy is the destination's content, not a commit of a
-				// missing file (batch round 31, J13Reason).
-				message += "; " + problem
-				hint = "restore the moved file's content at its destination, or record the change of content under the spec that made it"
-			}
-			graph.Findings = append(graph.Findings, NewDeliveryIntegrityFinding("existence", severity(policy, "existence"), claim.Spec, existencePath, "", message, hint))
-		}
-	}
-	if journalUnreadable != "" {
-		graph.Findings = append(graph.Findings, NewDeliveryIntegrityFinding("existence", severity(policy, "existence"), "", "", "", "the relocation journal cannot be read, so no moved artifact resolves through it: "+journalUnreadable, "repair or restore the relocation journal, then check again"))
-	}
-	for _, spec := range specs {
-		graph.Nodes = appendNode(graph.Nodes, DeliveryIntegrityNode{ID: "spec:" + spec.Slug, Type: "spec", Attributes: map[string]string{"status": spec.Status}})
-		if _, ok := claimBySpec[spec.Slug]; !ok {
-			graph.Findings = append(graph.Findings, NewDeliveryIntegrityFinding("legacy-narrative", severity(policy, "legacy-narrative"), spec.Slug, "", "", "spec has no structured Artifacts section", "add a machine-parseable ### Artifacts section"))
-		}
-	}
-	observedBySpec := map[string]map[string]bool{}
-	for _, set := range graph.ChangeSets {
-		if observedBySpec[set.Spec] == nil {
-			observedBySpec[set.Spec] = map[string]bool{}
-		}
-		for _, path := range set.Paths {
-			observedBySpec[set.Spec][observedKey(path)] = true
-		}
-	}
-	for spec, declared := range claimBySpec {
-		for _, claim := range declared {
-			if claim.Action == "none" || observedBySpec[spec][claimKeyNoSpec(claim)] {
-				continue
-			}
-			// A path the spec created and later deleted nets to nothing in
-			// its change sets, yet its deleting commit is attributed to it and
-			// is what supersedes another spec's change in between: the
-			// declared removal stands on that commit (batch round 39,
-			// relocation-journal seal).
-			if claim.Action == "removed" && attributedDeletion(removals, spec, claim.Path) {
-				continue
-			}
-			message := "declared artifact action is absent from the attributed Git change sets"
-			path := claim.Path
-			if claim.Action == "renamed" {
-				path = claim.OldPath + " -> " + claim.NewPath
-				// An earlier release wrote this rename into the spec; its
-				// manifest, not the spec's change set, performed it.
-				a, note, ok := ledger.resolve(spec, claim.OldPath, claim.NewPath)
-				if ok {
-					recordArchival(a)
-					continue
-				}
-				if note != "" {
-					message += "; " + note
-				}
-			}
-			details := "correct the action or record the exact attributed revisions"
-			if len(observedBySpec[spec]) == 0 {
-				details = fmt.Sprintf("no Git change sets are attributed to spec %s (ensure commits carry 'POSE-Spec: %s' trailer or generate report with pose report)", spec, spec)
-			}
-			graph.Findings = append(graph.Findings, NewDeliveryIntegrityFinding("action-mismatch", severity(policy, "action-mismatch"), spec, path, "", message, details))
-		}
-	}
-	for _, set := range graph.ChangeSets {
-		graph.Nodes = appendNode(graph.Nodes, DeliveryIntegrityNode{ID: "change-set:" + set.ID, Type: "change-set", Attributes: map[string]string{"selector": set.Selector, "diff_digest": set.DiffDigest}})
-		if set.Spec != "" {
-			graph.Edges = append(graph.Edges, DeliveryIntegrityEdge{From: "spec:" + set.Spec, To: "change-set:" + set.ID, Type: "observed-by"})
-		}
-		observed := map[string]ObservedPath{}
-		for _, path := range set.Paths {
-			key := observedKey(path)
-			observed[key] = path
-			for _, value := range observedPaths(path) {
-				graph.Nodes = appendNode(graph.Nodes, DeliveryIntegrityNode{ID: "artifact:" + value, Type: "artifact", Attributes: map[string]string{"path": value}})
-				graph.Edges = append(graph.Edges, DeliveryIntegrityEdge{From: "change-set:" + set.ID, To: "artifact:" + value, Type: "changes"})
-			}
-		}
-		declared := claimBySpec[set.Spec]
-		preBaseline := map[string]bool{}
-		for _, p := range set.PreBaselinePaths {
-			preBaseline[p] = true
-		}
-		for _, path := range set.Paths {
-			if !claimMatchesObserved(declared, path) && !ledger.explainsCreation(set.Spec, declared, path) && governedPath(firstObservedPath(path), policy) {
-				if preBaseline[firstObservedPath(path)] {
-					graph.PreBaseline++
-					continue
-				}
-				graph.Findings = append(graph.Findings, NewDeliveryIntegrityFinding("undeclared", severity(policy, "undeclared"), set.Spec, firstObservedPath(path), set.ID, "Git observed a governed path not declared by the spec", "declare the exact action or narrow the attributed change set"))
-			}
-		}
-	}
-	for _, path := range tracked {
-		path = filepath.ToSlash(path)
-		if governedPath(path, policy) && !claimedPaths[path] && !claimedPaths[normalizeSpecPath(path)] {
-			graph.Findings = append(graph.Findings, NewDeliveryIntegrityFinding("orphan", severity(policy, "orphan"), "", path, "", "governed tracked path has no spec provenance claim", "backfill an explicit claim or add an exact reviewed exclusion"))
-		}
-	}
-	sort.Slice(graph.Nodes, func(i, j int) bool { return graph.Nodes[i].ID < graph.Nodes[j].ID })
-	sort.Slice(graph.Edges, func(i, j int) bool { return edgeLess(graph.Edges[i], graph.Edges[j]) })
-	graph.Edges = dedupeSortedEdges(graph.Edges)
-	sort.Slice(graph.Findings, func(i, j int) bool { return graph.Findings[i].ID < graph.Findings[j].ID })
-	for path := range graph.Reverse {
-		sort.Strings(graph.Reverse[path])
-	}
-	sort.Slice(graph.Archivals, func(i, j int) bool { return graph.Archivals[i].Archived < graph.Archivals[j].Archived })
-	sort.Slice(graph.Removals, func(i, j int) bool {
-		if graph.Removals[i].Path != graph.Removals[j].Path {
-			return graph.Removals[i].Path < graph.Removals[j].Path
-		}
-		return graph.Removals[i].Spec < graph.Removals[j].Spec
-	})
-	// Archived is omitted when empty, so a repository with no releases keeps
-	// the digest it had before archivals were an input.
-	input := struct {
-		Claims     []ArtifactClaim    `json:"claims"`
-		ChangeSets []ChangeSet        `json:"change_sets"`
-		Tracked    []string           `json:"tracked"`
-		Policy     ArtifactPolicy     `json:"policy"`
-		Archived   []ArchivedFragment `json:"archived,omitempty"`
-		Removals   []ArtifactRemoval  `json:"removals,omitempty"`
-	}{graph.Claims, graph.ChangeSets, append([]string{}, tracked...), policy, archived, removals}
-	sort.Strings(input.Tracked)
-	raw, _ := json.Marshal(input)
-	sum := sha256.Sum256(raw)
-	graph.InputDigest = "sha256:" + hex.EncodeToString(sum[:])
-	provenanceRaw, _ := json.Marshal(struct {
-		Claims     []ArtifactClaim `json:"claims"`
-		ChangeSets []ChangeSet     `json:"change_sets"`
-	}{graph.Claims, withoutMaterialDigest(graph.ChangeSets)})
-	provenanceSum := sha256.Sum256(provenanceRaw)
-	graph.ProvenanceDigest = "sha256:" + hex.EncodeToString(provenanceSum[:])
-	return graph
+	return in
 }
 
 // BuildDeliveryIntegrityWithReleases reads and writes the filesystem directly; BuildDeliveryIntegrityWithReleasesIn takes the
@@ -1131,71 +676,6 @@ func governedPath(path string, policy ArtifactPolicy) bool {
 	return delivery.GovernedPath(path, policy)
 }
 
-// laterRemoval finds the removal of claim's path by another spec that
-// supersedes claim's spec, or says why the removals of the path do not.
-func laterRemoval(removals []ArtifactRemoval, claim ArtifactClaim) (ArtifactRemoval, string, bool) {
-	var notes []string
-	for _, r := range removals {
-		if r.Path != claim.Path {
-			continue
-		}
-		refusal := r.Refusals[claim.Spec]
-		switch {
-		case r.Spec == claim.Spec:
-			notes = append(notes, "spec "+r.Spec+" removes the path it declares current")
-		case r.Supersedes[claim.Spec] != "":
-			return r, "", true
-		case refusal != "" && r.Commit == "":
-			notes = append(notes, "spec "+r.Spec+" declares the path removed, but "+refusal)
-		case r.Commit == "":
-			notes = append(notes, "spec "+r.Spec+" declares the path removed, but its change set deletes nothing there")
-		case refusal != "":
-			notes = append(notes, "spec "+r.Spec+" removed the path at "+r.Commit+", but "+refusal)
-		default:
-			notes = append(notes, "spec "+r.Spec+" removed the path at "+r.Commit+", but this spec's change to it does not precede the removal")
-		}
-	}
-	return ArtifactRemoval{}, strings.Join(notes, "; "), false
-}
-
-func layoutV1Claims(claims []ArtifactClaim) []ArtifactClaim {
-	out := make([]ArtifactClaim, len(claims))
-	for i, c := range claims {
-		c.Path, c.OldPath, c.NewPath = layoutV1Optional(c.Path), layoutV1Optional(c.OldPath), layoutV1Optional(c.NewPath)
-		out[i] = c
-	}
-	return out
-}
-
-func layoutV1Tracked(tracked []string) []string {
-	out := make([]string, len(tracked))
-	for i, p := range tracked {
-		out[i] = LayoutV1Path(p)
-	}
-	return out
-}
-
-func layoutV1ChangeSets(sets []ChangeSet) []ChangeSet {
-	out := make([]ChangeSet, len(sets))
-	for i, set := range sets {
-		paths := make([]ObservedPath, len(set.Paths))
-		for j, p := range set.Paths {
-			p.Path, p.OldPath, p.NewPath = layoutV1Optional(p.Path), layoutV1Optional(p.OldPath), layoutV1Optional(p.NewPath)
-			paths[j] = p
-		}
-		set.Paths = paths
-		out[i] = set
-	}
-	return out
-}
-
-func layoutV1Optional(p string) string {
-	if p == "" {
-		return ""
-	}
-	return LayoutV1Path(p)
-}
-
 // isOtherMarkdownListItem is a Markdown bullet list item written with * or
 // +, which the claim and target sections do not take.
 func isOtherMarkdownListItem(line string) bool {
@@ -1235,23 +715,4 @@ func UnreadListItems(body string) []string {
 		}
 	}
 	return out
-}
-
-// attributedDeletion says whether a commit attributed to spec deleted path
-// and, by that deletion, proved superseding another spec's declared change
-// to it. A file the spec created and deleted with no other spec's claim in
-// between proves nothing: its removal still needs an observed action
-// (batch round 40, knowledge Scope10).
-func attributedDeletion(removals []ArtifactRemoval, spec, path string) bool {
-	for _, r := range removals {
-		if r.Spec != spec || r.Path != path || r.Commit == "" {
-			continue
-		}
-		for other, commit := range r.Supersedes {
-			if other != spec && commit != "" {
-				return true
-			}
-		}
-	}
-	return false
 }

@@ -14,6 +14,7 @@ import (
 // goes to a new file only, never over an existing one or the JSON output; an
 // empty path and --quiet with --timings are refused; a failed write is kept.
 func TestCheckCPUProfileIsWrittenToANewFileOnly(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	existing := filepath.Join(t.TempDir(), "kept.prof")
 	if err := os.WriteFile(existing, []byte("keep me"), 0o644); err != nil {
@@ -70,6 +71,7 @@ func TestCheckCPUProfileAndJSONThroughALinkAreOneFile(t *testing.T) {
 // Batch review round 6, F3–F5 and F9: through the command, the profile is
 // published at its destination when the run ends, and no staged file stays.
 func TestCheckCPUProfileIsPublishedWhole(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	dir := t.TempDir()
 	dest := filepath.Join(dir, "run.pprof")
@@ -88,6 +90,7 @@ func TestCheckCPUProfileIsPublishedWhole(t *testing.T) {
 // Batch review round 8, N10: destinations that differ only in case are one
 // file on a case-insensitive volume, and are refused as one.
 func TestProfileAndJSONDifferingInCaseAreOneDestination(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if !sameDestination(filepath.Join(dir, "Out.json"), filepath.Join(dir, "out.JSON")) {
 		t.Fatal("two spellings of one name were judged distinct")
@@ -130,9 +133,7 @@ func TestAnUnwritableReportFailsTheVerdict(t *testing.T) {
 	}
 	var out, errOut bytes.Buffer
 	code := 0
-	inDir(t, root, func() {
-		code = cmdCheck(root, []string{"--json", "--cpu-profile", filepath.Join(root, "real", "reports"), "--json-out", "alias/reports/check.json"}, &out, &errOut)
-	})
+	code = cmdCheck(root, []string{"--json", "--cpu-profile", filepath.Join(root, "real", "reports"), "--json-out", "alias/reports/check.json"}, &out, &errOut)
 	if code != 1 {
 		t.Fatalf("an unwritable report did not fail the check: %d %s%s", code, out.String(), errOut.String())
 	}

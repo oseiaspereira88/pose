@@ -96,6 +96,8 @@ type Leftover struct {
 	// (batch round 33, N6).
 	scannedChange  time.Time
 	scannedEntries int
+	// allocated is the disk space the tree held alone at the scan, when known.
+	allocated *int64
 }
 
 // ErrLeftoverGone is an entry no longer there when its removal came: another
@@ -404,6 +406,9 @@ func scanMaintenance(root, dir string, retentionHours int, now time.Time, round 
 			start := round.inspected
 			entry.scannedChange, entry.Bytes, complete = round.inspectTree(path, info)
 			entry.scannedEntries = round.inspected - start
+			if allocated := round.allocated; !round.allocationUnknown {
+				entry.allocated = &allocated
+			}
 			if !complete {
 				break
 			}
@@ -1257,7 +1262,11 @@ func removeScannedLeftover(scanDir string, entry Leftover, how LeftoverRemoval, 
 	// the put back: a second collector re-reads the name only after the
 	// first moved the entry, so it never renames a replacement a resume
 	// created meanwhile (batch round 34, reclaims C2).
-	unlockCollectors, err := holdCollectorLock(scanDir)
+	wait := 30 * time.Second
+	if round != nil {
+		wait = min(wait, max(0, round.deadline.Sub(engineEffects().Now())))
+	}
+	unlockCollectors, err := holdCollectorLockFor(scanDir, wait)
 	if err != nil {
 		return fmt.Errorf("%s: the collectors' lock cannot be taken: %v; it is left in place", entry.Path, err)
 	}
@@ -1341,7 +1350,7 @@ func removeScannedLeftover(scanDir string, entry Leftover, how LeftoverRemoval, 
 	if round != nil {
 		// Replay only the census already admitted for this item. The initial
 		// reservation has charged its bytes, so do not charge them twice.
-		check := MaintenanceRound{deadline: round.deadline, entries: entry.scannedEntries, remaining: entry.Bytes}
+		check := MaintenanceRound{deadline: round.deadline, treeLimit: entry.scannedEntries, remaining: entry.Bytes}
 		changed, size, complete := check.inspectTree(aside, info)
 		if !complete || changed.After(entry.scannedChange) || size != entry.Bytes || check.inspected != entry.scannedEntries {
 			round.report.Partial = check.report.Partial
@@ -1447,7 +1456,9 @@ func CollectMaintenance(round *MaintenanceRound, root, dir string, now time.Time
 		result.Note = err.Error()
 		return result
 	}
-	scan, err := scanMaintenance(root, dir, retention, now, round)
+	scan, err := round.scanWithin(func(r *MaintenanceRound) (LeftoverScan, error) {
+		return scanMaintenance(root, dir, retention, now, r)
+	})
 	result.Dir = scan.Dir
 	result.Problems = scan.Problems
 	if err != nil {
@@ -1494,6 +1505,7 @@ func CollectMaintenance(round *MaintenanceRound, root, dir string, now time.Time
 		if round != nil {
 			available, ok := FreeBytes(scan.Dir)
 			round.recordSpace(free, available, measured && ok)
+			round.recordReleased(e)
 		}
 		result.Removed = append(result.Removed, e)
 		result.Freed += e.Bytes
@@ -1558,6 +1570,10 @@ func collectorAccount() string {
 // holdCollectorLock takes dir's collectors' lock, waiting for another
 // collector's move and put back to end.
 func holdCollectorLock(dir string) (func(), error) {
+	return holdCollectorLockFor(dir, 30*time.Second)
+}
+
+func holdCollectorLockFor(dir string, wait time.Duration) (func(), error) {
 	path := filepath.Join(dir, collectorLockFile)
 	if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() {
 		return nil, fmt.Errorf("%s is not a regular file", path)
@@ -1567,7 +1583,7 @@ func holdCollectorLock(dir string) (func(), error) {
 		return nil, err
 	}
 	release, err := lockSpecTransferFile(f)
-	for deadline := engineEffects().Now().Add(30 * time.Second); err != nil && lockContended(err) && engineEffects().Now().Before(deadline); {
+	for deadline := engineEffects().Now().Add(wait); err != nil && lockContended(err) && engineEffects().Now().Before(deadline); {
 		time.Sleep(20 * time.Millisecond)
 		release, err = lockSpecTransferFile(f)
 	}

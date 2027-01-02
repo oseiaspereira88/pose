@@ -112,6 +112,7 @@ func runRecord(t *testing.T, root, id string) posemodel.ReviewRun {
 // thread's session, and its draft accounts for each; verify discloses the
 // round and the lineage; insights measure convergence.
 func TestReviewRoundsContinueTheThreadAndAccountForFindings(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
 	first := roundRun(t, root, "rounder")
@@ -145,6 +146,7 @@ func TestReviewRoundsContinueTheThreadAndAccountForFindings(t *testing.T) {
 // approval, continued session or not; a vendor change opens a new session
 // with its reason; cold-session opens one every round.
 func TestReviewRoundsRefuseAnIncompleteAccount(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false), roundsAgent("sloppy", "other", true), roundsAgent("elsewhere", "third", false)))
 	first := roundRun(t, root, "rounder")
@@ -194,6 +196,7 @@ func TestReviewRoundsRefuseAnIncompleteAccount(t *testing.T) {
 // read makes the brief refuse rather than fall back to round 1; ls and
 // insights show the round in text; a resume in round 2 keeps its thread.
 func TestReviewRoundsSurviveLossesAndResumes(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
 	first := roundRun(t, root, "rounder")
@@ -249,6 +252,7 @@ func TestReviewRoundsSurviveLossesAndResumes(t *testing.T) {
 // review round 1, N2: when that path is held, the round opens a new session
 // in its own directory instead of failing after its attempt is reserved.
 func TestReviewRoundsKeepTheCheckoutPathOfTheirThread(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
 	first := runRecord(t, root, roundRun(t, root, "rounder")["run"].(string))

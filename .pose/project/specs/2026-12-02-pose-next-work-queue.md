@@ -45,6 +45,14 @@ Despachar sozinho (`pose-flow-automated-dispatch`).
 ## 3. Technical Plan
 
 ### Artifacts
+- created: .pose/project/changelogs/unreleased/pose-next-work-queue.md
+- created: pose-mcp/internal/pose/next_queue.go
+- created: pose-mcp/internal/pose/next_step.go
+- created: pose-mcp/internal/pose/next_step_test.go
+- created: pose-mcp/internal/mcpserver/next_work_parity_test.go
+- modified: pose-mcp/internal/pose/review_bundle_verify.go
+- modified: pose-mcp/internal/pose/storage_maintenance.go
+- modified: pose-mcp/internal/pose/work_operations.go
 - created: pose-mcp/internal/pose/next_work_process_test.go
 - modified: pose-mcp/internal/cli/delegate.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
@@ -73,8 +81,18 @@ Despachar sozinho (`pose-flow-automated-dispatch`).
 ## 4. Tasks
 
 - [x] Completar a spec e iniciar
-- [ ] Implementar e testar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento
+
+## 5. Decisions
+
+### Decision D1
+- Basis: R1, R2
+- O rastreio dos requisitos decide se a implementação terminou. A lista de tarefas termina em "Revisão e fechamento", e por ela uma spec pronta voltava para a fila de implementação e nunca chegava à de revisão. Sem rastreio, valem as tarefas.
+
+### Decision D2
+- Basis: R5
+- A reserva fica no diretório comum do Git, ao lado das travas de escrita, com trava própria. Vale para todos os worktrees do repositório na máquina. Outro clone não a vê, como já ocorre com a trava de start e o ledger de tentativas.
 
 ## 6. Validation
 
@@ -83,6 +101,18 @@ Despachar sozinho (`pose-flow-automated-dispatch`).
 R1 verifica prioridade, bloqueios e início transacional em repositório temporário. R2 confere tentativas ativas sem despachar. R3 e R4 comparam ações e pendências observadas. R5 testa disputa e recusa segura sem criar tentativas fictícias. R6 compara JSON da CLI e MCP.
 
 ### Execution log
+
+- self-review: at=2027-01-01T12:00:31Z session=same passes=2 findings=1 fixed=1 stop=clean
+
+2027-01-01 · Autorrevisão. A reserva expira em dez minutos e as marcas de execução são de cada checkout. Outro worktree voltava a oferecer uma revisão em curso. A fila agora lê as marcas dos demais worktrees. TestNextWorkSeesAReviewRunningInAnotherWorktree falha sem a correção.
+
+2027-01-01 · R1 e R2. Neste repositório, `pose next implementation` indicava pose-check-warnings-are-real, que só aguarda revisão. Agora indica pose-review-run-reaping-beyond-linux com R1, R2 e R4 em aberto. Na acumulação, o grupo é formado só com specs prontas. Antes, um membro em andamento segurava o grupo inteiro.
+
+2027-01-01 · R3 e R4. A ação sai do estado que o motor já calcula para o bundle, das tentativas e das conclusões. `validate` deixa de depender só do texto do log quando a revisão é consultada. TestNextWorkReviewLifecycle percorre validar, selar, revisar, corrigir e fechar sobre registros reais. TestNextWorkReviewSteps cobre run ativo, morto, concluído, recusado, interrompido e com falha. No modo adiado em lote, a spec pronta responde `await-batch`.
+
+2027-01-01 · R5. TestQueueClaimProcess disputa a mesma revisão com seis processos em três worktrees e exige um vencedor. A reserva resiste à remoção do cache. Um ledger danificado é recusado com o arquivo a remover, e a fila volta depois disso. A implementação em worktree próprio, no branch spec/<slug>, não é oferecida a outro.
+
+2027-01-01 · R6. TestNextWorkParityAcrossProjects compara CLI e MCP em dois projetos do mesmo servidor, com uma dependência entre eles. A CLI passa a ler pelo mesmo resolvedor federado do MCP.
 
 2026-12-31 · A referência gerada da CLI inclui pose next e a tabela MCP ordena pose_next_claim pelo catálogo vigente. python3 docs-site/reference.py passou após a regeneração conjunta das entradas do manual.
 
@@ -126,14 +156,17 @@ Os dois contratos foram corrigidos sem alterar as asserções.
 
 ### Requirement trace
 
-- R1 [deferred-integration: reserva local, sem coordenação entre checkouts] test:TestNextWorkExclusive test:TestNextWorkReservationLifetime
-- R2 [deferred-integration: vínculo opcional por membro, falta qualificar despacho em processos independentes] test:TestNextWorkFlags test:TestNextWorkReviewReservation test:TestNextWorkUnmarkedReservation test:TestNextWorkDispatchClaim test:TestNextWorkDispatchFlags
-- R3 [deferred-integration: falta vincular validação ao resultado vigente] test:TestNextWorkRead test:TestNextWorkValidationAndReport test:TestNextWorkSections
-- R4 [deferred-integration: faltam despacho e validação integrada das transições] test:TestNextWorkRead test:TestNextWorkRemediation
-- R5 [deferred-integration: falta qualificar concorrência entre processos e recuperação do cache] test:TestNextWorkExclusive test:TestNextWorkReservationLifetime test:TestNextWorkConcurrentGroup
-- R6 [deferred-integration: falta matriz de paridade multiprojeto] test:TestNextWorkParity test:TestNextWorkClaimPreviewAndApply
+- R1 [satisfied] surface:next-work-queue evidence:integration test:TestNextWorkQueuesFollowTheTrace test:TestNextWorkProgress test:TestNextWorkExclusive test:TestNextWorkReservationLifetime test:TestNextWorkSkipsASpecOfAnotherWorktree
+- R2 [satisfied] test:TestNextWorkQueuesFollowTheTrace test:TestNextWorkAccumulatesWhatIsReady test:TestNextWorkSeesAReviewRunningInAnotherWorktree test:TestNextWorkReviewReservation test:TestNextWorkUnmarkedReservation test:TestNextWorkDispatchClaim test:TestNextWorkDispatchFlags test:TestQueueDispatchProcess
+- R3 [satisfied] test:TestNextWorkRead test:TestNextWorkValidationAndReport test:TestNextWorkSections test:TestNextWorkAccumulatesWhatIsReady
+- R4 [satisfied] test:TestNextWorkReviewLifecycle test:TestNextWorkReviewSteps test:TestNextWorkRemediation
+- R5 [satisfied] test:TestQueueClaimProcess test:TestNextWorkReservationsCrossWorktrees test:TestNextWorkConcurrentGroup test:TestNextWorkReservationLifetime test:TestNextWorkLedgerPerProject
+- R6 [satisfied] surface:next-work-queue evidence:integration test:TestNextWorkParityAcrossProjects test:TestNextWorkParity test:TestNextWorkClaimPreviewAndApply
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+`pose next` e `pose_next` indicam o próximo trabalho livre e a próxima ação de uma spec ou revisão, com o comando. A reserva é única entre os worktrees do repositório.
+
+### Residual risk
+A reserva coordena quem usa a fila, na mesma máquina. Ela não impede um despacho direto, que segue sob o ledger de tentativas. Depois de dez minutos, uma spec em andamento sem worktree próprio volta a ser oferecida com `ownership-unrecorded`.

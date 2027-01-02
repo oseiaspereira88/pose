@@ -12,6 +12,7 @@ import (
 // R6 follow-up of pose-instance-layout-switch: `pose migrate layout --apply`
 // stages the renames with the content Git already has.
 func TestMigrateLayoutApplyStagesTheRenames(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	git := func(args ...string) string {
 		t.Helper()

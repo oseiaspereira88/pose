@@ -11,6 +11,7 @@ import (
 // outside the default results directory are a close output, that exact path
 // and nothing beside it.
 func TestThePolicyResultsPathIsACloseOutput(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, ".pose/policy/delivery.json", fmt.Sprintf(`{"schema_version":%d,"results_path":"evidence/delivery-validation.json"}`, posemodel.DeliveryIntegritySchemaVersion))
 	if policy, err := posemodel.LoadDeliveryPolicy(root); err != nil || policy.ResultsPath != "evidence/delivery-validation.json" {

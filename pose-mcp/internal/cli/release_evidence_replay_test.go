@@ -6,6 +6,7 @@ import (
 )
 
 func TestReleaseEvidenceReplayCLI(t *testing.T) {
+	t.Parallel()
 	root := cliReleaseRepo(t)
 	writeReleaseFixture(t, root, "VERSION", "1.1.0\n")
 	if doc := checkDoc(t, root); doc["valid"] == true {

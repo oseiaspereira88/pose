@@ -14,6 +14,7 @@ import (
 // F2: a partial clone is recognized, and its missing history is not fetched
 // by the engine, which is what makes indexing there stop with its remedy.
 func TestAPartialCloneIsRecognizedAndNotFetched(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	origin := filepath.Join(dir, "origin")
 	git := func(repo string, args ...string) string {
@@ -36,14 +37,14 @@ func TestAPartialCloneIsRecognizedAndNotFetched(t *testing.T) {
 	if out, err := exec.Command("git", "clone", "-q", "--no-local", "--filter=blob:none", "file://"+origin, clone).CombinedOutput(); err != nil {
 		t.Skipf("this Git cannot make a partial clone: %v %s", err, out)
 	}
-	if isPartialClone(posemodel.NativeFiles(), origin) {
+	if posemodel.RepositoryIsPartialClone(origin) {
 		t.Fatal("a full repository was taken for a partial clone")
 	}
-	if !isPartialClone(posemodel.NativeFiles(), clone) {
+	if !posemodel.RepositoryIsPartialClone(clone) {
 		t.Fatal("a partial clone was not recognized")
 	}
 	first := strings.TrimSpace(git(clone, "rev-list", "--max-parents=0", "HEAD"))
-	if _, err := gitOutputBoundedIn(posemodel.NativeFiles(), clone, 1<<20, "show", first+":f"); err == nil {
+	if _, err := posemodel.DeliveryGit(posemodel.NativeFiles(), clone, 1<<20, "show", first+":f"); err == nil {
 		t.Fatal("the engine fetched a blob the partial clone left out")
 	}
 	if missing := git(clone, "rev-list", "--objects", "--all", "--missing=print"); !strings.Contains(missing, "\n?") && !strings.HasPrefix(missing, "?") {
@@ -55,6 +56,7 @@ func TestAPartialCloneIsRecognizedAndNotFetched(t *testing.T) {
 // booleans: "yes" counts, and a remote whose name holds "true" with a false
 // setting does not.
 func TestPromisorSettingsAreReadAsBooleans(t *testing.T) {
+	t.Parallel()
 	repo := t.TempDir()
 	if out, err := exec.Command("git", "-C", repo, "init", "-q").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
@@ -67,11 +69,11 @@ func TestPromisorSettingsAreReadAsBooleans(t *testing.T) {
 	}
 	set("remote.trueish.url", "file:///nowhere")
 	set("remote.trueish.promisor", "false")
-	if isPartialClone(posemodel.NativeFiles(), repo) {
+	if posemodel.RepositoryIsPartialClone(repo) {
 		t.Fatal("a disabled promisor named trueish was taken for a partial clone")
 	}
 	set("remote.trueish.promisor", "yes")
-	if !isPartialClone(posemodel.NativeFiles(), repo) {
+	if !posemodel.RepositoryIsPartialClone(repo) {
 		t.Fatal("promisor = yes was not taken for a partial clone")
 	}
 }
@@ -80,6 +82,7 @@ func TestPromisorSettingsAreReadAsBooleans(t *testing.T) {
 // GL15-IndexFixture: pose index in a partial clone whose history it cannot
 // read stops with the remedy and leaves the published generation as it was.
 func TestIndexInAPartialCloneStopsWithItsRemedy(t *testing.T) {
+	t.Parallel()
 	origin, _, _ := artifactGitFixture(t)
 	// A second change whose old blob no current file shares: a blob:none
 	// clone leaves it out.

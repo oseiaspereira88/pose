@@ -12,6 +12,7 @@ import (
 // spec without a slug field is linted under the slug the index gives it, flat
 // or in a dated directory, so its delivery targets resolve.
 func TestLintUsesTheIndexSlugForASpecWithoutOne(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	body := "---\nstatus: draft\ncreated_at: 2026-01-02\n---\n\n# Spec\n"
 	paths := []string{".pose/specs/2026-01-02-flatspec.md", ".pose/specs/2026-01-02-dirspec/spec.md"}

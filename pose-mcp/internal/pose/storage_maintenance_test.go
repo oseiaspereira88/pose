@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -66,7 +67,7 @@ func TestMaintenancePolicyRefusal(t *testing.T) {
 
 func TestMaintenanceNestedBudget(t *testing.T) {
 	root, tmp := t.TempDir(), t.TempDir()
-	t.Setenv("POSE_MAINTENANCE_ENTRIES", "1")
+	t.Setenv("POSE_MAINTENANCE_TREE_ENTRIES", "1")
 	dir := mkLeftover(t, tmp, "pose-index-123", 0)
 	if err := os.WriteFile(filepath.Join(dir, "second"), []byte("keep"), 0600); err != nil {
 		t.Fatal(err)
@@ -83,6 +84,30 @@ func TestMaintenanceNestedBudget(t *testing.T) {
 	manual, err := ScanLeftoversFor(root, tmp, 72, time.Now().Add(96*time.Hour))
 	if err != nil || len(manual.Entries) != 1 || manual.Entries[0].Bytes != 14 {
 		t.Fatal("manual census changed", err, manual)
+	}
+}
+
+// One directory may hold more files than a round admits directories.
+func TestMaintenanceCollectsALargeTree(t *testing.T) {
+	root, tmp := t.TempDir(), t.TempDir()
+	dir := mkLeftover(t, tmp, "pose-review-run-0000000041", 0)
+	for i := range 300 {
+		if err := os.WriteFile(filepath.Join(dir, strconv.Itoa(i)), nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeOwnerFor(t, dir, func(o *StartLockOwner) {})
+	if err := os.WriteFile(filepath.Join(dir, runtimeLockFile), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	round, err := BeginMaintenance(root)
+	if err != nil || round == nil {
+		t.Fatal(err)
+	}
+	result := CollectMaintenance(round, root, tmp, time.Now().Add(100*time.Hour), func(Leftover) (LeftoverRemoval, func(bool), error) { return LeftoverRemoval{}, func(bool) {}, nil })
+	round.Finish(&result)
+	if len(result.Removed) != 1 || LastMaintenance(root).Partial != "" {
+		t.Fatal(result, LastMaintenance(root))
 	}
 }
 
@@ -180,7 +205,12 @@ func TestMaintenanceQueueCache(t *testing.T) {
 	now := time.Now().UTC()
 	ledger := workLedger{1, map[string]workReservation{"old": {Agent: "one", Queue: "implementation", Since: now.Add(-time.Hour)}, "live": {Agent: "two", Queue: "review", Since: now}}}
 	data, _ := json.Marshal(ledger)
-	if err := PublishIn(r.cache, nextReservations, data, 0600); err != nil {
+	dir, name, err := openQueueDir(root, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dir.Close()
+	if err := PublishIn(dir, name, data, 0600); err != nil {
 		t.Fatal(err)
 	}
 	if err := r.compactWorkLedger(root); err != nil || r.report.ExpiredClaims != 1 {
@@ -190,7 +220,7 @@ func TestMaintenanceQueueCache(t *testing.T) {
 	if err == nil {
 		t.Fatal("future time not refused", saved)
 	}
-	raw, _, ok, err := ReadRegularIn(r.cache, nextReservations, nextReservationLimit)
+	raw, _, ok, err := ReadRegularIn(dir, name, nextReservationLimit)
 	var kept workLedger
 	if !ok || err != nil || json.Unmarshal(raw, &kept) != nil || len(kept.Members) != 1 || kept.Members["live"].Agent != "two" {
 		t.Fatal(kept, err)
@@ -202,7 +232,7 @@ func TestMaintenanceRecheck(t *testing.T) {
 		t.Run(tc, func(t *testing.T) {
 			root, dir := t.TempDir(), t.TempDir()
 			path := mkLeftover(t, dir, "pose-index-123", 96*time.Hour)
-			round := &MaintenanceRound{entries: 1, remaining: 10, listingLimit: 4, deadline: time.Now().Add(time.Minute)}
+			round := &MaintenanceRound{entries: 1, treeLimit: 1, remaining: 10, listingLimit: 4, deadline: time.Now().Add(time.Minute)}
 			scan, err := scanMaintenance(root, dir, 72, time.Now(), round)
 			if err != nil || len(scan.Entries) != 1 {
 				t.Fatal(scan, err)
@@ -265,5 +295,83 @@ func TestMaintenanceDiagnosticShared(t *testing.T) {
 	raw, err := os.ReadFile(InstancePath(root, "cache/"+maintenanceState))
 	if err != nil || string(raw) != "{}" {
 		t.Fatal("changed shared diagnostic", err)
+	}
+}
+
+// A read that never returns does not hold the command past the round's limit,
+// and removes nothing if it returns later (spec pose-storage-housekeeping R2).
+func TestMaintenanceBlockedScan(t *testing.T) {
+	root, tmp := t.TempDir(), t.TempDir()
+	t.Setenv("POSE_MAINTENANCE_MS", "50")
+	dir := mkLeftover(t, tmp, "pose-index-123", 200*time.Hour)
+	returned := make(chan struct{})
+	release := make(chan struct{})
+	beforeMaintenanceScan = func() { <-release; close(returned) }
+	defer func() { beforeMaintenanceScan = nil }()
+	round, err := BeginMaintenance(root)
+	if err != nil || round == nil {
+		t.Fatal(err)
+	}
+	began := time.Now()
+	result := CollectMaintenance(round, root, tmp, time.Now(), func(Leftover) (LeftoverRemoval, func(bool), error) { return LeftoverRemoval{}, func(bool) {}, nil })
+	took := time.Since(began)
+	round.Finish(&result)
+	close(release)
+	<-returned
+	if took > 10*time.Second || len(result.Removed) != 0 || result.Note == "" || LastMaintenance(root).Partial != "time" {
+		t.Fatal(took, result)
+	}
+	if _, err := os.Stat(dir); err != nil {
+		t.Fatal(err)
+	}
+	// The lock went with the round: the next one starts.
+	beforeMaintenanceScan = nil
+	next, err := BeginMaintenance(root)
+	if err != nil || next == nil {
+		t.Fatal(err)
+	}
+	next.Finish(&AutoCleanup{})
+}
+
+// Space is what the removal frees: a file another name still holds frees none,
+// and one unknown size leaves the round without a figure.
+func TestMaintenanceReleasedBytes(t *testing.T) {
+	root, tmp := t.TempDir(), t.TempDir()
+	dir := mkLeftover(t, tmp, "pose-review-run-0000000041", 100*time.Hour)
+	writeOwnerFor(t, dir, func(o *StartLockOwner) {})
+	big := filepath.Join(dir, "big")
+	if err := os.WriteFile(big, make([]byte, 1<<20), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, runtimeLockFile), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(big)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, known := releasedBlocks(info); !known {
+		t.Skip("the platform does not say what a file occupies")
+	}
+	if err := os.Link(big, filepath.Join(tmp, "held")); err != nil {
+		t.Skip(err)
+	}
+	round, err := BeginMaintenance(root)
+	if err != nil || round == nil {
+		t.Fatal(err)
+	}
+	result := CollectMaintenance(round, root, tmp, time.Now(), func(Leftover) (LeftoverRemoval, func(bool), error) { return LeftoverRemoval{}, func(bool) {}, nil })
+	round.Finish(&result)
+	last := LastMaintenance(root)
+	if len(result.Removed) != 1 || last.LogicalBytes < 1<<20 || last.Allocated == nil || *last.Allocated >= 1<<20 {
+		t.Fatal(result, last, last.Allocated)
+	}
+	var r MaintenanceRound
+	known := int64(8)
+	r.recordReleased(Leftover{allocated: &known})
+	r.recordReleased(Leftover{})
+	r.recordReleased(Leftover{allocated: &known})
+	if r.report.Allocated != nil {
+		t.Fatal("a partial figure was reported", *r.report.Allocated)
 	}
 }

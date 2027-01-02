@@ -44,7 +44,7 @@ func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, g
 			return op.captureIndexGeneration(guarded)
 		}, func(encoded map[string][]byte, inputs map[string]string) (posepkg.IndexGenerationReceipt, error) {
 			// Capture prepares the verifier. Only the guarded source is writable.
-			return posepkg.IndexWrites(guarded).PublishIndexGenerationChecked(encoded, inputs, op.verifySources)
+			return posepkg.IndexWrites(guarded).PublishIndexGenerationChecked(encoded, inputs, op.VerifySources)
 		})
 		if err != nil {
 			failure, ok := err.(*index.PublishError)
@@ -108,7 +108,7 @@ func captureIndexMaterialPreflight(store posepkg.ProjectRead) (index.Preflight, 
 func (op *patchRead) captureIndexGeneration(store posepkg.ProjectRead) (index.Build, error) {
 	var built index.Build
 	err := posepkg.WithGovernanceReadViewForIndexBuild(store, "index.generate", func(captured posepkg.ProjectRead) (bool, error) {
-		op.verifySources = nil
+		op.VerifySources = nil
 		attempt, err := op.buildIndexGenerationIn(captured)
 		if err != nil {
 			return false, err

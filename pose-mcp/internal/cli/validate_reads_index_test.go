@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -53,11 +54,12 @@ func staleIndexRepo(t *testing.T) (string, []byte) {
 // check and report make leave a stale index byte-identical, and still answer
 // that nothing changed.
 func TestValidationReadsLeaveTheIndexAlone(t *testing.T) {
+	t.Parallel()
 	root, before := staleIndexRepo(t)
-	if !materialWorktreeClean(root) {
+	if !validationCheckout(root).Clean() {
 		t.Fatal("a stat-only change made the work tree dirty")
 	}
-	sel, err := computeChangedScopeWith(root, "HEAD", "", nil, scopeMetadata{})
+	sel, err := validationCheckout(root).ChangedScopeWith("HEAD", "", nil, valcap.ModuleMetadata{})
 	if err != nil || len(sel.Changed) != 0 {
 		t.Fatalf("the scope diff against the work tree: %v %v", sel.Changed, err)
 	}
@@ -79,6 +81,7 @@ func TestValidationReadsLeaveTheIndexAlone(t *testing.T) {
 // Spec pose-validate-reads-leave-the-index-alone R3: while those reads run
 // concurrently, a reader watching .git/index never sees it change.
 func TestConcurrentValidationReadsNeverChangeTheIndex(t *testing.T) {
+	t.Parallel()
 	root, before := staleIndexRepo(t)
 	stop := make(chan struct{})
 	var wg sync.WaitGroup
@@ -87,8 +90,8 @@ func TestConcurrentValidationReadsNeverChangeTheIndex(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for j := 0; j < 5; j++ {
-				materialWorktreeClean(root)
-				_, _ = computeChangedScopeWith(root, "HEAD", "", nil, scopeMetadata{})
+				validationCheckout(root).Clean()
+				_, _ = validationCheckout(root).ChangedScopeWith("HEAD", "", nil, valcap.ModuleMetadata{})
 				_, _ = reportChangedFiles(root, "HEAD")
 				(&nativeChecker{root: root}).readyTransitionCandidates()
 				// The review history reader runs concurrently too (review
@@ -128,6 +131,7 @@ func TestConcurrentValidationReadsNeverChangeTheIndex(t *testing.T) {
 // Review round 2, N11: without an index file the reads still answer: the
 // untracked spec is a ready-transition candidate and the report lists it.
 func TestValidationReadsAnswerWithoutAnIndex(t *testing.T) {
+	t.Parallel()
 	root, _ := staleIndexRepo(t)
 	if err := os.Remove(filepath.Join(root, ".git", "index")); err != nil {
 		t.Fatal(err)
@@ -147,7 +151,7 @@ func TestValidationReadsAnswerWithoutAnIndex(t *testing.T) {
 	if files, err := reportChangedFiles(root, ""); err != nil || len(files) == 0 {
 		t.Fatal("report listed nothing without an index")
 	}
-	if _, err := computeChangedScopeWith(root, "HEAD", "", nil, scopeMetadata{}); err != nil {
+	if _, err := validationCheckout(root).ChangedScopeWith("HEAD", "", nil, valcap.ModuleMetadata{}); err != nil {
 		t.Fatalf("scope selection failed without an index: %v", err)
 	}
 }
@@ -155,6 +159,7 @@ func TestValidationReadsAnswerWithoutAnIndex(t *testing.T) {
 // Spec pose-validate-read-only-index-followups R2: a failed index read is
 // reported with its cause by the check, scope selection and the report.
 func TestAFailedIndexReadIsReported(t *testing.T) {
+	t.Parallel()
 	root, _ := staleIndexRepo(t)
 	index := filepath.Join(root, ".git", "index")
 	if err := os.Remove(index); err != nil {
@@ -169,7 +174,7 @@ func TestAFailedIndexReadIsReported(t *testing.T) {
 	if checker.errors == 0 || !strings.Contains(out.String(), "cannot be listed") {
 		t.Fatalf("the check dropped a failed index read: %d %s", checker.errors, out.String())
 	}
-	_, err := computeChangedScopeWith(root, "HEAD", "", nil, scopeMetadata{})
+	_, err := validationCheckout(root).ChangedScopeWith("HEAD", "", nil, valcap.ModuleMetadata{})
 	if err == nil || strings.Contains(err.Error(), "revision unknown?") || !strings.Contains(err.Error(), "index") {
 		t.Fatalf("scope selection mislabelled a failed index read: %v", err)
 	}
@@ -182,6 +187,7 @@ func TestAFailedIndexReadIsReported(t *testing.T) {
 // corrupt index, which git itself refuses, is reported as an index failure
 // with what git said, not as an unknown revision.
 func TestACorruptIndexIsReportedWithItsCause(t *testing.T) {
+	t.Parallel()
 	root, _ := staleIndexRepo(t)
 	if err := os.WriteFile(filepath.Join(root, ".git", "index"), []byte("not an index at all"), 0o644); err != nil {
 		t.Fatal(err)
@@ -192,7 +198,7 @@ func TestACorruptIndexIsReportedWithItsCause(t *testing.T) {
 	if checker.errors == 0 || !strings.Contains(out.String(), "index") {
 		t.Fatalf("the check did not name the corrupt index: %d %s", checker.errors, out.String())
 	}
-	_, err := computeChangedScopeWith(root, "HEAD", "", nil, scopeMetadata{})
+	_, err := validationCheckout(root).ChangedScopeWith("HEAD", "", nil, valcap.ModuleMetadata{})
 	if err == nil || strings.Contains(err.Error(), "revision unknown?") || !strings.Contains(err.Error(), "index") {
 		t.Fatalf("scope selection mislabelled a corrupt index: %v", err)
 	}
@@ -220,7 +226,7 @@ func TestIndexFailuresAreNamedInAnyLocale(t *testing.T) {
 		t.Fatalf("the report did not state the failure on one line: %q", files)
 	}
 	clean, _ := staleIndexRepo(t)
-	if _, err := computeChangedScopeWith(clean, "feature/index-rework", "", nil, scopeMetadata{}); err == nil || !strings.Contains(err.Error(), "revision unknown?") {
+	if _, err := validationCheckout(clean).ChangedScopeWith("feature/index-rework", "", nil, valcap.ModuleMetadata{}); err == nil || !strings.Contains(err.Error(), "revision unknown?") {
 		t.Fatalf("a revision named after the index was taken for an index failure: %v", err)
 	}
 	outside := t.TempDir()
@@ -239,6 +245,7 @@ func TestIndexFailuresAreNamedInAnyLocale(t *testing.T) {
 // revision, whatever Git says first, and an unknown revision is found by
 // resolving it.
 func TestScopeSelectionTellsRevisionsFromIndexFailures(t *testing.T) {
+	t.Parallel()
 	root, _ := staleIndexRepo(t)
 	cmd := exec.Command("git", "-C", root, "config", "diff.dirstat", "bogus")
 	if out, err := cmd.CombinedOutput(); err != nil {
@@ -247,7 +254,7 @@ func TestScopeSelectionTellsRevisionsFromIndexFailures(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".git", "index"), []byte("not an index at all"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, err := computeChangedScopeWith(root, "HEAD", "", nil, scopeMetadata{})
+	_, err := validationCheckout(root).ChangedScopeWith("HEAD", "", nil, valcap.ModuleMetadata{})
 	if err == nil || strings.Contains(err.Error(), "revision unknown?") || !strings.Contains(err.Error(), "index file") {
 		t.Fatalf("a corrupt index behind a configuration warning: %v", err)
 	}
@@ -261,10 +268,10 @@ func TestScopeSelectionTellsRevisionsFromIndexFailures(t *testing.T) {
 	if err := os.Mkdir(rangedIndex, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := computeChangedScopeWith(ranged, "HEAD..HEAD", "", nil, scopeMetadata{}); err == nil || strings.Contains(err.Error(), "revision unknown?") {
+	if _, err := validationCheckout(ranged).ChangedScopeWith("HEAD..HEAD", "", nil, valcap.ModuleMetadata{}); err == nil || strings.Contains(err.Error(), "revision unknown?") {
 		t.Fatalf("a healthy range was taken for an unknown revision: %v", err)
 	}
-	if _, err := computeChangedScopeWith(root, "HEAD..nonexistent", "", nil, scopeMetadata{}); err == nil || !strings.Contains(err.Error(), "revision unknown?") {
+	if _, err := validationCheckout(root).ChangedScopeWith("HEAD..nonexistent", "", nil, valcap.ModuleMetadata{}); err == nil || !strings.Contains(err.Error(), "revision unknown?") {
 		t.Fatalf("an unknown revision in a range: %v", err)
 	}
 }
@@ -273,6 +280,7 @@ func TestScopeSelectionTellsRevisionsFromIndexFailures(t *testing.T) {
 // revisions the diff accepts keep their answer, a repository failure keeps
 // Git's cause, healthy ranges select, and the report keeps relative names.
 func TestScopeSelectionKeepsWhatTheDiffAccepts(t *testing.T) {
+	t.Parallel()
 	root, _ := staleIndexRepo(t)
 	git := func(args ...string) string {
 		t.Helper()
@@ -293,7 +301,7 @@ func TestScopeSelectionKeepsWhatTheDiffAccepts(t *testing.T) {
 		{"HEAD~1..HEAD", ""},
 		{"HEAD~1...HEAD", ""},
 	} {
-		sel, err := computeChangedScopeWith(root, c.base, c.head, nil, scopeMetadata{})
+		sel, err := validationCheckout(root).ChangedScopeWith(c.base, c.head, nil, valcap.ModuleMetadata{})
 		if err != nil || len(sel.Changed) == 0 {
 			t.Fatalf("%s %s: %v %v", c.base, c.head, sel.Changed, err)
 		}
@@ -301,7 +309,7 @@ func TestScopeSelectionKeepsWhatTheDiffAccepts(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".git", "config"), []byte("[bad\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, err := computeChangedScopeWith(root, "HEAD", "", nil, scopeMetadata{})
+	_, err := validationCheckout(root).ChangedScopeWith("HEAD", "", nil, valcap.ModuleMetadata{})
 	if err == nil || strings.Contains(err.Error(), "revision unknown?") || !strings.Contains(err.Error(), "bad config") {
 		t.Fatalf("a broken config lost its cause: %v", err)
 	}

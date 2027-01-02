@@ -65,6 +65,7 @@ Reuses the eviction budget from knowledge:cache-design.
 }
 
 func TestKnowledgeUsageProjection(t *testing.T) {
+	t.Parallel()
 	root := knowledgeFixture(t)
 	var out, errB bytes.Buffer
 	if code := cmdKnowledgeUsage(root, &out, &errB); code != 0 {
@@ -83,6 +84,7 @@ func TestKnowledgeUsageProjection(t *testing.T) {
 }
 
 func TestKnowledgeRefValidation(t *testing.T) {
+	t.Parallel()
 	root := knowledgeFixture(t)
 	// The finding is the command's result and is read from stdout
 	// (spec pose-cli-output-rendering-system R4).
@@ -106,6 +108,7 @@ func TestKnowledgeRefValidation(t *testing.T) {
 }
 
 func TestKnowledgeSuggestFiltersRestrictedAndExplains(t *testing.T) {
+	t.Parallel()
 	root := knowledgeFixture(t)
 	var out, errB bytes.Buffer
 	if code := cmdKnowledgeSuggest(root, []string{"cache", "invalidation", "eviction"}, &out, &errB); code != 0 {

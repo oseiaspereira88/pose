@@ -10,6 +10,7 @@ import (
 // Batch round 26, N9Args: an empty --plan-digest is refused, alone, repeated
 // or on a preview.
 func TestAnEmptyPlanDigestIsRefused(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, args := range [][]string{
 		{"migrate", "layout", "--apply", "--plan-digest", ""},
@@ -28,6 +29,7 @@ func TestAnEmptyPlanDigestIsRefused(t *testing.T) {
 // pending checkpoint with its own digest and does not advise applying a plan
 // with conflicts.
 func TestThePreviewFooterNamesWhatCanBeApplied(t *testing.T) {
+	t.Parallel()
 	pending := layoutPreviewNext(posemodel.LayoutPlan{Digest: "sha256:new", PendingCheckpoint: "sha256:saved", Conflicts: []string{"checkpoint: …"}})
 	if !strings.Contains(pending, "--plan-digest sha256:saved") || strings.Contains(pending, "sha256:new") {
 		t.Fatalf("N10-PreviewResumeAdvice: %s", pending)

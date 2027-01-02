@@ -83,6 +83,7 @@ func slowApprovingAgent(t *testing.T) (string, *gate) {
 // released by the run's end with the same code; a wait on a terminal run
 // returns at once; a wait that times out exits 50.
 func TestDelegateDetachAndWait(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	policy, held := slowApprovingAgent(t)
 	writeDelegation(t, root, policy)
@@ -157,6 +158,7 @@ func TestDelegateDetachAndWait(t *testing.T) {
 // file, a link to one or a FIFO, is neither truncated, followed nor opened,
 // and the wait still ends at its timeout.
 func TestTheWaitAcknowledgementNeverTouchesAnExistingEntry(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	policy, _ := slowApprovingAgent(t) // the fixture releases its gate in cleanup
 	writeDelegation(t, root, policy)

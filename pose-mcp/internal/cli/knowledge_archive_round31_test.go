@@ -10,6 +10,7 @@ import (
 // Batch round 31, Slug: an archived artifact whose slug is quoted still
 // resolves its citation, as the live artifact did.
 func TestAQuotedArchivedSlugStillResolves(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	archive := filepath.Join(root, ".pose", "knowledge", "archive")
 	os.MkdirAll(archive, 0o755)

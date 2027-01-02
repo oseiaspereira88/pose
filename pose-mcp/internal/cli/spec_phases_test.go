@@ -7,6 +7,7 @@ import (
 )
 
 func TestSpecPhasesArgs(t *testing.T) {
+	t.Parallel()
 	var output bytes.Buffer
 	root := t.TempDir()
 	if cmdStats(root, []string{"phases", "--invalid"}, &output, &output) != 2 {

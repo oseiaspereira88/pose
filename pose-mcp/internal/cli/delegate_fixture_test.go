@@ -237,6 +237,7 @@ func (f *detachedFixture) joinObserved(waiting chan<- struct{}) error {
 // The hook is a deterministic terminal barrier, not a delay chosen to hit
 // RemoveAll. Exercise both successful and failing hooks: neither changes wait.
 func TestDetachedFixtureJoinsSupervisorAfterTerminalHook(t *testing.T) {
+	t.Parallel()
 	for _, hookCode := range []int{0, 3} {
 		var root string
 		t.Run(strconv.Itoa(hookCode), func(t *testing.T) {
@@ -328,6 +329,7 @@ func TestDetachedFixtureJoinsSupervisorAfterTerminalHook(t *testing.T) {
 }
 
 func TestDetachedFixtureCleanupReleasesAndJoinsEveryStart(t *testing.T) {
+	t.Parallel()
 	var root string
 	t.Run("early-return", func(t *testing.T) {
 		root = dispatchInstance(t)

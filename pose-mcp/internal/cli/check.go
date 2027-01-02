@@ -22,7 +22,9 @@ import (
 	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	"github.com/harne8/pose-mcp/internal/delivery"
 	"github.com/harne8/pose-mcp/internal/pose"
+	"github.com/harne8/pose-mcp/internal/release"
 	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"github.com/harne8/pose-mcp/internal/version"
 )
@@ -426,8 +428,8 @@ func (checker *nativeChecker) checkDeliveryContracts() {
 	// A show/2 change set that no longer renders its recorded digest keeps
 	// its identity; the drift is the known limit of that rendering (ADR
 	// patch-rendering-full-index).
-	for _, entry := range op.warnings() {
-		en, pt := patchRenderingDriftMessage(entry)
+	for _, entry := range op.Warnings() {
+		en, pt := delivery.PatchDriftMessage(entry)
 		message := checker.message("delivery contracts: "+en, "contratos de entrega: "+pt)
 		f := patchWarning(entry, message)
 		out := checker.renderer()
@@ -1432,55 +1434,22 @@ func graphHasCycle(edges map[string][]string) bool {
 }
 
 func (checker *nativeChecker) checkChangelogs() {
-	paths, _ := pose.GlobIn(checker.fsys(), pose.InstancePath(checker.root, "changelogs/unreleased/*.md"))
-	// The third copy of this list used to live here. It is one setting in one
-	// file now (spec pose-changelog-and-dor-policy-types).
-	changelogPolicy := pose.LoadChangelogPolicyIn(checker.fsys(), checker.root)
-	valid := changelogPolicy.ValidCategories()
-	covered := map[string]bool{}
-	for _, path := range paths {
-		if strings.EqualFold(filepath.Base(path), "README.md") {
-			continue
+	fragments := changelogFragments(checker.fsys(), checker.root)
+	specs := pose.Specs(pose.ProjectRead{Root: checker.root, FS: checker.fsys()})
+	for _, fragment := range fragments.Pending() {
+		if _, err := specs.Get(fragment.Spec); err != nil {
+			checker.failOrWarn(fmt.Sprintf(checker.message("changelog: fragment %s points to a missing spec: %s", "changelog: fragment %s aponta para spec inexistente: %s"), fragment.Name, fragment.Spec))
 		}
-		fields := simpleFrontmatterIn(checker.fsys(), path)
-		slug := strings.TrimSuffix(filepath.Base(path), ".md")
-		if fields["spec"] != "" {
-			slug = fields["spec"]
+		if fragment.InvalidCategory {
+			checker.failOrWarn(fmt.Sprintf(checker.message("changelog: fragment %s has an invalid category", "changelog: fragment %s tem category inválida"), fragment.Name))
 		}
-		covered[slug] = true
-		store := pose.ProjectRead{Root: checker.root, FS: checker.fsys()}
-		if _, err := pose.Specs(store).Get(slug); err != nil {
-			checker.failOrWarn(fmt.Sprintf(checker.message("changelog: fragment %s points to a missing spec: %s", "changelog: fragment %s aponta para spec inexistente: %s"), filepath.Base(path), slug))
-		}
-		if !valid[fields["category"]] {
-			checker.failOrWarn(fmt.Sprintf(checker.message("changelog: fragment %s has an invalid category", "changelog: fragment %s tem category inválida"), filepath.Base(path)))
-		}
-		if strings.TrimSpace(stripHTMLComments(frontmatterBodyIn(checker.fsys(), path))) == "" {
-			checker.failOrWarn(fmt.Sprintf(checker.message("changelog: fragment %s has an empty body", "changelog: fragment %s tem corpo vazio"), filepath.Base(path)))
+		if fragment.EmptyBody {
+			checker.failOrWarn(fmt.Sprintf(checker.message("changelog: fragment %s has an empty body", "changelog: fragment %s tem corpo vazio"), fragment.Name))
 		}
 	}
-	released, _ := pose.GlobIn(checker.fsys(), pose.InstancePath(checker.root, "changelogs/*.md"))
-	for _, path := range released {
-		raw, err := checker.fsys().ReadFile(path)
-		if err != nil {
-			continue
-		}
-		text := string(raw)
-		specPaths := findSpecFilesIn(checker.fsys(), checker.root)
-		for _, specPath := range specPaths {
-			fm := simpleFrontmatterIn(checker.fsys(), specPath)
-			slug := fm["slug"]
-			if slug == "" {
-				slug = filepath.Base(filepath.Dir(specPath))
-			}
-			if strings.Contains(text, slug) {
-				covered[slug] = true
-			}
-		}
-	}
-	missing, err := specsOwingAFragment(checker.fsys(), checker.root, covered)
+	missing, err := fragments.Owing()
 	switch {
-	case errors.Is(err, errChangelogPolicyMissing):
+	case errors.Is(err, release.ErrNoChangelogPolicy):
 		if _, releaseErr := checker.fsys().Stat(pose.InstancePath(checker.root, "release-policy.json")); releaseErr == nil {
 			checker.failOrWarn("changelog: adopted repository is missing .pose/policy/changelog.json")
 		}
@@ -1490,7 +1459,7 @@ func (checker *nativeChecker) checkChangelogs() {
 		return
 	}
 	for _, spec := range missing {
-		checker.issue(cliout.StateWarning, checker.message("changelog: done spec without a changelog fragment: ", "changelog: spec done sem changelog fragment: ")+spec.slug+checker.message(" (run `pose changelog-fill --apply`)", " (rode `pose changelog-fill --apply`)"))
+		checker.issue(cliout.StateWarning, checker.message("changelog: done spec without a changelog fragment: ", "changelog: spec done sem changelog fragment: ")+spec.Slug+checker.message(" (run `pose changelog-fill --apply`)", " (rode `pose changelog-fill --apply`)"))
 	}
 }
 
@@ -1499,16 +1468,20 @@ func frontmatterBodyIn(files pose.Files, path string) string {
 	if err != nil {
 		return ""
 	}
-	lines := strings.Split(string(raw), "\n")
+	return frontmatterBodyOf(string(raw))
+}
+
+func frontmatterBodyOf(text string) string {
+	lines := strings.Split(text, "\n")
 	if len(lines) == 0 || strings.TrimSpace(lines[0]) != "---" {
-		return string(raw)
+		return text
 	}
 	for index, line := range lines[1:] {
 		if strings.TrimSpace(line) == "---" {
 			return strings.Join(lines[index+2:], "\n")
 		}
 	}
-	return string(raw)
+	return text
 }
 
 // frontmatterBody reads and writes the filesystem directly; frontmatterBodyIn takes the
@@ -1927,21 +1900,21 @@ func sameDestination(a, b string) bool {
 func historyBaselineProblems(files pose.Files, root string, policy pose.ArtifactPolicy) []string {
 	var problems []string
 	ancestor := func(a, b string) bool {
-		_, err := gitOutputBoundedIn(files, root, 4096, "merge-base", "--is-ancestor", a, b)
+		_, err := pose.DeliveryGit(files, root, 4096, "merge-base", "--is-ancestor", a, b)
 		return err == nil
 	}
 	if policy.HistoryBaseline != "" && !ancestor(policy.HistoryBaseline, "HEAD") {
 		problems = append(problems, policy.HistoryBaseline+" is not an ancestor of HEAD")
 	}
 	rel := pose.InstanceRel(root, "policy/artifacts.json")
-	raw, err := gitOutputBoundedIn(files, root, 4<<20, "log", "--reverse", "--format=%H", "--", rel)
+	raw, err := pose.DeliveryGit(files, root, 4<<20, "log", "--reverse", "--format=%H", "--", rel)
 	if err != nil {
 		return append(problems, "the history of the artifact policy cannot be read")
 	}
 	type version struct{ baseline, approval, where string }
 	versions := []version{}
 	for _, sha := range strings.Fields(string(raw)) {
-		body, err := gitOutputBoundedIn(files, root, 1<<20, "show", sha+":"+rel)
+		body, err := pose.DeliveryGit(files, root, 1<<20, "show", sha+":"+rel)
 		if err != nil {
 			continue
 		}

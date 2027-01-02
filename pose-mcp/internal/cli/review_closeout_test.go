@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/delivery"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -83,6 +84,7 @@ func publishReviewCLIIndexFixture(t *testing.T, root string) {
 }
 
 func TestReviewRecordIsDryRunByDefaultAndCloseIsReviewGated(t *testing.T) {
+	t.Parallel()
 	root := closeoutCLIFixture(t)
 	var out, errOut bytes.Buffer
 	args := []string{"spec:alpha", "--reviewer", "agent:review-pass", "--decision", "approved", "--evidence", "check:unit"}
@@ -112,6 +114,7 @@ func TestReviewRecordIsDryRunByDefaultAndCloseIsReviewGated(t *testing.T) {
 }
 
 func TestCloseoutCheckJSONUsesTheSameProjection(t *testing.T) {
+	t.Parallel()
 	root := closeoutCLIFixture(t)
 	var out, errOut bytes.Buffer
 	if code := cmdCloseoutCheck(root, []string{"spec:alpha", "--json"}, &out, &errOut); code != 1 {
@@ -127,6 +130,7 @@ func TestCloseoutCheckJSONUsesTheSameProjection(t *testing.T) {
 }
 
 func TestContinuousCloseoutPersistsTerminalScopeAndRefusesEarlyCompletion(t *testing.T) {
+	t.Parallel()
 	root := closeoutCLIFixture(t)
 	var out, errOut bytes.Buffer
 	if code := cmdContinuousCloseout(root, []string{"start", "spec:alpha", "--apply"}, &out, &errOut); code != 0 {
@@ -145,6 +149,7 @@ func TestContinuousCloseoutPersistsTerminalScopeAndRefusesEarlyCompletion(t *tes
 }
 
 func TestReviewPlanCLIProjectsJSONAndPinsReviewRecord(t *testing.T) {
+	t.Parallel()
 	root := closeoutCLIFixture(t)
 	var out, errOut bytes.Buffer
 	if code := cmdReviewPlan(root, []string{"spec:alpha", "--json", "--explain"}, &out, &errOut); code != 0 {
@@ -170,6 +175,7 @@ func TestReviewPlanCLIProjectsJSONAndPinsReviewRecord(t *testing.T) {
 }
 
 func TestReviewRecordRequiresRequiredToolDispositions(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", `{"schema_version":2,"enabled":true,"adopted_at":"2026-08-02","profiles":{"spec":"spec-closeout@2"},"reviewer_independence":{"spec":"same-actor-separate-execution"},"component_aware":true,"component_aware_adopted_at":"2026-08-13","unmapped_component_behavior":"warning"}`)
 	writeCloseoutCLIFile(t, root, ".pose/review-profiles/spec-closeout.json", `{"schema_version":2,"id":"spec-closeout","version":2,"scope":"spec","criteria":[{"id":"correctness","description":"reviewed","evidence_classes":["unit"]}]}`)
@@ -215,6 +221,7 @@ func TestReviewRecordRequiresRequiredToolDispositions(t *testing.T) {
 }
 
 func TestRequiredDeliveryToolMayBeDeferredWithoutDeliveryTarget(t *testing.T) {
+	t.Parallel()
 	tool := posemodel.ReviewPlanTool{
 		ID:              "validate",
 		Requiredness:    "required",
@@ -307,6 +314,7 @@ Pending.
 }
 
 func TestReviewBundleCLISealsAttestsAndVerifies(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	var out, errOut bytes.Buffer
 	if code := cmdReview(root, []string{"bundle", "spec:bundle", "--json"}, &out, &errOut); code != 0 {
@@ -368,6 +376,7 @@ func TestReviewBundleCLISealsAttestsAndVerifies(t *testing.T) {
 }
 
 func TestReviewRecordDelegatesToBundleAttestationWhenAdopted(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	var out, errOut bytes.Buffer
 	if code := cmdReview(root, []string{"bundle", "spec:bundle", "--seal", "--json"}, &out, &errOut); code != 0 {
@@ -393,6 +402,7 @@ func TestReviewRecordDelegatesToBundleAttestationWhenAdopted(t *testing.T) {
 }
 
 func TestReviewAttestationWontFixCannotApproveThroughCLI(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	var out, errOut bytes.Buffer
 	if code := cmdReview(root, []string{"bundle", "spec:bundle", "--seal", "--json"}, &out, &errOut); code != 0 {
@@ -417,6 +427,7 @@ func TestReviewAttestationWontFixCannotApproveThroughCLI(t *testing.T) {
 }
 
 func TestReviewPlanGroupsRepeatedWarningsAndPresentsActionableToolPhases(t *testing.T) {
+	t.Parallel()
 	warnings := groupedReviewPlanWarnings([]string{
 		"unmapped review component path:a", "unmapped review component path:b",
 		"unmapped review component path:c", "unmapped review component path:d", "another warning",
@@ -447,6 +458,7 @@ func mustReviewPlan(t *testing.T, root string) posemodel.ReviewPlan {
 }
 
 func TestReviewAutoAttestCLI(t *testing.T) {
+	t.Parallel()
 	root := judgmentReviewCLIFixture(t)
 	var out, errOut bytes.Buffer
 	// `correctness` declares no evidence class, so no registered check reports
@@ -527,6 +539,7 @@ func judgmentReviewCLIFixture(t *testing.T) string {
 // mention to `passed`, so omitting a judgment criterion approved it
 // (spec pose-abm-review-soundness).
 func TestReviewCriterionDispositionsRefuseJudgmentByOmission(t *testing.T) {
+	t.Parallel()
 	plan := posemodel.ReviewPlan{Criteria: []posemodel.ReviewPlanCriterion{
 		{ID: "correctness", Required: true, EvidenceClasses: []string{"integration"}},
 		{ID: "operability", Required: true},
@@ -556,6 +569,7 @@ func TestReviewCriterionDispositionsRefuseJudgmentByOmission(t *testing.T) {
 }
 
 func TestPoseCloseWithLiveGitTrailerNoReport(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, "pose-mcp/z_fixture_test.go", "package main\nimport \"testing\"\nfunc TestFixture(t *testing.T) {}\n")
 	artifactGit(t, root, "init", "-q")
@@ -597,6 +611,7 @@ func TestPoseCloseWithLiveGitTrailerNoReport(t *testing.T) {
 }
 
 func TestUpdateMigratesReviewPolicySchemaV1ToV2(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, "pose-mcp/z_fixture_test.go", "package main\nimport \"testing\"\nfunc TestFixture(t *testing.T) {}\n")
 	artifactGit(t, root, "init", "-q")
@@ -637,6 +652,7 @@ func TestUpdateMigratesReviewPolicySchemaV1ToV2(t *testing.T) {
 }
 
 func TestReviewBundleSealAndCloseoutForDocOnlySpecWithNoDeliveryTargets(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, "pose-mcp/z_fixture_test.go", "package main\nimport \"testing\"\nfunc TestFixture(t *testing.T) {}\n")
 	artifactGit(t, root, "init", "-q")
@@ -759,6 +775,7 @@ Nenhum
 }
 
 func TestReviewBundleSealSingleModuleRootFilesAndManifests(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, "pose-mcp/z_fixture_test.go", "package main\nimport \"testing\"\nfunc TestFixture(t *testing.T) {}\n")
 	artifactGit(t, root, "init", "-q")
@@ -885,6 +902,7 @@ Nenhum
 }
 
 func TestReviewBundleSealSingleModuleSubdirectoryDeliveryTarget(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, "pose-mcp/z_fixture_test.go", "package main\nimport \"testing\"\nfunc TestFixture(t *testing.T) {}\n")
 	artifactGit(t, root, "init", "-q")
@@ -975,7 +993,7 @@ delivers: contract:my-contract
 	artifactGit(t, root, "add", "--", "internal/mypkg/lib.go", "cmd/myapp/main.go")
 	artifactGit(t, root, "commit", "-q", "-m", "feat: add mypkg and myapp", "-m", "POSE-Spec: my-contract-spec")
 
-	headRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	headRaw, _ := delivery.DirectOutput(root, 1024, "rev-parse", "HEAD")
 	headSha := strings.TrimSpace(string(headRaw))
 
 	// Single-module pose validate records checks under module "."
@@ -1035,6 +1053,7 @@ delivers: contract:my-contract
 // record whose check was carried from an earlier head is sealed, verified and
 // closed, its carried evidence judged at the head it ran at.
 func TestACarriedRecordIsSealedVerifiedAndClosed(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, "pose-mcp/z_fixture_test.go", "package main\nimport \"testing\"\nfunc TestFixture(t *testing.T) {}\n")
 	artifactGit(t, root, "init", "-q")
@@ -1127,10 +1146,10 @@ delivers: contract:my-contract
 
 	// The unit check ran at the feature commit; a later commit of the spec
 	// recorded the result and carried it, as validate --carry does.
-	baseRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	baseRaw, _ := delivery.DirectOutput(root, 1024, "rev-parse", "HEAD")
 	baseSha := strings.TrimSpace(string(baseRaw))
 	artifactGit(t, root, "commit", "-q", "--allow-empty", "-m", "chore: record the matrix", "-m", "POSE-Spec: my-contract-spec")
-	headRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	headRaw, _ := delivery.DirectOutput(root, 1024, "rev-parse", "HEAD")
 	headSha := strings.TrimSpace(string(headRaw))
 
 	// Single-module pose validate records checks under module "."
@@ -1216,6 +1235,7 @@ delivers: contract:my-contract
 // the record's evidence; R3: a material change after the subject keeps
 // today's head.
 func TestTheSealedCheckoutIncludesTheIndexAfterTheRecord(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, "pose-mcp/z_fixture_test.go", "package main\nimport \"testing\"\nfunc TestFixture(t *testing.T) {}\n")
 	artifactGit(t, root, "init", "-q")
@@ -1306,7 +1326,7 @@ delivers: contract:my-contract
 	artifactGit(t, root, "add", "--", "internal/mypkg/lib.go", "cmd/myapp/main.go")
 	artifactGit(t, root, "commit", "-q", "-m", "feat: add mypkg and myapp", "-m", "POSE-Spec: my-contract-spec")
 
-	headRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	headRaw, _ := delivery.DirectOutput(root, 1024, "rev-parse", "HEAD")
 	featureSha := strings.TrimSpace(string(headRaw))
 	// The component map is governance, so it is committed before the record:
 	// only derived records may follow the subject head.
@@ -1324,7 +1344,7 @@ delivers: contract:my-contract
 }`, featureSha))
 	artifactGit(t, root, "add", "--", ".pose/results/current.json")
 	artifactGit(t, root, "commit", "-q", "-m", "chore: record the matrix", "-m", "POSE-Spec: my-contract-spec")
-	recordRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	recordRaw, _ := delivery.DirectOutput(root, 1024, "rev-parse", "HEAD")
 	recordSha := strings.TrimSpace(string(recordRaw))
 	var acOut, acErr bytes.Buffer
 	if code := cmdArtifactCheck(root, []string{"--spec", "my-contract-spec", "--strict"}, &acOut, &acErr); code != 0 {
@@ -1338,7 +1358,7 @@ delivers: contract:my-contract
 	}
 	artifactGit(t, root, "add", "-A", "--", ".pose/indexes", ".pose/results")
 	artifactGit(t, root, "commit", "-q", "--allow-empty", "-m", "chore: index the matrix")
-	indexRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	indexRaw, _ := delivery.DirectOutput(root, 1024, "rev-parse", "HEAD")
 	indexSha := strings.TrimSpace(string(indexRaw))
 	var out, errOut bytes.Buffer
 	if code := cmdReviewBundle(root, []string{"spec:my-contract-spec", "--seal"}, &out, &errOut); code != 0 {
@@ -1401,7 +1421,7 @@ delivers: contract:my-contract
 	writeCloseoutCLIFile(t, root, "internal/mypkg/extra.go", "package mypkg\n")
 	artifactGit(t, root, "add", "--", "internal/mypkg/extra.go")
 	artifactGit(t, root, "commit", "-q", "-m", "an extra source file")
-	editedRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	editedRaw, _ := delivery.DirectOutput(root, 1024, "rev-parse", "HEAD")
 	edited := strings.TrimSpace(string(editedRaw))
 	artifactGit(t, root, "checkout", "-q", "-")
 	bundlePath := filepath.Join(instPath(root, "review-bundles"), bundle.BundleID+".json")
@@ -1428,6 +1448,7 @@ delivers: contract:my-contract
 }
 
 func TestReviewVerifyScopeIsolationFromUnrelatedCorruptedBundle(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, "pose-mcp/z_fixture_test.go", "package main\nimport \"testing\"\nfunc TestFixture(t *testing.T) {}\n")
 	artifactGit(t, root, "init", "-q")
@@ -1574,6 +1595,7 @@ Nenhum
 }
 
 func TestABMCausalityCloseoutCLIMappingCarriesRiskOwnerAndDate(t *testing.T) {
+	t.Parallel()
 	plan := posemodel.ReviewPlan{
 		Criteria:  []posemodel.ReviewPlanCriterion{{ID: "design-causality", Required: true, RequiresStructuralMapping: true}},
 		Structure: &posemodel.ReviewPlanStructure{Material: []posemodel.ReviewStructuralFact{{ID: "SD-aaaa1111", Kind: "dependency"}}},

@@ -165,10 +165,10 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 	var operationID string
 	if s.capture.snapshots.specs != nil {
 		// One read of the project's transfer plans for the whole operation.
-		s.capture.snapshots.specs.transfersOnce.Do(func() { s.capture.snapshots.specs.transfers = listTransfers(r.fsys(), s.Root) })
-		operationID, pending = incompleteTransferIn(r.fsys(), s.Root, ref, s.capture.snapshots.specs.transfers)
+		s.capture.snapshots.specs.transfersOnce.Do(func() { s.capture.snapshots.specs.transfers = transferRecords(r.fsys(), s.Root).List() })
+		operationID, pending = transferRecords(r.fsys(), s.Root).IncompleteIn(ref, s.capture.snapshots.specs.transfers)
 	} else {
-		operationID, pending = incompleteTransferFor(r.fsys(), s.Root, ref)
+		operationID, pending = transferRecords(r.fsys(), s.Root).Incomplete(ref)
 	}
 	if pending {
 		out.State = "transfer-in-progress"
@@ -415,8 +415,7 @@ func markArtifactResolverRevisionUnknown(files Files, root, project, localProjec
 // diagnostics. A done node does not conceal a broken or cyclic dependency.
 func (r ArtifactResolver) ValidateGraph(project, raw string) string {
 	return fedcap.ValidateGraph(project, raw, r.governanceDepthLimit, func(project, raw string) fedcap.Resolution {
-		v := r.Resolve(project, raw)
-		return fedcap.Resolution{Resolved: v.Resolved, State: v.State, Dependencies: v.Dependencies, CanonicalIdentity: v.CanonicalIdentity, RedirectCrossings: v.redirectCrossings}
+		return federationResolution(r.Resolve(project, raw))
 	}, r.markResolutionBudgetUnknown)
 
 }
@@ -432,16 +431,7 @@ func (r ArtifactResolver) markResolutionBudgetUnknown(project, reason string) {
 	markGovernanceReadUnknownForProject(FilesOrNative(store.FS), store.Root, project, "readiness", reason)
 }
 
-func sameProjectRoot(files Files, a, b string) bool {
-	clean := func(p string) string {
-		if real, err := files.EvalSymlinks(p); err == nil {
-			p = real
-		}
-		abs, _ := filepath.Abs(p)
-		return filepath.Clean(abs)
-	}
-	return clean(a) == clean(b)
-}
+func sameProjectRoot(files Files, a, b string) bool { return core.SameRoot(files, a, b) }
 
 func artifactPathWithin(files Files, root, path string) bool {
 	within, err := artifactPathWithinObserved(files, root, path)
@@ -451,19 +441,7 @@ func artifactPathWithin(files Files, root, path string) bool {
 // artifactPathWithinObserved distinguishes unavailable containment evidence from
 // a resolved path outside the root. Callers must not label a lost read an escape.
 func artifactPathWithinObserved(files Files, root, path string) (bool, error) {
-	base, err := files.EvalSymlinks(root)
-	if err != nil {
-		return false, err
-	}
-	real, err := files.EvalSymlinks(path)
-	if err != nil {
-		return false, err
-	}
-	rel, err := filepath.Rel(base, real)
-	if err != nil {
-		return false, err
-	}
-	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)), nil
+	return core.PathWithin(files, root, path)
 }
 
 // ProjectIDFor derives the project id POSE assigns when none is declared. A

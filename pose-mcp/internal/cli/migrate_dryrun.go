@@ -371,7 +371,7 @@ func commitEvidenceMigration(root string, ledger posemodel.EvidenceLedger, get f
 	if err != nil || spec == nil {
 		return fail(fmt.Sprintf("spec %s not found after the structural commit %s: %v; log it by hand", slug, sha, err))
 	}
-	specRel, err := repoRelative(root, spec.Path)
+	specRel, err := repoRelative(".", root, spec.Path)
 	if err != nil {
 		return fail(err.Error())
 	}

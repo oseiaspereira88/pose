@@ -12,6 +12,7 @@ import (
 // fails other than by finding a difference, does not confirm a close's
 // publication.
 func TestAnUnreadableTransitionConfirmsNoPublication(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	if _, known := closeTransitionState(root, "spec:no-such-spec"); known {
 		t.Fatal("Verify12: a spec that cannot be read confirmed its publication")

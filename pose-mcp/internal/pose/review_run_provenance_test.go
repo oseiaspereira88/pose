@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 // fixtureExtraReviewers are agents the fixture's policy declares from the
@@ -206,10 +208,10 @@ func TestRunProvenanceSameModelAndUnknownBaselineRefused(t *testing.T) {
 			}
 		})
 	}
-	if _, e := normalizeModelIdentity(ModelIdentity{Principal: "agent:i", Vendor: "unknown", Model: "m"}); e == nil {
+	if _, e := delegation.NormalizeModelIdentity(ModelIdentity{Principal: "agent:i", Vendor: "unknown", Model: "m"}); e == nil {
 		t.Fatal("unknown vendor accepted")
 	}
-	if _, e := normalizeModelIdentity(ModelIdentity{Principal: "agent:i", Vendor: "openai", Model: "   "}); e == nil {
+	if _, e := delegation.NormalizeModelIdentity(ModelIdentity{Principal: "agent:i", Vendor: "openai", Model: "   "}); e == nil {
 		t.Fatal("empty model accepted")
 	}
 }

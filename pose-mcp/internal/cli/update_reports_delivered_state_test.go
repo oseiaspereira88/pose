@@ -19,6 +19,7 @@ import (
 )
 
 func TestUpdateForceWithACorruptFragmentReportsWhatWasDelivered(t *testing.T) {
+	t.Parallel()
 	repo := t.TempDir()
 	if out, err := exec.Command("git", "-C", repo, "init", "-q").CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v: %s", err, out)

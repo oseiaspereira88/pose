@@ -24,6 +24,7 @@ func resealAs(t *testing.T, root, lead string) {
 // R3: --lead declares the identity a seal records, only with --seal, and only
 // as <vendor>[/<model>].
 func TestReviewBundleLeadIsDeclaredOnSealOnly(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	for _, args := range [][]string{
 		{"review", "bundle", "spec:alpha", "--lead", "openai"},
@@ -51,6 +52,7 @@ const routedPolicy = `{"schema_version": 2, "agents": {
 // the run records the decision and its independence; a named agent of the
 // implementation's vendor runs with a warning and records same-model.
 func TestDelegateRoutesByTheSealedImplementation(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, routedPolicy)
 	resealAs(t, root, "anthropic/claude-opus-5-5")
@@ -78,6 +80,7 @@ func TestDelegateRoutesByTheSealedImplementation(t *testing.T) {
 // R5, R6: with every candidate unavailable the run does not start, and the
 // error document carries the routing decision.
 func TestDelegateRefusesWhenNoAgentIsAvailable(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, strings.ReplaceAll(routedPolicy, `"cli": "sh"`, `"cli": "no-such-cli-for-pose-routing"`))
 	resealAs(t, root, "anthropic/claude-opus-5-5")
@@ -98,6 +101,7 @@ func TestDelegateRefusesWhenNoAgentIsAvailable(t *testing.T) {
 // when every candidate is limited within max_wait, the run waits for the
 // first reset, without polling, and then starts.
 func TestDelegateWaitsForTheFirstReset(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	marker := filepath.Join(t.TempDir(), "limited-once")
 	resetFile := filepath.Join(t.TempDir(), "reset")
@@ -135,6 +139,7 @@ func TestDelegateWaitsForTheFirstReset(t *testing.T) {
 // names and warns as delegate does; --lead takes the <vendor>[/<model>] the
 // manuals document; the help no longer says auto is the only agent.
 func TestANamedAgentWarnsOfItsVendorAndLeadTakesAModel(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, routedPolicy)
 	resealAs(t, root, "anthropic/claude-opus-5-5")
@@ -164,6 +169,7 @@ func TestANamedAgentWarnsOfItsVendorAndLeadTakesAModel(t *testing.T) {
 // F06 and F07 of the second review: a named agent's preview discloses the
 // routing it would record, and agents' limited flag is the state routing reads.
 func TestPreviewDisclosesNamedRoutingAndLimitedFollowsTheState(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	marker := filepath.Join(t.TempDir(), "limited-once")
 	writeDelegation(t, root, `{"schema_version": 2, "agents": {

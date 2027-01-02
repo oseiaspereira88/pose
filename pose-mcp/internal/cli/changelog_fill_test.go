@@ -3,10 +3,12 @@ package cli
 import (
 	"bytes"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	pose "github.com/harne8/pose-mcp/internal/pose"
+	"github.com/harne8/pose-mcp/internal/release"
 )
 
 // TestChangelogFillWritesWhatTheCheckWarnsAbout covers spec
@@ -14,6 +16,7 @@ import (
 // the ones changelog-fill lists, --apply writes each fragment, with the
 // category from the task type and the spec's title, and the warning goes.
 func TestChangelogFillWritesWhatTheCheckWarnsAbout(t *testing.T) {
+	t.Parallel()
 	root := checkVerdictFixture(t)
 	today := time.Now().UTC().Format(time.DateOnly)
 	writeCloseoutCLIFile(t, root, ".pose/specs/fixed.md", "---\nslug: fixed\nstatus: done\ntask_type: bugfix\ncreated_at: 2026-09-01\ncompleted_at: "+today+"\n---\n# Spec: The fix names its cause\n")
@@ -49,33 +52,35 @@ func TestChangelogFillWritesWhatTheCheckWarnsAbout(t *testing.T) {
 // fragment a spec owes, keeps one the spec already has, and writes none for
 // a spec that owes none.
 func TestAClosedSpecGetsItsFragmentOnce(t *testing.T) {
+	t.Parallel()
 	root := checkVerdictFixture(t)
 	today := time.Now().UTC().Format(time.DateOnly)
 	writeCloseoutCLIFile(t, root, ".pose/specs/new.md", "---\nslug: new\nstatus: done\ntask_type: feature\ncreated_at: 2026-09-01\ncompleted_at: "+today+"\n---\n# Spec: A new verb\n")
-	rel, err := writeClosedSpecFragment(root, "new")
-	if err != nil || rel != instRel(root, "changelogs/unreleased/new.md") {
+	rel, err := changelogFragments(pose.NativeFiles(), root).WriteClosed("new")
+	if err != nil || rel != instPath(root, "changelogs/unreleased/new.md") {
 		t.Fatalf("R1: %q %v", rel, err)
 	}
-	if raw, _ := os.ReadFile(filepath.Join(root, rel)); !strings.Contains(string(raw), "category: added\n") || !strings.HasSuffix(string(raw), "A new verb\n") {
+	if raw, _ := os.ReadFile(rel); !strings.Contains(string(raw), "category: added\n") || !strings.HasSuffix(string(raw), "A new verb\n") {
 		t.Fatalf("R1: the fragment: %q", raw)
 	}
-	if rel, err := writeClosedSpecFragment(root, "new"); err != nil || rel != "" {
+	if rel, err := changelogFragments(pose.NativeFiles(), root).WriteClosed("new"); err != nil || rel != "" {
 		t.Fatalf("R1: a covered spec got a second fragment: %q %v", rel, err)
 	}
 	writeCloseoutCLIFile(t, root, ".pose/specs/old.md", "---\nslug: old\nstatus: done\ncreated_at: 2026-09-01\ncompleted_at: 2001-01-01\n---\n# Spec: Before the policy\n")
-	if rel, err := writeClosedSpecFragment(root, "old"); err != nil || rel != "" {
+	if rel, err := changelogFragments(pose.NativeFiles(), root).WriteClosed("old"); err != nil || rel != "" {
 		t.Fatalf("R1: a spec completed before the adoption got a fragment: %q %v", rel, err)
 	}
 }
 
 func TestTheChangelogCategoryFollowsTheTaskType(t *testing.T) {
+	t.Parallel()
 	valid := map[string]bool{"added": true, "changed": true, "fixed": true, "security": true}
 	for in, want := range map[string]string{"feature": "added", "bugfix": "fixed", "fix": "fixed", "refactor": "changed", "": "changed", "security": "security"} {
-		if got := changelogCategoryOf(in, valid); got != want {
+		if got := release.ChangelogCategoryOf(in, valid); got != want {
 			t.Errorf("R1: %q -> %q, want %q", in, got, want)
 		}
 	}
-	if got := changelogCategoryOf("feature", map[string]bool{"changed": true}); got != "changed" {
+	if got := release.ChangelogCategoryOf("feature", map[string]bool{"changed": true}); got != "changed" {
 		t.Errorf("R1: a category the policy lacks: %q", got)
 	}
 }
@@ -83,6 +88,7 @@ func TestTheChangelogCategoryFollowsTheTaskType(t *testing.T) {
 // TestChangelogFillNeverOverwritesAFile covers R2: a file at the fragment's
 // path that names another spec is kept, and the fill says so.
 func TestChangelogFillNeverOverwritesAFile(t *testing.T) {
+	t.Parallel()
 	root := checkVerdictFixture(t)
 	writeCloseoutCLIFile(t, root, ".pose/changelogs/unreleased/warned.md", "---\nspec: other\ncategory: fixed\nbreaking: false\n---\nSomeone else's entry\n")
 	var out, errOut bytes.Buffer

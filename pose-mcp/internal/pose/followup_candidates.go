@@ -4,41 +4,13 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 	"time"
+
+	specapi "github.com/harne8/pose-mcp/internal/specs"
 )
 
-// FollowupCandidate is an open follow-up the engine has a reason to bring to
-// a person's attention for reconciliation (spec
-// pose-followup-reconciliation-candidates). A candidate is never a
-// disposition: a done target or an existing test suggests the item may be
-// settled, it does not show the follow-up's intent was met.
-type FollowupCandidate struct {
-	Dimensions ResidualDimensions `json:"dimensions"`
-	Route      *FollowupRoute     `json:"route,omitempty"`
-	ResidualIdentity
-	Spec     string   `json:"spec"`
-	Ordinal  int      `json:"ordinal"`
-	Text     string   `json:"text"`
-	Kinds    []string `json:"kinds"`
-	Evidence []string `json:"evidence"`
-	Limits   string   `json:"limits"`
-}
-
-// Candidate kinds.
-const (
-	CandidateTargetTerminal  = "target-terminal"
-	CandidateEvidencePresent = "evidence-present"
-	CandidateOverdue         = "overdue"
-)
-
-var (
-	followupSpecRef  = regexp.MustCompile("(?:spec:|`)([a-z0-9][a-z0-9-]{3,})`?")
-	followupTestName = regexp.MustCompile(`\bTest[A-Z][A-Za-z0-9_]+`)
-)
-
-const followupCandidateLimits = "the engine matched names and dates only; whether the follow-up's intent is met needs a person's or an agent's judgment, and the disposition is written in the spec"
+type FollowupCandidate = specapi.FollowupCandidate
 
 // FollowupCandidatesResult is the candidates and what the read could not see.
 type FollowupCandidatesResult struct {
@@ -86,47 +58,7 @@ func (s FollowupReader) ReadFollowupCandidates(today string) (FollowupCandidates
 		coverage.Add(loss)
 	}
 	coverage.Normalize()
-	var out []FollowupCandidate
-	for _, item := range read.Items {
-		if !item.Unresolved() && (item.Route == nil || !item.Route.Candidate) {
-			continue
-		}
-		candidate := FollowupCandidate{Dimensions: item.Dimensions, ResidualIdentity: item.ResidualIdentity, Spec: item.Spec, Ordinal: item.Ordinal, Text: item.Text, Limits: followupCandidateLimits}
-		if !item.Unresolved() {
-			candidate.Route = item.Route
-			candidate.Kinds = []string{"routing"}
-			candidate.Evidence = []string{item.Target + " " + item.Route.Reason}
-			out = append(out, candidate)
-			continue
-		}
-		seen := map[string]bool{}
-		for _, m := range followupSpecRef.FindAllStringSubmatch(item.Text, -1) {
-			slug := m[1]
-			if slug == item.Spec || seen[slug] {
-				continue
-			}
-			seen[slug] = true
-			if st, ok := status[slug]; ok && (st == "done" || st == "superseded" || st == "abandoned") {
-				candidate.Kinds = appendCandidateKind(candidate.Kinds, CandidateTargetTerminal)
-				candidate.Evidence = append(candidate.Evidence, "spec:"+slug+" is "+st)
-			}
-		}
-		for _, name := range followupTestName.FindAllString(item.Text, -1) {
-			if tests[name] {
-				candidate.Kinds = appendCandidateKind(candidate.Kinds, CandidateEvidencePresent)
-				candidate.Evidence = append(candidate.Evidence, "test:"+name+" exists")
-			}
-		}
-		if ReviewOverdue(item.Review, today) {
-			candidate.Kinds = appendCandidateKind(candidate.Kinds, CandidateOverdue)
-			candidate.Evidence = append(candidate.Evidence, "review date "+item.Review+" passed")
-		}
-		if len(candidate.Kinds) > 0 {
-			sort.Strings(candidate.Kinds)
-			out = append(out, candidate)
-		}
-	}
-	return FollowupCandidatesResult{Candidates: out, Coverage: coverage}, nil
+	return FollowupCandidatesResult{Candidates: specapi.FollowupCandidates(read.Items, status, tests, today), Coverage: coverage}, nil
 }
 
 // testNames collects Go test function names in the project, bounded to
@@ -175,15 +107,6 @@ func testNamesRead(projectRoot string, sourceFS Files) (map[string]bool, []Sourc
 		return nil
 	})
 	return names, losses
-}
-
-func appendCandidateKind(values []string, value string) []string {
-	for _, v := range values {
-		if v == value {
-			return values
-		}
-	}
-	return append(values, value)
 }
 
 type FollowupReader struct {

@@ -12,6 +12,7 @@ import (
 // Spec pose-governed-effect-enforcement: close refuses with the structured
 // cause, and closeout-check reports the same code the domain does.
 func TestCloseRefusesWhileAnAdoptedRequestRestrictsCloseout(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose/policy/review.json"), `{"schema_version":2,"enabled":false,"profiles":{"spec":"spec-closeout@1"},"agency_readiness_version":1}`)
 	args := append([]string{}, openArgs...)
@@ -62,6 +63,7 @@ func TestCloseRefusesWhileAnAdoptedRequestRestrictsCloseout(t *testing.T) {
 }
 
 func TestCloseDisabledReviewWithoutRestrictionStillRefuses(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose/policy/review.json"), `{"schema_version":2,"enabled":false,"profiles":{"spec":"spec-closeout@1"},"agency_readiness_version":1}`)
 	code, out := runPose(t, root, "close", "spec:storage")

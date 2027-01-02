@@ -1,5 +1,7 @@
 package cli
 
+import "github.com/harne8/pose-mcp/internal/core"
+
 import (
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 
@@ -33,6 +35,7 @@ func gitLogLine(t *testing.T, root, rev, format string) string {
 // only them, under the batch's trailer (R2); --commit commits the close under
 // the spec's own trailer once the spec transitioned (R3).
 func TestCloseCommitsTheReviewRecordsThenTheCloseout(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
 	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-abababababababababababababababababababababababababababababababab.json")
@@ -94,6 +97,7 @@ func TestCloseCommitsTheReviewRecordsThenTheCloseout(t *testing.T) {
 
 // R3: a close that does not transition commits nothing.
 func TestCloseCommitsNothingWithoutATransition(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
 	before := gitLogLine(t, root, "HEAD", "%H")
@@ -109,6 +113,7 @@ func TestCloseCommitsNothingWithoutATransition(t *testing.T) {
 // Batch round 14, F03: the close commits what it changed, not what was
 // already dirty.
 func TestTheCloseCommitsOnlyWhatItChanged(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	writeCloseoutCLIFile(t, root, ".pose/results/before.json", "{}")
 	before := dirtyContents(root)
@@ -129,6 +134,7 @@ func TestTheCloseCommitsOnlyWhatItChanged(t *testing.T) {
 // Batch round 14, close F06: the records' trailer is a slug, never the
 // closed spec's own.
 func TestTheRecordsTrailerIsNotTheClosedSpec(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	for _, slug := range []string{"bundle", "Bad Slug"} {
 		code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--commit-records", slug)
@@ -142,6 +148,7 @@ func TestTheRecordsTrailerIsNotTheClosedSpec(t *testing.T) {
 // could not be committed fails the call, and under --json the result says
 // what --commit did.
 func TestAFailedCloseoutCommitFailsTheCall(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
 	code, out, _ := runPoseSplit(t, root, "close", "spec:bundle", "--apply", "--commit", "--json")
@@ -167,6 +174,7 @@ func TestAFailedCloseoutCommitFailsTheCall(t *testing.T) {
 // Batch round 14, close-orders F09: deleting or editing a record already in
 // history is not a review record to commit.
 func TestARecordInHistoryIsNotCommittedAsANewOne(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
 	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-abababababababababababababababababababababababababababababababab.json")
@@ -203,6 +211,7 @@ func TestARecordInHistoryIsNotCommittedAsANewOne(t *testing.T) {
 // Batch round 27, N804: a new bundle, exempt from what keeps the close
 // as the close's own output, is still a record --commit-records publishes.
 func TestTheRecordsCommitTakesTheExemptRecords(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
 	for _, name := range []string{".pose/review-run-proofs/rrn-0123456789abcdef/rrp-abababababababababababababababababababababababababababababababab.json", ".pose/review-bundles/rvb-0123456789abcdef.json"} {
@@ -234,6 +243,7 @@ func TestTheRecordsCommitTakesTheExemptRecords(t *testing.T) {
 // directories. The next --commit adopts nothing under the spec's trailer: it
 // stops, names what is left and retires the marker for explicit recovery.
 func TestAStoppedTransitionStopsForExplicitRecovery(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
 	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-abababababababababababababababababababababababababababababababab.json")
@@ -282,6 +292,7 @@ func TestAStoppedTransitionStopsForExplicitRecovery(t *testing.T) {
 // an absent one, and a --commit close that cannot establish its recovery
 // stops before the transition.
 func TestAnUnreadableMarkerStopsTheCloseBeforeTheTransition(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
 	path, err := closeCommitMarkerPath(root, "spec:bundle")
@@ -307,6 +318,7 @@ func TestAnUnreadableMarkerStopsTheCloseBeforeTheTransition(t *testing.T) {
 // commit the spec's transition, here because the spec was dirty with that
 // content before the close, does not report the close as committed.
 func TestACommitWithoutTheTransitionIsNotAPublication(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
 	rel := ".pose/specs/bundle/spec.md"
@@ -325,7 +337,7 @@ func TestACommitWithoutTheTransitionIsNotAPublication(t *testing.T) {
 		t.Fatal("the fixture's transition is not pending")
 	}
 	before := map[string]string{rel: closeoutFileDigest(root, rel)}
-	result := posemodel.NewOperationResult("close.apply", "spec:bundle")
+	result := core.NewOperationResult("close.apply", "spec:bundle")
 	result.Outcome = posemodel.OutcomeAlreadySatisfied
 	note := commitCloseout(root, "spec:bundle", before, true, &result)
 	if !strings.HasPrefix(note, "not committed") {
@@ -342,6 +354,7 @@ func TestACommitWithoutTheTransitionIsNotAPublication(t *testing.T) {
 // commits the records first keeps the marker an earlier invocation bound to
 // the head before that commit, with the outputs it recorded.
 func TestTheRecordsCommitCarriesTheCloseMarker(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
 	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-"+strings.Repeat("ab", 32)+".json")
@@ -376,6 +389,7 @@ func TestTheRecordsCommitCarriesTheCloseMarker(t *testing.T) {
 // which the engine's blocking list leaves out as a close output, still
 // keeps the records commit when this close did not produce it.
 func TestAnUnownedEvidenceOutputKeepsTheRecordsCommit(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
 	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-"+strings.Repeat("ab", 32)+".json")
@@ -396,6 +410,7 @@ func TestAnUnownedEvidenceOutputKeepsTheRecordsCommit(t *testing.T) {
 // Batch round 29, Outcome: a close whose owed commit fails reports a failed
 // outcome in its result, not completed.
 func TestAFailedCloseCommitFailsTheOutcome(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	before := dirtyContents(root)
 	writeCloseoutCLIFile(t, root, ".pose/specs/closed.md", "closed\n")
@@ -417,6 +432,7 @@ func TestAFailedCloseCommitFailsTheOutcome(t *testing.T) {
 // much as an untracked one; it keeps the close like any uncommitted
 // approval, and is named.
 func TestAnIgnoredAttestationKeepsTheClose(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
 	rel := ".pose/review-attestations/rva-0123456789abcdef.json"
@@ -458,6 +474,7 @@ func TestAnIgnoredAttestationKeepsTheClose(t *testing.T) {
 // could not follow it, the result carries the commit instead of saying no
 // record was committed.
 func TestARecordsCommitThatLandedIsReportedWhenALaterStepFails(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root writes through a read-only directory")
 	}
@@ -504,6 +521,7 @@ func TestARecordsCommitThatLandedIsReportedWhenALaterStepFails(t *testing.T) {
 // Batch round 30, C11Results: with the evidence step skipped, a dirty
 // results file is not claimed as the close's own output.
 func TestASkippedValidationClaimsNoResults(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	writeCloseoutCLIFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"enabled":true,"results_path":".pose/results/delivery-validation.json"}`+"\n")
 	groupGit(t, root, "add", ".pose/policy/delivery.json")

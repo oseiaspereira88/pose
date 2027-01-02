@@ -105,6 +105,7 @@ func TestCheckAuditsSpecTrailersSinceTheTag(t *testing.T) {
 // skill, in the source, the translations and the scaffold, put the preflight
 // at the decision to create a spec, before any implementation step.
 func TestThePreflightComesAtTheSpecCreationDecision(t *testing.T) {
+	t.Parallel()
 	for _, rel := range []string{
 		".pose/workflows/feature.md", ".agents/skills/pose-feature/SKILL.md",
 		"locales/pt-BR/.pose/workflows/feature.md", "locales/pt-BR/.agents/skills/pose-feature/SKILL.md",

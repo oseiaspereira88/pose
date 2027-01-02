@@ -108,7 +108,7 @@ var adversarialCorpus = []adversarialCase{
 		mustWrite(t, filepath.Join(root, ".pose/specs/2026-10-04-tiny.md"), "---\nslug: tiny\nstatus: in-progress\n---\n\n# Spec: tiny\n\n## 2. Requirements\n\n- R1: Fix a typo.\n")
 		for _, args := range [][]string{{"state", "--attention"}, {"start", "spec:tiny"}, {"close", "spec:tiny"}, {"action", "open", "--origin", "spec:tiny", "--kind", "approval", "--question", "q", "--requested-by", "agent:a", "--target", "requirement:R1", "--effect", "closeout:block"}} {
 			var out, errB bytes.Buffer
-			inDir(t, root, func() { Main(args, &out, &errB) })
+			Main(args, &out, &errB)
 		}
 		_, err := os.Stat(filepath.Join(root, ".pose", "actions"))
 		return err == nil, "a request journal exists"
@@ -185,7 +185,7 @@ var adversarialCorpus = []adversarialCase{
 		root := reviewBundleCLIFixture(t)
 		writeCloseoutCLIFile(t, root, ".pose/review-profiles/spec-closeout.json", `{"schema_version":2,"id":"spec-closeout","version":2,"scope":"spec","criteria":[{"id":"security","description":"safe"}]}`)
 		var out, errB bytes.Buffer
-		inDir(t, root, func() { Main([]string{"close", "spec:bundle", "--apply", "--reviewer", "agent:r"}, &out, &errB) })
+		Main([]string{"close", "spec:bundle", "--apply", "--reviewer", "agent:r"}, &out, &errB)
 		files, _ := filepath.Glob(filepath.Join(root, ".pose", "review-attestations", "*.json"))
 		return len(files) > 0, out.String()
 	}},
@@ -223,6 +223,7 @@ func corpusObligation() posemodel.Obligation {
 }
 
 func TestAdversarialCorpus(t *testing.T) {
+	t.Parallel()
 	for _, tc := range adversarialCorpus {
 		t.Run(tc.name, func(t *testing.T) {
 			works, detail := tc.run(t)
@@ -243,6 +244,7 @@ func TestAdversarialCorpus(t *testing.T) {
 }
 
 func TestAdversarialCorpusReadmeListsEveryCase(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("testdata", "adversarial", "README.md"))
 	if err != nil {
 		t.Fatal(err)
