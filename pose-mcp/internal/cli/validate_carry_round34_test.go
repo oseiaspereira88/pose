@@ -15,6 +15,7 @@ import (
 // or one with no id, is no seed: the search goes on to the farther whole
 // run instead of ending at a seed the carry then refuses.
 func TestANearerRunWithARepeatedCheckGivesWay(t *testing.T) {
+	t.Parallel()
 	for name, checks := range map[string][]checkResult{
 		"repeated": {{ID: "m/s/c"}, {ID: "m/s/c"}},
 		"empty":    {{ID: "m/s/c"}, {ID: " "}},
@@ -48,6 +49,7 @@ func TestANearerRunWithARepeatedCheckGivesWay(t *testing.T) {
 // Batch round 34, prepare N602: on Unix a path Git names may end in a
 // carriage return, which is kept; only the line feed Git appends goes.
 func TestAGitPathKeepsItsCarriageReturnOnUnix(t *testing.T) {
+	t.Parallel()
 	got := valcap.GitLine([]byte("/repo/.git\r\n"))
 	want := "/repo/.git\r"
 	if runtime.GOOS == "windows" {
@@ -64,6 +66,7 @@ func TestAGitPathKeepsItsCarriageReturnOnUnix(t *testing.T) {
 // Batch round 35, prepare N701: a prior required failure whose record lost
 // its severity is not carried as an optional one: its module runs again.
 func TestACheckRecordWithoutItsSeverityIsNotCarried(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.write("b/fail", "x\n")
 	f.commit("b fails")

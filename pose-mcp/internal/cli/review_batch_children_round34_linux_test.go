@@ -83,6 +83,7 @@ func TestAStopSignalsNoExitedChild(t *testing.T) {
 
 // Runs N5: the registry's wait reaps a child once and reports its end.
 func TestTheRegistryWaitReapsTheChild(t *testing.T) {
+	t.Parallel()
 	registry := &batchChildRegistry{cmds: map[*exec.Cmd]chan struct{}{}}
 	cmd := exec.Command("sh", "-c", "exit 3")
 	if err := registry.start(cmd); err != nil {

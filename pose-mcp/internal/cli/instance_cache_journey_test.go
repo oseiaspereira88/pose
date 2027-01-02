@@ -53,7 +53,7 @@ func TestDeletingTheCacheChangesNoIndexOrCheck(t *testing.T) {
 		t.Helper()
 		var out, errOut bytes.Buffer
 		var code int
-		inDir(t, root, func() { code = Main([]string{"index"}, &out, &errOut) })
+		code = invocationIn(root).Main([]string{"index"}, &out, &errOut)
 		if code != 0 {
 			t.Fatalf("index: %d %s%s", code, out.String(), errOut.String())
 		}

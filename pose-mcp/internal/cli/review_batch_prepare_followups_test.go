@@ -26,6 +26,7 @@ func TestABatchSealedOutsideTheImplementingSessionIsRefused(t *testing.T) {
 
 // Batch round 26, N805: an option of another verb is refused, not ignored.
 func TestABatchVerbRefusesAnotherVerbsOption(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, args := range [][]string{
 		{"review", "batch", "prepare", "--trailer", "x", "--lead", "a/b", "--abandon"},
@@ -41,6 +42,7 @@ func TestABatchVerbRefusesAnotherVerbsOption(t *testing.T) {
 // Batch round 26, N803: a groups proposal that cannot be read says why every
 // scope is reviewed alone.
 func TestAnUnreadableGroupsProposalIsExplained(t *testing.T) {
+	t.Parallel()
 	if g, note := proposedBatchGroups(2, "", "boom"); g != nil || !strings.Contains(note, "exited 2 (boom)") {
 		t.Fatalf("a failed groups command was not explained: %v %q", g, note)
 	}

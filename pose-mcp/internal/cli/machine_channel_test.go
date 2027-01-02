@@ -86,6 +86,7 @@ func decodeRecord(t *testing.T, stdout string) cliout.Record {
 }
 
 func TestLintSpecJSONIsOneDocumentWithTheFindings(t *testing.T) {
+	t.Parallel()
 	root := machineChannelFixture(t, true)
 	var out, errB bytes.Buffer
 	code := cmdLintSpecInRoot(root, []string{"--all", "--json"}, &out, &errB)
@@ -118,6 +119,7 @@ func TestLintSpecJSONIsOneDocumentWithTheFindings(t *testing.T) {
 }
 
 func TestLintSpecJSONForOneSpecKeepsItsFields(t *testing.T) {
+	t.Parallel()
 	root := machineChannelFixture(t, false)
 	var out, errB bytes.Buffer
 	if code := cmdLintSpecInRoot(root, []string{"good", "--json"}, &out, &errB); code != 0 {
@@ -133,6 +135,7 @@ func TestLintSpecJSONForOneSpecKeepsItsFields(t *testing.T) {
 }
 
 func TestLintSpecQuietPrintsTheVerdictAlone(t *testing.T) {
+	t.Parallel()
 	root := machineChannelFixture(t, true)
 	var out, errB bytes.Buffer
 	if code := cmdLintSpecInRoot(root, []string{"--all", "--quiet"}, &out, &errB); code != 1 {
@@ -145,6 +148,7 @@ func TestLintSpecQuietPrintsTheVerdictAlone(t *testing.T) {
 }
 
 func TestLintSpecHumanOutputKeepsItsContractLines(t *testing.T) {
+	t.Parallel()
 	root := machineChannelFixture(t, true)
 	var out, errB bytes.Buffer
 	cmdLintSpecInRoot(root, []string{"--all"}, &out, &errB)
@@ -206,7 +210,7 @@ func TestEveryGateOnTheMachineChannelPrintsOneDocument(t *testing.T) {
 		"recurrence-check": func(a []string, o, e *bytes.Buffer) int {
 			return cmdRecurrenceCheck(root, append([]string{"--tolerant"}, a...), o, e)
 		},
-		"history-check": func(a []string, o, e *bytes.Buffer) int { return cmdHistoryCheck(a, o, e) },
+		"history-check": func(a []string, o, e *bytes.Buffer) int { return processInvocation().cmdHistoryCheck(a, o, e) },
 		"state":         func(a []string, o, e *bytes.Buffer) int { return cmdState(root, a, o, e) },
 	}
 	valid := map[string]bool{}
@@ -238,6 +242,7 @@ func TestEveryGateOnTheMachineChannelPrintsOneDocument(t *testing.T) {
 // --json-out writes the same document to a file and keeps the human report on
 // stdout, which --json replaces (R2).
 func TestJSONOutWritesTheDocumentAndKeepsTheReport(t *testing.T) {
+	t.Parallel()
 	root := machineChannelFixture(t, true)
 	var out, errB bytes.Buffer
 	code := cmdLintSpecInRoot(root, []string{"--all", "--json-out", "out/lint.json"}, &out, &errB)
@@ -263,6 +268,7 @@ func TestJSONOutWritesTheDocumentAndKeepsTheReport(t *testing.T) {
 // validate --json <path> named a file where every other --json prints to
 // stdout. It keeps working, and says it is deprecated (R2).
 func TestValidateJSONPathIsADeprecatedAliasOfJSONOut(t *testing.T) {
+	t.Parallel()
 	root := resultFixture(t)
 	var out, errB bytes.Buffer
 	if code := cmdValidate(root, []string{"--json", "result.json"}, &out, &errB); code != 0 {

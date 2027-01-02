@@ -10,6 +10,7 @@ import (
 // Batch round 24, R8Comparison: a show/2 set whose comparison failed is
 // reported as an unverified warning of the result, not only as a hint.
 func TestAnUnverifiedLegacyDigestIsAWarningOfTheResult(t *testing.T) {
+	t.Parallel()
 	var hints []string
 	warnings := map[string]string{}
 	reportPatchRenderingDrift([]string{"alpha\x00object missing", "beta"}, func(h string) { hints = append(hints, h) }, func(f cliout.Finding) { warnings[f.Code] = f.Message })

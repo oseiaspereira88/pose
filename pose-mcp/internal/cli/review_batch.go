@@ -63,6 +63,9 @@ func memberStopsBatch(s *reviewBatchScope) bool {
 }
 
 type reviewBatchScope struct {
+	// closeDeferred holds the close while a pass settles its groups; it is
+	// never recorded.
+	closeDeferred bool
 	// Persist recovery objects independently of the latest close diagnostic.
 	RecoveryStashes []string `json:"recovery_stashes,omitempty"`
 	Slug            string   `json:"slug"`
@@ -495,16 +498,8 @@ func batchValidate(wt string, args []string) (int, string, string) {
 }
 
 func batchStep(dir string, args ...string) (int, string, string) {
-	old, err := os.Getwd()
-	if err != nil {
-		return 1, "", err.Error()
-	}
-	if err := os.Chdir(dir); err != nil {
-		return 1, "", err.Error()
-	}
-	defer func() { _ = os.Chdir(old) }()
 	out, errOut := &batchCapture{limit: batchStepOutputLimit}, &batchCapture{limit: batchStepOutputLimit}
-	code := Main(args, out, errOut)
+	code := invocationIn(dir).Main(args, out, errOut)
 	if out.truncated || errOut.truncated {
 		// A step whose output outgrew the bound is not read as if it were
 		// whole: a JSON answer cut short is no answer (batch round 24,
@@ -907,31 +902,30 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 			}
 		case "run":
 			independence, given := opts["--independence"]
-			reviewBatchIndependence = independence
 			// An unknown level is refused before the run does anything, as
 			// pose delegate review refuses it (batch round 26, N38); an
 			// empty value given explicitly is no level either (batch round
 			// 30, N701).
-			if given && !posemodel.ValidReviewerLevel(reviewBatchIndependence) {
+			if given && !posemodel.ValidReviewerLevel(independence) {
 				render(stdout, stderr).Failure("pose review batch run: --independence takes vendor, model or session")
 				return 2
 			}
 			// A level weaker than the project's default is refused here too,
 			// before any approval is settled or run resumed, as the dispatch
 			// refuses it (batch round 27, N401).
-			if reviewBatchIndependence != "" {
+			if independence != "" {
 				def, derr := posemodel.ReviewerIndependenceDefault(root)
 				if derr != nil {
 					render(stdout, stderr).Failure("pose review batch run: " + derr.Error())
 					return 2
 				}
-				if posemodel.ReviewerLevelBelow(reviewBatchIndependence, def) {
-					render(stdout, stderr).Failure("pose review batch run: --independence " + reviewBatchIndependence + " is weaker than the project's default " + def + "; it only raises the level")
+				if posemodel.ReviewerLevelBelow(independence, def) {
+					render(stdout, stderr).Failure("pose review batch run: --independence " + independence + " is weaker than the project's default " + def + "; it only raises the level")
 					return 2
 				}
 			}
-			reviewBatchParallel, _ = strconv.Atoi(opts["--parallel"])
-			b, err = runReviewBatch(root, opts["--agent"], opts["--note-file"], flags["--now"], stderr)
+			parallel, _ := strconv.Atoi(opts["--parallel"])
+			b, err = runReviewBatch(root, batchRunOptions{agent: opts["--agent"], noteFile: opts["--note-file"], independence: independence, parallel: parallel, now: flags["--now"]}, stderr)
 		case "status":
 			b, err = loadOpenBatch(root)
 			if err == nil && b == nil {
@@ -2467,10 +2461,16 @@ func latestRunOf(runs []posemodel.ReviewRun, ref, group string) *posemodel.Revie
 }
 
 // runReviewBatch is pose-review-batch-runs-and-closes R1–R4 and R6.
-// reviewBatchIndependence is the --independence of the running batch.
-var reviewBatchIndependence string
+// batchRunOptions is what one `pose review batch run` asked for. It belongs
+// to that run, not to the process.
+type batchRunOptions struct {
+	agent, noteFile, independence string
+	// parallel is --parallel; 0 takes the setting.
+	parallel int
+	now      bool
+}
 
-func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*reviewBatch, error) {
+func runReviewBatch(root string, asked batchRunOptions, stderr io.Writer) (*reviewBatch, error) {
 	b, err := loadOpenBatch(root)
 	if err != nil {
 		return nil, err
@@ -2511,7 +2511,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			}
 		}
 	}
-	parallel, parallelProblem, err := batchRunParallelism(root, b, started)
+	parallel, parallelProblem, err := batchRunParallelism(root, b, started, asked.parallel)
 	if err != nil {
 		return b, err
 	}
@@ -2535,7 +2535,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		progress.Hint("pose review batch: " + parallelProblem + "; one group at a time")
 	}
 	limited := func(s *reviewBatchScope) bool {
-		if s.ResetAt == "" || now {
+		if s.ResetAt == "" || asked.now {
 			return false
 		}
 		at, err := time.Parse(time.RFC3339Nano, s.ResetAt)
@@ -2799,16 +2799,16 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			return groupStepSkip, nil, nil, nil
 		}
 		args := []string{"delegate", "review", "--group", g.Name, "--batch-head", "--reason", "batch review " + b.ID, "--json"}
-		if agent != "" {
-			args = append(args, "--agent", agent)
+		if asked.agent != "" {
+			args = append(args, "--agent", asked.agent)
 		}
 		// The opt-in level reaches every group's dispatch (spec
 		// pose-reviewer-independence-levels R2).
-		if reviewBatchIndependence != "" {
-			args = append(args, "--independence", reviewBatchIndependence)
+		if asked.independence != "" {
+			args = append(args, "--independence", asked.independence)
 		}
-		if noteFile != "" {
-			abs, _ := filepath.Abs(noteFile)
+		if asked.noteFile != "" {
+			abs, _ := filepath.Abs(asked.noteFile)
 			args = append(args, "--note-file", abs)
 		}
 		for _, m := range pending {
@@ -2914,19 +2914,19 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			// groups' records keep dirty until they are committed. The
 			// closes then run in group order, each after every record of
 			// the pass (batch round 34, N3).
-			batchClosesDeferred = true
+			b.deferCloses(true)
 			for _, job := range jobs {
 				if !job.started {
 					continue
 				}
 				stop, err := settleGroup(&b.Groups[job.group], job.pending, job.code, job.out, job.errOut)
 				if err != nil {
-					batchClosesDeferred = false
+					b.deferCloses(false)
 					return b, err
 				}
 				stopped = stopped || stop
 			}
-			batchClosesDeferred = false
+			b.deferCloses(false)
 			// What no member's runs name is committed after every group's
 			// own records, in one commit.
 			if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review pass", b.Trailer); err != nil {
@@ -2980,9 +2980,9 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				}
 				code, out, errOut := batchStep(wt, args...)
 				b.Running = nil
-				batchClosesDeferred = true
+				b.deferCloses(true)
 				stop, err := settleGroup(g, pending, code, out, errOut)
-				batchClosesDeferred = false
+				b.deferCloses(false)
 				if err != nil {
 					return b, err
 				}
@@ -3037,7 +3037,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			break
 		}
 		if b.Scopes[i].State == batchInterrupted && b.Scopes[i].Nudge {
-			return runReviewBatch(root, agent, noteFile, now, stderr)
+			return runReviewBatch(root, asked, stderr)
 		}
 	}
 	return b, nil
@@ -3372,15 +3372,19 @@ func unapprovedState(decision string, v posemodel.ReviewBundleVerification) (str
 	return batchFailed, "the conclusion approved, but the approval does not hold: " + why
 }
 
-// batchClosesDeferred holds the closes while a parallel pass settles its
+// deferCloses holds the closes of the batch's scopes while a pass settles its
 // groups (batch round 34, N3).
-var batchClosesDeferred bool
+func (b *reviewBatch) deferCloses(held bool) {
+	for i := range b.Scopes {
+		b.Scopes[i].closeDeferred = held
+	}
+}
 
 // closeApproved closes an approved scope and commits the closeout. The scope
 // is closed only when the close says it committed (batch round 14, runs F07);
 // otherwise it stays approved, and the next run tries again (F08).
 func closeApproved(wt string, s *reviewBatchScope) {
-	if batchClosesDeferred {
+	if s.closeDeferred {
 		s.Reason = "approved; the close runs once the pass's records are committed"
 		return
 	}
@@ -3502,7 +3506,7 @@ func closeApproved(wt string, s *reviewBatchScope) {
 // round 31, Fit41); the dispatch is then limited to the groups still to do
 // when the ceiling follows the groups, so a resumed run does not split a
 // fresh group to fill a worker a done one held (batch round 30, G32).
-func batchRunParallelism(root string, b *reviewBatch, started map[string]bool) (int, string, error) {
+func batchRunParallelism(root string, b *reviewBatch, started map[string]bool, asked int) (int, string, error) {
 	// The groups are counted as the refit sees them, with every fresh split
 	// family joined back: a ceiling that follows the groups is not the parts
 	// an earlier numeric ceiling split one group into (batch round 31,
@@ -3514,7 +3518,7 @@ func batchRunParallelism(root string, b *reviewBatch, started map[string]bool) (
 			undone++
 		}
 	}
-	parallel, problem, err := batchParallelismOf(root, max(groups, 1))
+	parallel, problem, err := batchParallelismOf(root, max(groups, 1), asked)
 	if err != nil {
 		return 0, problem, err
 	}
@@ -4439,7 +4443,7 @@ func preparedBatchGroups(root, id string, proposed []reviewBatchGroup, scopes []
 
 // fitBatchGroups splits the groups to the parallelism the run resolves.
 func fitBatchGroups(root string, groups []reviewBatchGroup) []reviewBatchGroup {
-	workers, _, err := batchParallelismOf(root, len(groups))
+	workers, _, err := batchParallelismOf(root, len(groups), 0)
 	if err != nil {
 		return groups
 	}

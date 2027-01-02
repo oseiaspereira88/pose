@@ -21,9 +21,10 @@ func attentionFixture(t *testing.T) string {
 }
 
 func TestStateAttentionShowsCoverageFirstAndSeparatesKinds(t *testing.T) {
+	t.Parallel()
 	root := attentionFixture(t)
 	var out, errB bytes.Buffer
-	inDir(t, root, func() { Main([]string{"state", "--attention"}, &out, &errB) })
+	invocationIn(root).Main([]string{"state", "--attention"}, &out, &errB)
 	text := out.String()
 	coverage := strings.Index(text, "attention.coverage=INCOMPLETE")
 	firstGroup := strings.Index(text, "attention.for_actor=")
@@ -38,9 +39,10 @@ func TestStateAttentionShowsCoverageFirstAndSeparatesKinds(t *testing.T) {
 }
 
 func TestStateAttentionAndMCPShareIDs(t *testing.T) {
+	t.Parallel()
 	root := attentionFixture(t)
 	var out, errB bytes.Buffer
-	inDir(t, root, func() { Main([]string{"state", "--attention", "--json"}, &out, &errB) })
+	invocationIn(root).Main([]string{"state", "--attention", "--json"}, &out, &errB)
 	var payload struct {
 		Obligations []pose.Obligation `json:"obligations"`
 		Attention   pose.Attention    `json:"attention"`

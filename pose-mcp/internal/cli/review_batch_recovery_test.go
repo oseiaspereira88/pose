@@ -9,6 +9,7 @@ import (
 )
 
 func TestCloseRecoverySurvivesRetry(t *testing.T) {
+	t.Parallel()
 	wt := commitFixtureRepo(t)
 	s := reviewBatchScope{Slug: "alpha", State: batchApproved}
 	for _, name := range []string{"one", "two"} {
@@ -33,6 +34,7 @@ func TestCloseRecoverySurvivesRetry(t *testing.T) {
 	}
 }
 func TestCloseRecoveryUsesOwnStash(t *testing.T) {
+	t.Parallel()
 	wt := commitFixtureRepo(t)
 	head := groupGit(t, wt, "rev-parse", "HEAD")
 	other := filepath.Join(t.TempDir(), "other")
@@ -63,6 +65,7 @@ func TestCloseRecoveryUsesOwnStash(t *testing.T) {
 }
 
 func TestLegacyBatchDependencyStatus(t *testing.T) {
+	t.Parallel()
 	b := &reviewBatch{State: "open", Scopes: []reviewBatchScope{
 		{Slug: "alpha", State: batchChangesRequested, Blockers: []string{"broken path"}},
 		{Slug: "beta", State: batchApproved, Reason: "approved; the close waits for its dependencies: other (draft), alpha (in-progress); a later run closes it once they are done"},

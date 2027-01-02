@@ -17,6 +17,7 @@ import (
 // project file declares it, the files are at their layout-2 places and no
 // layout-1 directory is created. An empty precreated .pose/ is still fresh.
 func TestAReadyEngineInstallsLayoutTwo(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("builds a pose binary")
 	}

@@ -8,6 +8,7 @@ import (
 // Batch round 24, prepares N604: what a batch keeps of a step's output is
 // bounded, and a capture that outgrew the bound says so.
 func TestABatchCaptureKeepsOnlyItsBound(t *testing.T) {
+	t.Parallel()
 	c := &batchCapture{limit: 8}
 	for _, chunk := range []string{"12345", "6789", "abc"} {
 		if n, err := c.Write([]byte(chunk)); err != nil || n != len(chunk) {

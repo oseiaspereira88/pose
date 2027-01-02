@@ -10,6 +10,7 @@ import (
 )
 
 func TestB07IndependentSourceChangedDuringRun(t *testing.T) {
+	t.Parallel()
 	for _, script := range []string{"echo changed >> 'ROOT/pose-mcp/lib.go'", "sed -i s/works/changed/ 'ROOT/.pose/specs/alpha/spec.md'", "rm -rf 'ROOT/.git'"} {
 		root := dispatchInstance(t)
 		script = strings.ReplaceAll(script, "ROOT", root)
@@ -22,6 +23,7 @@ func TestB07IndependentSourceChangedDuringRun(t *testing.T) {
 	}
 }
 func TestB07IndependentPolicySymlink(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	p := filepath.Join(root, ".pose/policy/review.json")
 	raw, _ := os.ReadFile(p)
@@ -41,6 +43,7 @@ func TestB07IndependentPolicySymlink(t *testing.T) {
 	}
 }
 func TestB07IndependentBundleInputsNotCommit(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	p := filepath.Join(root, ".pose/specs/alpha/spec.md")
 	raw, _ := os.ReadFile(p)
@@ -68,6 +71,7 @@ func TestB07IndependentBundleInputsNotCommit(t *testing.T) {
 }
 
 func TestB07ARunDoesNotStartOnInputsThatAlreadyMoved(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	marker := filepath.Join(t.TempDir(), "started")
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; touch " + marker + "; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
@@ -94,6 +98,7 @@ func TestB07ARunDoesNotStartOnInputsThatAlreadyMoved(t *testing.T) {
 // L01 of the second review: a submodule the bundle does not name is examined neither before nor
 // after the run.
 func TestB07ASubmoduleTheBundleDoesNotNameIsLeftAloneBeforeAndAfterTheRun(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstanceWith(t, func(root string, git func(args ...string) string) {
 		// An unrelated pin whose repository this checkout never materializes.
 		git("update-index", "--add", "--cacheinfo", "160000,1111111111111111111111111111111111111111,vendor/other")

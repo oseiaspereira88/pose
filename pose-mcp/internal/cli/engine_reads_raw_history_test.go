@@ -20,6 +20,7 @@ func rawHistoryGit(t *testing.T, root string, args ...string) string {
 }
 
 func TestReleaseCheckRefusesAReplacedTagTree(t *testing.T) {
+	t.Parallel()
 	root := cliReleaseRepo(t)
 	good := rawHistoryGit(t, root, "rev-parse", "HEAD")
 	rawHistoryGit(t, root, "rm", "-q", "-r", "--cached", ".pose")

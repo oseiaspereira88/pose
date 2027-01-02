@@ -12,6 +12,7 @@ import (
 // followed by the one-step move: the file stays and nothing reaches the
 // link's target.
 func TestAOneStepMoveDoesNotFollowALinkedFolder(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	// The link stays inside the project: confinement to the root alone
 	// would follow it.

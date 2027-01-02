@@ -16,6 +16,7 @@ import (
 // the ones changelog-fill lists, --apply writes each fragment, with the
 // category from the task type and the spec's title, and the warning goes.
 func TestChangelogFillWritesWhatTheCheckWarnsAbout(t *testing.T) {
+	t.Parallel()
 	root := checkVerdictFixture(t)
 	today := time.Now().UTC().Format(time.DateOnly)
 	writeCloseoutCLIFile(t, root, ".pose/specs/fixed.md", "---\nslug: fixed\nstatus: done\ntask_type: bugfix\ncreated_at: 2026-09-01\ncompleted_at: "+today+"\n---\n# Spec: The fix names its cause\n")
@@ -51,6 +52,7 @@ func TestChangelogFillWritesWhatTheCheckWarnsAbout(t *testing.T) {
 // fragment a spec owes, keeps one the spec already has, and writes none for
 // a spec that owes none.
 func TestAClosedSpecGetsItsFragmentOnce(t *testing.T) {
+	t.Parallel()
 	root := checkVerdictFixture(t)
 	today := time.Now().UTC().Format(time.DateOnly)
 	writeCloseoutCLIFile(t, root, ".pose/specs/new.md", "---\nslug: new\nstatus: done\ntask_type: feature\ncreated_at: 2026-09-01\ncompleted_at: "+today+"\n---\n# Spec: A new verb\n")
@@ -71,6 +73,7 @@ func TestAClosedSpecGetsItsFragmentOnce(t *testing.T) {
 }
 
 func TestTheChangelogCategoryFollowsTheTaskType(t *testing.T) {
+	t.Parallel()
 	valid := map[string]bool{"added": true, "changed": true, "fixed": true, "security": true}
 	for in, want := range map[string]string{"feature": "added", "bugfix": "fixed", "fix": "fixed", "refactor": "changed", "": "changed", "security": "security"} {
 		if got := release.ChangelogCategoryOf(in, valid); got != want {
@@ -85,6 +88,7 @@ func TestTheChangelogCategoryFollowsTheTaskType(t *testing.T) {
 // TestChangelogFillNeverOverwritesAFile covers R2: a file at the fragment's
 // path that names another spec is kept, and the fill says so.
 func TestChangelogFillNeverOverwritesAFile(t *testing.T) {
+	t.Parallel()
 	root := checkVerdictFixture(t)
 	writeCloseoutCLIFile(t, root, ".pose/changelogs/unreleased/warned.md", "---\nspec: other\ncategory: fixed\nbreaking: false\n---\nSomeone else's entry\n")
 	var out, errOut bytes.Buffer

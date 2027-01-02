@@ -7,6 +7,7 @@ import (
 )
 
 func TestConditionMetricsCLI(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	if code, out := runPose(t, root, append(openArgs, "--apply")...); code != 0 {
 		t.Fatal(out)

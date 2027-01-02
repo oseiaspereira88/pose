@@ -36,7 +36,7 @@ func TestTheLaneVerbsCheckBeforeTheyChangeAnything(t *testing.T) {
 	// N9: the publishing checkout on a lane-named branch commits nothing.
 	git("checkout", "-q", "-b", fixesBranchPrefix+"fake")
 	var commit laneLines
-	if code := fixesCommit(root, []string{"--spec", "s", "-m", "x", "lib"}, &commit, &strings.Builder{}); code == 0 || !strings.Contains(strings.Join(commit.lines, "\n"), "publishing checkout") {
+	if code := fixesCommit(root, root, []string{"--spec", "s", "-m", "x", "lib"}, &commit, &strings.Builder{}); code == 0 || !strings.Contains(strings.Join(commit.lines, "\n"), "publishing checkout") {
 		t.Fatalf("N9: the publishing checkout committed as a lane: %d %v", code, commit.lines)
 	}
 	git("checkout", "-q", "main")

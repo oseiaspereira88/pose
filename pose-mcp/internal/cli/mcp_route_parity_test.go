@@ -162,6 +162,7 @@ func mcpCall(t *testing.T, root, method, tool string, args map[string]any) (any,
 }
 
 func TestEveryMCPToolHasAParityAnswer(t *testing.T) {
+	t.Parallel()
 	listed, _ := mcpCall(t, t.TempDir(), "tools/list", "", nil)
 	tests := map[string]string{}
 	for _, dir := range []string{".", "../mcpserver"} {

@@ -17,6 +17,7 @@ import (
 // could — the replacement path needs network, so offline the update returns
 // before ever handing off.
 func TestSelfUpdateHandoffRunsThePathItWasGiven(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the stub is a shell script")
 	}
@@ -44,6 +45,7 @@ func TestSelfUpdateHandoffRunsThePathItWasGiven(t *testing.T) {
 }
 
 func TestSelfUpdateHandoffPropagatesTheExitCode(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the stub is a shell script")
 	}

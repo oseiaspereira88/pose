@@ -40,6 +40,7 @@ func attestationCount(t *testing.T, root string) int {
 }
 
 func TestAttestPreflightRefusesWhatVerifyWouldReject(t *testing.T) {
+	t.Parallel()
 	root, bundle := sealPreflightBundle(t)
 	absent := "unit:not-in-this-bundle"
 	for _, apply := range []bool{false, true} {
@@ -62,6 +63,7 @@ func TestAttestPreflightRefusesWhatVerifyWouldReject(t *testing.T) {
 }
 
 func TestAttestPreflightStillRecordsNegativeDecisions(t *testing.T) {
+	t.Parallel()
 	root, bundle := sealPreflightBundle(t)
 	ref := bundle.Payload.Evidence[0].EvidenceClass + ":" + bundle.Payload.Evidence[0].ID
 	args := []string{"attest", bundle.BundleID, "--reviewer", "agent:preflight", "--decision", "changes-requested", "--evidence", ref, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|validation:module|", "--finding", "f1|high|open|fix the contract|" + ref, "--apply"}
@@ -75,6 +77,7 @@ func TestAttestPreflightStillRecordsNegativeDecisions(t *testing.T) {
 }
 
 func TestAttestPreflightLetsAValidApprovalThrough(t *testing.T) {
+	t.Parallel()
 	root, bundle := sealPreflightBundle(t)
 	ref := bundle.Payload.Evidence[0].EvidenceClass + ":" + bundle.Payload.Evidence[0].ID
 	base := []string{"attest", bundle.BundleID, "--reviewer", "agent:preflight", "--decision", "approved", "--evidence", ref, "--tool", "artifact-check|-|passed|check:artifact|", "--tool", "validate|pose-mcp|passed|validation:module|"}
@@ -93,6 +96,7 @@ func TestAttestPreflightLetsAValidApprovalThrough(t *testing.T) {
 }
 
 func TestAttestPreflightIsDocumented(t *testing.T) {
+	t.Parallel()
 	for _, rel := range []string{"../../../POSE.md", "../../../locales/pt-BR/POSE.md", "../scaffold/dist/POSE.md", "../scaffold/dist/locales/pt-BR/POSE.md"} {
 		raw, err := os.ReadFile(filepath.FromSlash(rel))
 		if err != nil {

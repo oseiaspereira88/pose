@@ -68,6 +68,7 @@ func existenceFindings(graph posemodel.DeliveryIntegrityGraph) map[string]string
 // change follows the removal, and a removal its spec never performed, do
 // not; the graph records the removal; artifact-check reads the same rule.
 func TestALaterRemovalSatisfiesOnlyWhatPrecedesIt(t *testing.T) {
+	t.Parallel()
 	root := laterRemovalFixture(t)
 	graph, err := buildCurrentDeliveryGraph(root)
 	if err != nil {

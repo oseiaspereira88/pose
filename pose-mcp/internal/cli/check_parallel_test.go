@@ -13,6 +13,7 @@ import (
 // it prints it in. This pins both: the findings come out in item order regardless of
 // which worker finished first, and the counters match.
 func TestFailOrWarnPerItemKeepsItemOrder(t *testing.T) {
+	t.Parallel()
 	for _, count := range []int{0, 1, 7, 200} {
 		t.Run(strconv.Itoa(count), func(t *testing.T) {
 			var out, errOut bytes.Buffer
@@ -59,6 +60,7 @@ func TestFailOrWarnPerItemKeepsItemOrder(t *testing.T) {
 
 // Under --strict the same messages must escalate, which the replay must not change.
 func TestFailOrWarnPerItemRespectsMode(t *testing.T) {
+	t.Parallel()
 	var out, errOut bytes.Buffer
 	checker := &nativeChecker{root: t.TempDir(), mode: "strict", stdout: &out,
 		out: render(&out, &errOut)}

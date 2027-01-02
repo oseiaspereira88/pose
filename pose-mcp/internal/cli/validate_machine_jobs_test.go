@@ -14,6 +14,7 @@ import (
 // value applied is the one validated, and a value set aside is reported with
 // its reason.
 func TestValidateAppliesMachineJobsFromTheProject(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		stored, flag string
 		jobs         int
@@ -59,6 +60,7 @@ func TestValidateAppliesMachineJobsFromTheProject(t *testing.T) {
 // Batch review F1: machine.jobs=all without an effective memory budget is
 // as conservative as auto.
 func TestAllValidationJobsWithoutAMemoryBudgetIsConservative(t *testing.T) {
+	t.Parallel()
 	if got := valcap.AllJobs(valcap.Resources{CPUs: 32}); got > 4 {
 		t.Fatalf("all without a memory budget ran %d checks at once", got)
 	}
@@ -73,6 +75,7 @@ func TestAllValidationJobsWithoutAMemoryBudgetIsConservative(t *testing.T) {
 // Batch review F7: the scheduling line is reported when no check has a
 // duration.
 func TestValidationTimingNotesReportJobsWithoutDurations(t *testing.T) {
+	t.Parallel()
 	notes := validationTimingNotes(validationRunResult{Jobs: 3, JobsSource: "flag"})
 	if len(notes) == 0 || !strings.Contains(notes[0], "jobs 3 (flag)") {
 		t.Fatalf("no scheduling line: %v", notes)

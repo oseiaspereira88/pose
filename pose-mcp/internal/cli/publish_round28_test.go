@@ -10,6 +10,7 @@ import (
 
 // Batch round 28, F11: a step's output is kept as a bounded, sanitized tail.
 func TestAPublishStepKeepsABoundedTail(t *testing.T) {
+	t.Parallel()
 	tail := &publishTail{limit: 16}
 	tail.Write([]byte(strings.Repeat("x", 100)))
 	tail.Write([]byte(" end\x1b[2J\n"))

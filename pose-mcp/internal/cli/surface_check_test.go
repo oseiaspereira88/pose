@@ -52,6 +52,7 @@ func surfaceProvenance(t *testing.T, root string) string {
 }
 
 func TestSurfaceCheckRejectsGreenUnitEvidenceForUnreachableSurface(t *testing.T) {
+	t.Parallel()
 	root := surfaceFixture(t)
 	digest := surfaceProvenance(t, root)
 	writeSurfaceResult(t, root, digest, []checkResult{{ID: "web/go/unit", Module: "web", Name: "unit", EvidenceClass: "unit", Severity: "required", Outcome: "pass"}})
@@ -65,6 +66,7 @@ func TestSurfaceCheckRejectsGreenUnitEvidenceForUnreachableSurface(t *testing.T)
 }
 
 func TestSurfaceCheckAcceptsCurrentReachabilityAndIntegration(t *testing.T) {
+	t.Parallel()
 	root := surfaceFixture(t)
 	digest := surfaceProvenance(t, root)
 	writeSurfaceResult(t, root, digest, []checkResult{
@@ -85,6 +87,7 @@ func TestSurfaceCheckAcceptsCurrentReachabilityAndIntegration(t *testing.T) {
 }
 
 func TestSurfaceCheckRejectsStaleEvidenceAndEscapingResultPath(t *testing.T) {
+	t.Parallel()
 	root := surfaceFixture(t)
 	writeSurfaceResult(t, root, "sha256:stale", []checkResult{{ID: "web/go/reach", Module: "web", Name: "reach", EvidenceClass: "reachability", Severity: "required", Outcome: "pass"}})
 	var out, errOut bytes.Buffer
@@ -99,6 +102,7 @@ func TestSurfaceCheckRejectsStaleEvidenceAndEscapingResultPath(t *testing.T) {
 }
 
 func TestValidationMatrixRejectsUnknownEvidenceClass(t *testing.T) {
+	t.Parallel()
 	_, err := parseValidationMatrix([]byte(`{"stacks":{"go":{"checks":[{"name":"x","program":"go","evidenceClass":"invented"}]}}}`))
 	if err != nil {
 		t.Fatal(err)
@@ -110,6 +114,7 @@ func TestValidationMatrixRejectsUnknownEvidenceClass(t *testing.T) {
 }
 
 func TestRoadmapCheckNamesAbsentCutCriteria(t *testing.T) {
+	t.Parallel()
 	root := surfaceFixture(t)
 	writeArtifactTestFile(t, root, ".pose/roadmaps/empty.md", "---\nslug: empty\nstatus: draft\ncreated_at: 2026-10-01\n---\n# Empty roadmap\n")
 	var out, errOut bytes.Buffer

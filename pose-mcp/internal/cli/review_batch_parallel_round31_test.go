@@ -12,22 +12,20 @@ import (
 // --parallel 2 on a batch of three groups with two done is accepted, and
 // the dispatch is limited to the one group left.
 func TestARepeatedParallelIsCheckedAgainstTheBatchsGroups(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
-	t.Cleanup(func() { reviewBatchParallel = 0 })
 	if code, out, errOut := runPoseSplit(t, root, "settings", "set", "review.batch_parallel_groups", "groups", "--apply"); code != 0 {
 		t.Fatalf("settings set: %s %s", out, errOut)
 	}
 	b := &reviewBatch{Groups: []reviewBatchGroup{{Name: "a", Done: true}, {Name: "b", Done: true}, {Name: "c"}}}
-	reviewBatchParallel = 2
-	n, _, err := batchRunParallelism(root, b, nil)
+	n, _, err := batchRunParallelism(root, b, nil, 2)
 	if err != nil {
 		t.Fatalf("Fit41: --parallel 2 on three groups was refused: %v", err)
 	}
 	if n != 1 {
 		t.Fatalf("Fit41: %d workers for one group left", n)
 	}
-	reviewBatchParallel = 4
-	if _, _, err := batchRunParallelism(root, b, nil); err == nil {
+	if _, _, err := batchRunParallelism(root, b, nil, 4); err == nil {
 		t.Fatal("Fit41: --parallel 4 above three groups was accepted")
 	}
 }
@@ -51,7 +49,7 @@ func TestAnUnreadLedgerStopsTheRunBeforeTheRefit(t *testing.T) {
 	if err := saveBatch(root, b); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := runReviewBatch(root, "agent", "", false, io.Discard); !errors.Is(err, transient) || reads != 1 {
+	if _, err := runReviewBatch(root, batchRunOptions{agent: "agent"}, io.Discard); !errors.Is(err, transient) || reads != 1 {
 		t.Fatalf("Fit43: the run went on after an unread ledger: %v (%d reads)", err, reads)
 	}
 }
@@ -76,8 +74,8 @@ func TestAFatalSealStopsTheOtherSeals(t *testing.T) {
 // four parts is one group again once the ceiling follows the groups: the
 // workers are counted after the family rejoins, and it is not split back.
 func TestAFreshSplitFamilyRejoinsWhenTheCeilingFollowsTheGroups(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
-	t.Cleanup(func() { reviewBatchParallel = 0 })
 	if code, out, errOut := runPoseSplit(t, root, "settings", "set", "review.batch_parallel_groups", "groups", "--apply"); code != 0 {
 		t.Fatalf("settings set: %s %s", out, errOut)
 	}
@@ -89,16 +87,14 @@ func TestAFreshSplitFamilyRejoinsWhenTheCeilingFollowsTheGroups(t *testing.T) {
 		b.Scopes = append(b.Scopes, reviewBatchScope{Slug: m, State: batchSealed, Group: part})
 		b.Groups = append(b.Groups, reviewBatchGroup{Name: part, Members: []string{m}, SplitFrom: "g", Original: members, OriginalEdges: edges})
 	}
-	n, _, err := batchRunParallelism(root, b, nil)
+	n, _, err := batchRunParallelism(root, b, nil, 0)
 	if err != nil || n != 1 {
 		t.Fatalf("Fit42: %d workers (%v) for one rejoined group", n, err)
 	}
 	// The ceiling is the one group the family is, not its four parts.
-	reviewBatchParallel = 2
-	if _, _, err := batchRunParallelism(root, b, nil); err == nil {
+	if _, _, err := batchRunParallelism(root, b, nil, 2); err == nil {
 		t.Fatal("Fit42: --parallel 2 was accepted against the parts of one group")
 	}
-	reviewBatchParallel = 0
 	refitFreshGroups(b, n, nil)
 	if len(b.Groups) != 1 || len(b.Groups[0].Members) != 4 {
 		t.Fatalf("Fit42: the family was split back: %+v", b.Groups)

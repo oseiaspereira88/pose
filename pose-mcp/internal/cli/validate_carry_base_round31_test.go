@@ -9,6 +9,7 @@ import (
 // Batch round 31, Base3: a nearer kept run that does not read gives way to
 // the next valid one, instead of an empty seed.
 func TestAnUnreadableNearerRunGivesWayToTheNextOne(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	carryCacheGit(t, root, "init", "-q", "-b", "main")
 	commit := func(name string) string {
@@ -39,6 +40,7 @@ func TestAnUnreadableNearerRunGivesWayToTheNextOne(t *testing.T) {
 // grandparent on a shorter side, whatever the range's commit count, and a
 // nearer kept run that is not whole gives way to the next whole one.
 func TestTheSeedIsTheNearestWholeRunByParentPath(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	carryCacheGit(t, root, "init", "-q", "-b", "main")
 	commit := func(name string) string {

@@ -53,6 +53,7 @@ func contractNodesCLIFixture(t *testing.T, adopted bool) string {
 }
 
 func TestABMContractNodesCLIWithoutCapabilityKeepsTheRequirementGate(t *testing.T) {
+	t.Parallel()
 	root := contractNodesCLIFixture(t, false)
 	out, errOut, code := runCLI(t, root, "amend", "nodes", "--nodes", "--json")
 	if code != 0 {
@@ -78,6 +79,7 @@ func TestABMContractNodesCLIWithoutCapabilityKeepsTheRequirementGate(t *testing.
 }
 
 func TestABMContractNodesCLIAdoptedRecordsNodesAndRefusesMaskedChanges(t *testing.T) {
+	t.Parallel()
 	root := contractNodesCLIFixture(t, true)
 	specPath := filepath.Join(root, ".pose", "specs", "nodes", "spec.md")
 	if _, errOut, code := runCLI(t, root, "amend", "nodes", "--baseline", "--author", "@agent"); code != 0 {
@@ -113,6 +115,7 @@ func TestABMContractNodesCLIAdoptedRecordsNodesAndRefusesMaskedChanges(t *testin
 }
 
 func TestABMContractNodesCLILintRefusesSchema2WithoutCapability(t *testing.T) {
+	t.Parallel()
 	root := contractNodesCLIFixture(t, true)
 	if _, errOut, code := runCLI(t, root, "amend", "nodes", "--baseline", "--author", "@agent"); code != 0 {
 		t.Fatalf("v2 baseline failed: %s", errOut)

@@ -50,6 +50,7 @@ func TestAnArchiveReplacedByALinkAfterTheCheckIsNotFollowed(t *testing.T) {
 // Batch round 34, knowledge Encoding4: a file whose name is not valid
 // UTF-8 is not moved: the journal could not record it faithfully.
 func TestANonUTF8NameIsNotArchived(t *testing.T) {
+	t.Parallel()
 	root, _ := archiveFixture(t)
 	odd := filepath.Join(root, ".pose", "knowledge", "2020-01-01-note-\xff.md")
 	if err := os.WriteFile(odd, []byte("---\ntype: note\nslug: odd\nexpires_at: 2020-02-01\n---\n"), 0o644); err != nil {
@@ -100,6 +101,7 @@ func TestAReplacedArchiveIsNotJournaled(t *testing.T) {
 // Batch round 35, knowledge Identity5: the undo moves back only the moved
 // object; a replacement at the destination stays, and the undo fails.
 func TestTheArchiveUndoMovesOnlyTheMovedObject(t *testing.T) {
+	t.Parallel()
 	root, note := archiveFixture(t)
 	archive := filepath.Join(root, ".pose", "knowledge", "archive")
 	if err := os.MkdirAll(archive, 0o755); err != nil {

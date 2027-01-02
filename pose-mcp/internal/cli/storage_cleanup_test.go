@@ -11,6 +11,7 @@ import (
 )
 
 func TestStorageCleanupSafety(t *testing.T) {
+	t.Parallel()
 	root, file := archiveFixture(t)
 	writeArtifactTestFile(t, root, ".pose/specs/example.md", "---\nslug: example\nstatus: draft\n---\n")
 	dir := filepath.Join(filepath.Dir(file), "archive")
@@ -58,6 +59,7 @@ func TestStorageCleanupSafety(t *testing.T) {
 }
 
 func TestStorageCleanupListingsCreateNothing(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	var out bytes.Buffer
 	for _, cmd := range []struct {
@@ -104,6 +106,7 @@ func TestStorageCleanupReplacement(t *testing.T) {
 }
 
 func TestStorageCleanupSharedDocument(t *testing.T) {
+	t.Parallel()
 	root, file := archiveFixture(t)
 	writeArtifactTestFile(t, root, ".pose/specs/example.md", "---\nslug: example\nstatus: draft\n---\n")
 	if err := os.Link(file, filepath.Join(root, "other")); err != nil {
@@ -168,6 +171,7 @@ func TestStorageCleanupAfterEffects(t *testing.T) {
 }
 
 func TestStorageCleanupTerminalCheckpoint(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeArtifactTestFile(t, root, ".pose/specs/alpha.md", "---\nslug: alpha\nstatus: done\ncreated_at: 2026-07-01\ncompleted_at: 2026-10-24\n---\n## 2. Requirements\n- R1: preserve history.\n")
 	artifactGit(t, root, "init", "-q")
@@ -230,6 +234,7 @@ func TestStorageCleanupTerminalCheckpoint(t *testing.T) {
 }
 
 func TestStorageCleanupDiagnosticConflict(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	cache, err := os.OpenRoot(dir)
 	if err != nil {
@@ -263,6 +268,7 @@ func TestStorageCleanupDiagnosticConflict(t *testing.T) {
 // Only synthetic records are touched. Recompute both public verifiers
 // without the checkpoint and compare the immutable evidence and follow-up.
 func TestStorageResidueOctoberEquivalence(t *testing.T) {
+	t.Parallel()
 	for _, day := range []string{"2026-10-12", "2026-10-23"} {
 		t.Run(day, func(t *testing.T) {
 			root, base, head := artifactGitFixture(t)

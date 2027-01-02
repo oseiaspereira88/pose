@@ -14,6 +14,7 @@ import (
 )
 
 func TestTerminalVerificationDoneWithoutReviewIsBlockedAndReadonly(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	path := filepath.Join(root, ".pose/specs/bundle/spec.md")
 	before, err := os.ReadFile(path)
@@ -42,6 +43,7 @@ func TestTerminalVerificationDoneWithoutReviewIsBlockedAndReadonly(t *testing.T)
 }
 
 func TestTerminalVerificationValidNoopPreservesCheckpointAndHistory(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	if code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer"); code != 0 {
 		t.Fatalf("positive close %d %s", code, out)
@@ -84,6 +86,7 @@ func TestTerminalVerificationValidNoopPreservesCheckpointAndHistory(t *testing.T
 }
 
 func TestTerminalVerificationNoopDoesNotConfirmTransitionEffect(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	if code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--reviewer", "agent:closeout-reviewer"); code != 0 {
 		t.Fatalf("positive close %d %s", code, out)

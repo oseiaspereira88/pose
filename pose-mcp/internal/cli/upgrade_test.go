@@ -37,17 +37,17 @@ func newPopulatedUpgradeFixture(t *testing.T) string {
 	if code := cmdInstall([]string{repo, "--locale", "pt-BR", "--skip-mcp"}, &installOut, &installErr); code != 0 {
 		t.Fatalf("install fixture exit=%d out=%s err=%s", code, installOut.String(), installErr.String())
 	}
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"new-spec", "upgrade-lab-fixture"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"new-spec", "upgrade-lab-fixture"}, &out, &errB); code != 0 {
 			t.Fatalf("new-spec exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		out.Reset()
 		errB.Reset()
-		if code := Main([]string{"new-knowledge", "handoff", "upgrade-lab-fixture", "--owner", "@pose-maintainers"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"new-knowledge", "handoff", "upgrade-lab-fixture", "--owner", "@pose-maintainers"}, &out, &errB); code != 0 {
 			t.Fatalf("new-knowledge exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
-	})
+	}
 	agentsPath := filepath.Join(repo, "AGENTS.md")
 	agents, err := os.ReadFile(agentsPath)
 	if err != nil {
@@ -119,17 +119,18 @@ func diffSnapshots(before, after map[string]string) (added, removed, changed []s
 }
 
 func TestUpgradeDryRunIsAccurateAndNonMutating(t *testing.T) {
+	t.Parallel()
 	fixture := newPopulatedUpgradeFixture(t)
 	before := snapshotTree(t, fixture)
-	inDir(t, fixture, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"update", "--dry-run"}, &out, &errB); code != 0 {
+		if code := invocationIn(fixture).Main([]string{"update", "--dry-run"}, &out, &errB); code != 0 {
 			t.Fatalf("dry-run exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "v0 -> v"+layoutSchema(fixture)) || !strings.Contains(out.String(), "001-baseline") || !strings.Contains(out.String(), "DRY-RUN") {
 			t.Errorf("dry-run output missing plan details: %s", out.String())
 		}
-	})
+	}
 	after := snapshotTree(t, fixture)
 	added, removed, changed := diffSnapshots(before, after)
 	if len(added) != 0 || len(removed) != 0 || len(changed) != 0 {
@@ -138,18 +139,19 @@ func TestUpgradeDryRunIsAccurateAndNonMutating(t *testing.T) {
 }
 
 func TestUpgradeApplyIsIdempotentAndPreservesInstanceContent(t *testing.T) {
+	t.Parallel()
 	fixture := newPopulatedUpgradeFixture(t)
 	before := snapshotTree(t, fixture)
 
-	inDir(t, fixture, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"update"}, &out, &errB); code != 0 {
+		if code := invocationIn(fixture).Main([]string{"update"}, &out, &errB); code != 0 {
 			t.Fatalf("apply exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "Result: SUCCESS") || !strings.Contains(out.String(), "schema v"+layoutSchema(fixture)) {
 			t.Errorf("apply output missing success marker: %s", out.String())
 		}
-	})
+	}
 
 	sv, err := os.ReadFile(instPath(fixture, "schema-version"))
 	if err != nil || strings.TrimSpace(string(sv)) != layoutSchema(fixture) {
@@ -182,15 +184,15 @@ func TestUpgradeApplyIsIdempotentAndPreservesInstanceContent(t *testing.T) {
 	}
 
 	// Reapply must be idempotent: no further mutation, explicit no-op message.
-	inDir(t, fixture, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"update"}, &out, &errB); code != 0 {
+		if code := invocationIn(fixture).Main([]string{"update"}, &out, &errB); code != 0 {
 			t.Fatalf("reapply exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "manuals and machinery are current") {
 			t.Errorf("reapply did not report a no-op: %s", out.String())
 		}
-	})
+	}
 	afterReapply := snapshotTree(t, fixture)
 	_, _, changedAgain := diffSnapshots(afterApply, afterReapply)
 	if len(changedAgain) != 0 {
@@ -199,19 +201,20 @@ func TestUpgradeApplyIsIdempotentAndPreservesInstanceContent(t *testing.T) {
 }
 
 func TestUpgradeRejectsNewerInstanceWithExplicitRemediation(t *testing.T) {
+	t.Parallel()
 	fixture := newPopulatedUpgradeFixture(t)
 	if err := os.WriteFile(instPath(fixture, "schema-version"), []byte("99\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	before := snapshotTree(t, fixture)
-	inDir(t, fixture, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"update"}, &out, &errB); code == 0 {
+		if code := invocationIn(fixture).Main([]string{"update"}, &out, &errB); code == 0 {
 			t.Fatalf("expected non-zero exit for a newer-than-engine instance, out=%s", out.String())
 		} else if !strings.Contains(errB.String(), "newer than engine") || !strings.Contains(errB.String(), "downgrade is unsupported") {
 			t.Errorf("expected explicit remediation diagnostic, got: %s", errB.String())
 		}
-	})
+	}
 	after := snapshotTree(t, fixture)
 	added, removed, changed := diffSnapshots(before, after)
 	if len(added) != 0 || len(removed) != 0 || len(changed) != 0 {
@@ -220,6 +223,7 @@ func TestUpgradeRejectsNewerInstanceWithExplicitRemediation(t *testing.T) {
 }
 
 func TestUpgradeBlocksManagedDirSymlinkEscape(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("symlink creation requires elevated privileges on Windows CI runners")
 	}
@@ -235,14 +239,14 @@ func TestUpgradeBlocksManagedDirSymlinkEscape(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"update"}, &out, &errB); code == 0 {
+		if code := invocationIn(repo).Main([]string{"update"}, &out, &errB); code == 0 {
 			t.Fatalf("expected non-zero exit when a managed directory is a symlink, out=%s", out.String())
 		} else if !strings.Contains(errB.String(), "refusing to follow symlink") && !strings.Contains(errB.String(), "(a link; move it by hand)") {
 			t.Errorf("expected a symlink-refusal diagnostic, got: %s", errB.String())
 		}
-	})
+	}
 
 	entries, err := os.ReadDir(outside)
 	if err != nil {

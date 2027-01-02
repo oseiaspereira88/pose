@@ -10,6 +10,7 @@ import (
 // would not see the limit; a closed spec is not judged again. The plain
 // lint stays advisory: it warns and keeps its exit (batch round 30, N8).
 func TestThePlainLintRefusesAnUnsealableLimit(t *testing.T) {
+	t.Parallel()
 	open := strings.Replace(tracedDoneSpec, "status: done", "status: in-progress", 1)
 	open = strings.Replace(open, "## 6. Validation", "### Accepted limits\n- L-named: The rehearsal is not green. Accepted because nothing regresses.\n\n## 6. Validation", 1)
 	if !strings.Contains(open, "L-named") || !strings.Contains(open, "in-progress") {

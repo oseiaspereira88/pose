@@ -49,6 +49,7 @@ func sealReadinessRoot(t *testing.T, code, severity string) string {
 // touches a delivery root without a declaration is refused at seal, with the
 // rule `pose close` uses, instead of after an approved review.
 func TestSealRefusesAnUndeclaredDelivery(t *testing.T) {
+	t.Parallel()
 	// The undeclared delivery, and the undeclared artifact of review round 1
 	// (N3): both are refused by `pose close` and known before the review.
 	for _, finding := range []string{"undeclared-delivery", "undeclared"} {

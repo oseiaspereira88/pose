@@ -9,6 +9,7 @@ import (
 )
 
 func TestActionTargetCLIExposesStructuredScopeAndDomainSelection(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose/specs/beta.md"), "---\nslug: beta\nstatus: draft\n---\n## 2. Requirements\n- R4: Beta material.\n")
 	args := append([]string{}, openArgs...)

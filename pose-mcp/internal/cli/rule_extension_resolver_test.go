@@ -7,6 +7,7 @@ import (
 )
 
 func TestResolveRuleExtensionGoAlwaysMatches(t *testing.T) {
+	t.Parallel()
 	id, ok := resolveRuleExtension(t.TempDir(), "backend", "go")
 	if !ok || id != "pose-rule-backend-go" {
 		t.Fatalf("resolveRuleExtension(go) = (%q, %v), want (pose-rule-backend-go, true)", id, ok)
@@ -14,6 +15,7 @@ func TestResolveRuleExtensionGoAlwaysMatches(t *testing.T) {
 }
 
 func TestResolveRuleExtensionNodeWithReactMatches(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, "web", "package.json"), `{"name":"web","dependencies":{"react":"^18.0.0"}}`)
 	id, ok := resolveRuleExtension(root, "web", "node")
@@ -23,6 +25,7 @@ func TestResolveRuleExtensionNodeWithReactMatches(t *testing.T) {
 }
 
 func TestResolveRuleExtensionNodeWithReactInDevDependenciesMatches(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, "web", "package.json"), `{"name":"web","devDependencies":{"react":"^18.0.0"}}`)
 	if _, ok := resolveRuleExtension(root, "web", "node"); !ok {
@@ -31,6 +34,7 @@ func TestResolveRuleExtensionNodeWithReactInDevDependenciesMatches(t *testing.T)
 }
 
 func TestResolveRuleExtensionNodeWithReactDoesNotMatch(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	// A real Node.js backend — express, no react/vue/svelte — must never be
 	// recommended the frontend rule.
@@ -41,6 +45,7 @@ func TestResolveRuleExtensionNodeWithReactDoesNotMatch(t *testing.T) {
 }
 
 func TestResolveRuleExtensionNodeWithVueMatches(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, "web-vue", "package.json"), `{"name":"web-vue","dependencies":{"vue":"^3.4.0"}}`)
 	id, ok := resolveRuleExtension(root, "web-vue", "node")
@@ -50,6 +55,7 @@ func TestResolveRuleExtensionNodeWithVueMatches(t *testing.T) {
 }
 
 func TestResolveRuleExtensionNodeWithSvelteMatches(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, "web-svelte", "package.json"), `{"name":"web-svelte","devDependencies":{"@sveltejs/kit":"^2.0.0"}}`)
 	id, ok := resolveRuleExtension(root, "web-svelte", "node")
@@ -59,6 +65,7 @@ func TestResolveRuleExtensionNodeWithSvelteMatches(t *testing.T) {
 }
 
 func TestResolveRuleExtensionAllStacks(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	expected := map[string]string{
 		"go":                 "pose-rule-backend-go",
@@ -77,6 +84,7 @@ func TestResolveRuleExtensionAllStacks(t *testing.T) {
 }
 
 func TestResolveRuleExtensionUnmappedStacksNeverMatch(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, stack := range []string{"ruby", "php", "elixir", "unknown-stack"} {
 		if id, ok := resolveRuleExtension(root, "mod", stack); ok {
@@ -86,6 +94,7 @@ func TestResolveRuleExtensionUnmappedStacksNeverMatch(t *testing.T) {
 }
 
 func TestDoctorRecommendsUnmatchedStackExtension(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "indexes", "module-metadata.json"),
 		`{"schemaVersion":1,"defaults":{},"modules":{"backend":{"domain":"go","criticality":"medium","validationProfile":"baseline"}}}`)
@@ -103,6 +112,7 @@ func TestDoctorRecommendsUnmatchedStackExtension(t *testing.T) {
 }
 
 func TestDoctorSilentWhenRuleExtensionAlreadyInstalled(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "indexes", "module-metadata.json"),
 		`{"schemaVersion":1,"defaults":{},"modules":{"backend":{"domain":"go","criticality":"medium","validationProfile":"baseline"}}}`)
@@ -118,6 +128,7 @@ func TestDoctorSilentWhenRuleExtensionAlreadyInstalled(t *testing.T) {
 }
 
 func TestDoctorSilentForUnmappedStack(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "indexes", "module-metadata.json"),
 		`{"schemaVersion":1,"defaults":{},"modules":{"worker":{"domain":"ruby","criticality":"medium","validationProfile":"baseline"}}}`)

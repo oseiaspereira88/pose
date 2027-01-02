@@ -56,6 +56,7 @@ func TestACloseNeverPublishesOverAnEditMadeWhileItsGatesRan(t *testing.T) {
 // V3 — a close does not interleave with a start, a cancel or a transfer of
 // the same spec: it is refused with the lock's owner while one holds it.
 func TestACloseWaitsForNoOtherLifecycleWriter(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	unlock, err := posemodel.LockSpecLifecycle(root, "bundle", "transfer.apply")
 	if err != nil {
@@ -74,6 +75,7 @@ func TestACloseWaitsForNoOtherLifecycleWriter(t *testing.T) {
 }
 
 func TestGovernanceWriteGuardCloseRefusesBeforeTransitionEffect(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	spec := filepath.Join(root, ".pose", "specs", "bundle", "spec.md")
 	before, err := os.ReadFile(spec)
@@ -121,6 +123,7 @@ func refreshLog(t *testing.T, root string) []refreshLogEntry {
 // says so: the state is published, the log records a partial refresh, and
 // the next refresh appends its own entry without making one up.
 func TestARefreshThatPublishedTheStateSaysSoWhenItsHistoryFails(t *testing.T) {
+	t.Parallel()
 	root := stateFixture(t)
 	store := posemodel.ProjectRead{Root: root}
 	history := posemodel.StateHistoryPath(store.Root)
@@ -191,6 +194,7 @@ func TestARefreshNeverOverwritesACuratedEditMadeWhileItRendered(t *testing.T) {
 // V6/R7 — an append cut short never glues the next history entry to its
 // bytes: they stay as they were, and the new entry reads on its own line.
 func TestAHistoryEntryIsNeverGluedToATornTail(t *testing.T) {
+	t.Parallel()
 	root := stateFixture(t)
 	history := posemodel.StateHistoryPath(root)
 	torn := []byte(`{"generated_at":"2026-10-16T00:00:00Z","baseline_`)
@@ -238,7 +242,7 @@ func TestACloseIsBoundToTheBytesItsGatesJudged(t *testing.T) {
 	}
 	var out, errOut bytes.Buffer
 	code := 0
-	inDir(t, root, func() { code = cmdCloseLocal(root, "spec:bundle", edit, &out, &errOut) })
+	code = cmdCloseLocal(root, "spec:bundle", edit, &out, &errOut)
 	raw, _ := os.ReadFile(spec)
 	if code != 1 || !strings.Contains(errOut.String(), "publish-conflict") || !strings.Contains(string(raw), "status: in-progress") || !strings.Contains(string(raw), "Edited after the gates.") {
 		t.Fatalf("the transition was published over bytes the gates did not judge: %d %s\n%s", code, errOut.String(), raw)
@@ -270,7 +274,7 @@ func TestACloseRevalidatesItsAuthorizationInsideTheLock(t *testing.T) {
 	t.Cleanup(func() { closeGatesJudged = nil })
 	var out, errOut bytes.Buffer
 	code := 0
-	inDir(t, root, func() { code = cmdCloseLocal(root, "spec:bundle", nil, &out, &errOut) })
+	code = cmdCloseLocal(root, "spec:bundle", nil, &out, &errOut)
 	raw, _ := os.ReadFile(spec)
 	if code != 1 || !strings.Contains(errOut.String(), "authorization changed while its gates ran") || !strings.Contains(string(raw), "status: in-progress") {
 		t.Fatalf("a stale authorization governed the transition: %d %s\n%s", code, errOut.String(), raw)
@@ -282,6 +286,7 @@ func TestACloseRevalidatesItsAuthorizationInsideTheLock(t *testing.T) {
 // effect: `pose state` reports it, and the next run of the event
 // appends the entry.
 func TestAHookRefreshThatPublishedTheStateDoesNotClaimItIsPending(t *testing.T) {
+	t.Parallel()
 	root := stateFixture(t)
 	store := posemodel.ProjectRead{Root: root}
 	history := posemodel.StateHistoryPath(store.Root)

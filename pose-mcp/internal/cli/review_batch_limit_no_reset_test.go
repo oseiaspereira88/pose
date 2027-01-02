@@ -14,6 +14,7 @@ import (
 // the batch even when the reviewer gives no reset time; the next group is not
 // dispatched behind it.
 func TestAUsageLimitWithoutAResetStillStopsTheBatch(t *testing.T) {
+	t.Parallel()
 	limit := filepath.Join(t.TempDir(), "limited")
 	if err := os.WriteFile(limit, nil, 0o644); err != nil {
 		t.Fatal(err)
@@ -65,6 +66,7 @@ func TestAUsageLimitWithoutAResetStillStopsTheBatch(t *testing.T) {
 
 // N703: the stop is decided by the typed limit, not by its reset metadata.
 func TestAUsageLimitedMemberStopsTheBatchWithoutAReset(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		s    reviewBatchScope
 		stop bool

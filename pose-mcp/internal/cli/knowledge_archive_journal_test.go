@@ -15,6 +15,7 @@ import (
 // resolvable at the path sealed evidence recorded, and a purge keeps an
 // archived file the journal resolves a recorded path to.
 func TestKnowledgeArchiveRecordsItsMoves(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	git := func(args ...string) {
 		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {

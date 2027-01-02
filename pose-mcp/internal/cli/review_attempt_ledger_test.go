@@ -12,6 +12,7 @@ import (
 )
 
 func TestAttemptLedgerDispatchReasonBeforeLaunchAndDisclosure(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	marker := filepath.Join(t.TempDir(), "launched")
 	writeReviewers(t, root, map[string]pose.ReviewerAdapter{"fake": {Command: []string{"sh", "-c", `cat >/dev/null; if [ -f "$1" ]; then echo decision: approved; else echo decision: changes-requested; fi; printf x >> "$1"`, "sh", marker}, Vendor: "synthetic", Model: "test", MaxRunsPerBundle: 2}})
@@ -102,6 +103,7 @@ func TestAttemptLedgerDispatchReasonBeforeLaunchAndDisclosure(t *testing.T) {
 }
 
 func TestAttemptLedgerHistoryCheckRejectsDeletedCommittedEvidence(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]pose.ReviewerAdapter{"fake": {Command: []string{"sh", "-c", "cat >/dev/null; echo decision: rejected"}, Vendor: "synthetic", Model: "test"}})
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake"); code != 0 {
@@ -137,6 +139,7 @@ func TestAttemptLedgerHistoryCheckRejectsDeletedCommittedEvidence(t *testing.T) 
 }
 
 func TestAttemptLedgerDispatchMissingReasonValueIsUsageError(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake", "--reason"); code != 2 {
 		t.Fatalf("flag swallowed as reason: %d %s", code, out)

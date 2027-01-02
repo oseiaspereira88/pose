@@ -69,6 +69,7 @@ func TestAnExplicitCheckWorkerChoiceIsKept(t *testing.T) {
 // the count, with the floor it applied: a memory that affords no worker
 // included, and the core count where it is below 8.
 func TestTheWorkerSourceNamesTheFloorItApplied(t *testing.T) {
+	t.Parallel()
 	const gib = 1 << 30
 	if n, source := memoryBoundCheckWorkers(valcap.Resources{CPUs: 16, Memory: 1 * gib, MemoryKnown: true}); n != 8 || source != "default: floor of 8 workers" {
 		t.Fatalf("F1: 16 CPUs, 1 GiB: %d %q", n, source)

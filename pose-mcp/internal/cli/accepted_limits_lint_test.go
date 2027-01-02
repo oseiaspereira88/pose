@@ -15,6 +15,7 @@ import (
 // Spec pose-review-declared-threat-model R4: the ready check refuses an
 // accepted limit without its reason, and one an ADR citing the spec omits.
 func TestReadyCheckJudgesAcceptedLimits(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	write := func(rel, body string) {
 		p := filepath.Join(root, rel)
@@ -106,6 +107,7 @@ func TestReadyCheckJudgesAcceptedLimits(t *testing.T) {
 // Spec pose-review-declared-limits-followups R3, R6: a within-limit finding
 // can be typed with its limit, and the checks' text output shows it.
 func TestWithinLimitFindingsAreTypedAndShown(t *testing.T) {
+	t.Parallel()
 	findings, err := parseCLIReviewFindings([]string{"n1|low|within-limit|-|-||why it is inside||L1"})
 	if err != nil || len(findings) != 1 || findings[0].Limit != "L1" || findings[0].Rationale != "why it is inside" {
 		t.Fatalf("a typed within-limit finding: %+v %v", findings, err)
@@ -120,6 +122,7 @@ func TestWithinLimitFindingsAreTypedAndShown(t *testing.T) {
 // Spec pose-review-declared-limits-residuals R7: pose review-check and pose
 // closeout-check print a recorded within-limit finding.
 func TestTheChecksPrintWithinLimitFindings(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	spec := filepath.Join(root, ".pose/specs/bundle/spec.md")
 	raw, err := os.ReadFile(spec)
@@ -151,7 +154,7 @@ func TestTheChecksPrintWithinLimitFindings(t *testing.T) {
 	}
 	run := func(args ...string) string {
 		var o, e bytes.Buffer
-		inDir(t, root, func() { Main(args, &o, &e) })
+		invocationIn(root).Main(args, &o, &e)
 		return o.String() + e.String()
 	}
 	for _, tc := range []struct{ out, field string }{

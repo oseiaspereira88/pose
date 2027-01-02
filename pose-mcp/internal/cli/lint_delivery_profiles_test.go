@@ -36,6 +36,7 @@ func indexDeliveryError(t *testing.T, root, slug string) string {
 // diagnostic, whether the delivery policy is enabled, disabled or the matrix
 // is absent, and a spec that cannot be read is reported, never skipped.
 func TestLintAndIndexAgreeOnDeliveryTargets(t *testing.T) {
+	t.Parallel()
 	for _, target := range []struct{ name, line string }{
 		{"unknown-profile", "surface:dashboard module:web profile:web-uix entrypoint:cmd/app/main.go"},
 		{"incompatible-profile", "contract:dashboard module:web profile:web-ui entrypoint:cmd/app/main.go"},
@@ -91,6 +92,7 @@ func TestLintAndIndexAgreeOnDeliveryTargets(t *testing.T) {
 // lint names a spec as the catalogue does when the fence has a leading
 // space, and a folder spec named .pose is not taken for the instance.
 func TestLintReadsTheSpecTheCatalogueNames(t *testing.T) {
+	t.Parallel()
 	if got := lintProjectRoot(filepath.FromSlash("/p/.pose/specs/.pose/spec.md")); got != filepath.FromSlash("/p") {
 		t.Fatalf("a folder spec named .pose resolved the root %s", got)
 	}
@@ -122,6 +124,7 @@ func TestLintReadsTheSpecTheCatalogueNames(t *testing.T) {
 // that is not done, as pose index and roadmap-check do; and a test file not
 // yet added to Git resolves a trace citation.
 func TestLintCatchesWhatIndexRefusesBeforeDone(t *testing.T) {
+	t.Parallel()
 	root, _ := installFreshInstance(t)
 	if code, out := runPose(t, root, "new-spec", "twice"); code != 0 {
 		t.Fatalf("new-spec: %d %s", code, out)
@@ -168,6 +171,7 @@ func TestLintCatchesWhatIndexRefusesBeforeDone(t *testing.T) {
 // Batch round 20, lint-reads F2: an artifact policy that cannot be read is a
 // lint error, as index reports it, not a reason to skip the Artifacts check.
 func TestAnUnreadableArtifactPolicyIsALintError(t *testing.T) {
+	t.Parallel()
 	root, _ := installFreshInstance(t)
 	if code, out := runPose(t, root, "new-spec", "policy"); code != 0 {
 		t.Fatalf("new-spec: %d %s", code, out)

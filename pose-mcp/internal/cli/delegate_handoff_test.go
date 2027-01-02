@@ -36,6 +36,7 @@ func handoffInstance(t *testing.T) string {
 // concludes, a repeated handoff returns the recorded run, and the
 // predecessor can no longer be resumed.
 func TestDelegateHandoffContinuesTheAttemptWithAnotherAgent(t *testing.T) {
+	t.Parallel()
 	root := handoffInstance(t)
 	code, out, errOut := runPoseSplit(t, root, "delegate", "handoff", "stopped", "--to", "continuer", "--json")
 	var result map[string]any
@@ -77,6 +78,7 @@ func TestDelegateHandoffContinuesTheAttemptWithAnotherAgent(t *testing.T) {
 // agents stop at the continuation budget of the agent that opened the
 // attempt, even when a successor declares a larger one or none.
 func TestDelegateHandoffRefusesAndIsBounded(t *testing.T) {
+	t.Parallel()
 	root := handoffInstance(t)
 	if code, out, _ := runPoseSplit(t, root, "delegate", "handoff", "stopped", "--to", "stopper"); code != 1 || !strings.Contains(out+"", "") {
 		t.Fatalf("the same agent: %d", code)
@@ -179,6 +181,7 @@ func TestDelegateStoppedRunActionsAreExecutable(t *testing.T) {
 // F01, F02: repeating a handoff with --to auto returns the recorded
 // continuation; naming another agent is refused.
 func TestDelegateHandoffAutoRetryReturnsTheContinuation(t *testing.T) {
+	t.Parallel()
 	root := handoffInstance(t)
 	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	first := runs[0].RunID

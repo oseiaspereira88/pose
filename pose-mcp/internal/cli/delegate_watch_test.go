@@ -16,6 +16,7 @@ import (
 // R10: a resumed attempt replays as one task, with a marker at the resume and
 // the interrupted run naming the run that continued it.
 func TestDelegateWatchReplaysTheChain(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(resumableAgent))
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--label", "chain"); code != 1 || !strings.Contains(out, "interrupted") {
@@ -101,6 +102,7 @@ func streamingAgent(t *testing.T) (string, *gate) {
 // R9: watch follows a running run's events live and stops by itself at the
 // end, adding from the record only what the live events did not carry.
 func TestDelegateWatchFollowsLive(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	policy, held := streamingAgent(t)
 	writeDelegation(t, root, policy)
@@ -174,6 +176,7 @@ const toolingAgent = `{"schema_version": 2, "agents": {
 // Spec pose-delegation-parity-gate SW-05: -v adds the tail of each tool's
 // output, bounded by --lines; without -v only its exit status shows.
 func TestDelegateWatchShowsABoundedToolOutputTail(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, toolingAgent)
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--label", "tools"); code != 0 {
@@ -193,6 +196,7 @@ func TestDelegateWatchShowsABoundedToolOutputTail(t *testing.T) {
 // selects an attempt by a unique prefix of its session, as by label, without
 // printing the session.
 func TestDelegateWatchSelectsBySessionPrefix(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(resumableAgent))
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--label", "chain"); code != 1 || !strings.Contains(out, "interrupted") {

@@ -11,6 +11,7 @@ import (
 // climbs out of the mounted hierarchy leaves the budget unresolved, and the
 // path outside it is never read.
 func TestACgroupMembershipOutsideTheMountIsUnresolved(t *testing.T) {
+	t.Parallel()
 	files := map[string]string{
 		"/proc/meminfo":              "MemAvailable: 67108864 kB\n",
 		"/proc/self/mountinfo":       "30 20 0:26 / /sys/fs/cgroup rw - cgroup2 cgroup2 rw\n",

@@ -6,6 +6,7 @@ import "testing"
 // is the session that expired, and a configuration noun after "invalid
 // session" is not a session at all.
 func TestOnlyTheResumedSessionItselfExpires(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]bool{
 		"Session id: abc-123 not found":           true,
 		"session identifier: 'abc' has expired":   true,

@@ -9,6 +9,7 @@ import (
 // Batch round 32, Fit52: a complete dependency graph of 80 members split
 // into 80 parts records its original graph once and reads back whole.
 func TestASplitFamilyIsRecordedOnce(t *testing.T) {
+	t.Parallel()
 	members := []string{}
 	for i := 0; i < 80; i++ {
 		members = append(members, fmt.Sprintf("spec-slug-%06d", i))
@@ -46,6 +47,7 @@ func TestASplitFamilyIsRecordedOnce(t *testing.T) {
 // started with no run and no limit, is fitted again to more workers; one
 // waiting for a limit keeps its identity.
 func TestANeverStartedGroupIsFittedAgain(t *testing.T) {
+	t.Parallel()
 	members := []string{"a", "b", "c", "d"}
 	edges := [][2]string{{"a", "b"}, {"b", "c"}, {"c", "d"}}
 	batch := func(limited bool) *reviewBatch {

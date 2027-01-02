@@ -89,6 +89,7 @@ func indexBuildWriteFixture(t *testing.T, root, relative, contents string) {
 }
 
 func TestIndexMaterialPreflightLocalDependencyDepth(t *testing.T) {
+	t.Parallel()
 	for _, edges := range []int{12, 65} {
 		t.Run(fmt.Sprintf("edges=%d", edges), func(t *testing.T) {
 			root := indexBuildFixtureRoot(t, "proj.index-depth")
@@ -127,6 +128,7 @@ func TestIndexMaterialPreflightLocalDependencyDepth(t *testing.T) {
 }
 
 func TestIndexGenerationRetriesOutputAndBindingsAsOneReadView(t *testing.T) {
+	t.Parallel()
 	root := indexBuildFixtureRoot(t, "proj.index-build")
 	first := "---\nslug: sample\nstatus: in-progress\n---\n# Version A\n"
 	second := "---\nslug: sample\nstatus: done\n---\n# Version B\n"
@@ -168,6 +170,7 @@ func TestIndexGenerationRetriesOutputAndBindingsAsOneReadView(t *testing.T) {
 }
 
 func TestIndexGenerationAllowsLocalGitColdStartWithoutFederatedInputs(t *testing.T) {
+	t.Parallel()
 	root := indexBuildFixtureRoot(t, "proj.index-cold-start")
 	if out, err := exec.Command("git", "-C", root, "init", "-q").CombinedOutput(); err != nil {
 		t.Fatalf("git init: %s: %v", out, err)
@@ -242,6 +245,7 @@ func TestIndexGenerationLocksExactFederatedMaterialRoots(t *testing.T) {
 }
 
 func TestIndexBuildFailurePrioritizesAuditedClosureOverCallbackClassification(t *testing.T) {
+	t.Parallel()
 	callback := &index.BuildFailure{Code: "federated-roadmap", Message: "federated roadmap fixture: invalid-federation-policy-path"}
 	for _, tc := range []struct {
 		name string
@@ -273,6 +277,7 @@ func TestIndexBuildFailurePrioritizesAuditedClosureOverCallbackClassification(t 
 }
 
 func TestIndexBuildFailureUsesRealCaptureAuditForCallbackPathFailure(t *testing.T) {
+	t.Parallel()
 	for _, oversized := range []bool{false, true} {
 		t.Run(fmt.Sprintf("oversized=%t", oversized), func(t *testing.T) {
 			root := indexBuildFixtureRoot(t, "proj.callback-audit")

@@ -14,6 +14,7 @@ import (
 // being taken for no publication and re-identifying every recorded set; an
 // index without a descriptor is still read as no publication.
 func TestAnUnreadablePublicationStopsTheIndex(t *testing.T) {
+	t.Parallel()
 	root, _ := installFreshInstance(t)
 	withCommitIdentity(t, root)
 	if code, out := runPose(t, root, "index"); code != 0 {

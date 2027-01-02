@@ -13,6 +13,7 @@ import (
 )
 
 func TestRuntimeControlValues(t *testing.T) {
+	t.Parallel()
 	values := map[string]string{"cpu-millis": "1500", "memory-mib": "128"}
 	want := map[string]string{"cpu.max": "150000 100000", "memory.max": "134217728"}
 	if got := controlValues(values); !reflect.DeepEqual(got, want) {
@@ -37,6 +38,7 @@ func TestRuntimeControlValues(t *testing.T) {
 }
 
 func TestRuntimeAffinityAndIOReadback(t *testing.T) {
+	t.Parallel()
 	want := "8:0 rbps=10000 wiops=40"
 	actual := "8:1 rbps=1\n8:0 rbps=10000 wbps=max riops=max wiops=40\n"
 	if !controlMatches("io.max", want, actual) || controlMatches("io.max", want, "8:0 rbps=10000 wiops=max") || controlMatches("io.max", want, "8:1 rbps=10000 wiops=40") {
@@ -65,6 +67,7 @@ func TestRuntimeAffinityAndIOReadback(t *testing.T) {
 }
 
 func TestRuntimeChildOutputOverflow(t *testing.T) {
+	t.Parallel()
 	var b bytes.Buffer
 	w := limitedChildOutput{&b, 4}
 	for _, p := range []string{"abc", "def", "ghi"} {
@@ -80,6 +83,7 @@ func TestRuntimeChildOutputOverflow(t *testing.T) {
 // Run on a Linux host with a delegated cgroup and TMPDIR on the named
 // device. Demand a full CPU under a 10% quota and verify throttling.
 func TestMeasureRuntimeResourceLimits(t *testing.T) {
+	t.Parallel()
 	if os.Getenv("POSE_LIMIT_FIXTURE_CHILD") == "1" {
 		f, err := os.CreateTemp(t.TempDir(), "write")
 		if err != nil {
@@ -163,6 +167,7 @@ func resourceUsageObserved(cpu, peak, stats, device string) bool {
 }
 
 func TestRuntimeMeasurementRequiresThrottlingAndDeviceWrites(t *testing.T) {
+	t.Parallel()
 	cpu := "usage_usec 100\nnr_throttled 3\n"
 	io := "8:1 rbytes=0 wbytes=1234\n"
 	if !resourceUsageObserved(cpu, "4096", io, "8:1") || resourceUsageObserved(cpu, "4096", io, "8:0") || resourceUsageObserved("usage_usec 100", "4096", io, "8:1") || resourceUsageObserved(cpu, "0", io, "8:1") {

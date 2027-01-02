@@ -7,6 +7,7 @@ import (
 )
 
 func TestHistoryQuietPrintsOneToleratedOrStrictVerdict(t *testing.T) {
+	t.Parallel()
 	for _, modified := range []bool{false, true} {
 		root := doctorTrailerFixture(t)
 		path := filepath.Join(root, ".pose/reports/history/fixture.jsonl")

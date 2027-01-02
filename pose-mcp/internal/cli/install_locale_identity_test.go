@@ -19,6 +19,7 @@ import (
 // available" — "" is auto-detection's own spelling of English, not a
 // rejected explicit request.
 func TestInstallDoesNotWarnOnAutoDetectedLocale(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := cmdInstall([]string{repo, "--skip-mcp"}, &out, &errB); code != 0 {
@@ -35,6 +36,7 @@ func TestInstallDoesNotWarnOnAutoDetectedLocale(t *testing.T) {
 // current directory's basename — otherwise cloning or renaming a repository
 // silently renamed its declared identity on the next forced update.
 func TestForcedUpdatePreservesProjectIdentityAcrossRename(t *testing.T) {
+	t.Parallel()
 	parent := t.TempDir()
 	original := filepath.Join(parent, "original-name")
 	if err := os.Mkdir(original, 0o755); err != nil {
@@ -85,6 +87,7 @@ func TestForcedUpdatePreservesProjectIdentityAcrossRename(t *testing.T) {
 // must say so up front, so a post-install gate failure caused by
 // pre-existing debt does not read as something this command broke.
 func TestInstallWarnsWhenTargetAlreadyFailsBeforeAnyWrite(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := cmdInstall([]string{repo, "--skip-mcp"}, &out, &errB); code != 0 {

@@ -40,6 +40,7 @@ func writeDocsReviewManifest(t *testing.T, root string) {
 }
 
 func TestDocsReviewConsumer_NoManifestIsNoOp(t *testing.T) {
+	t.Parallel()
 	root := docsReviewTestRoot(t)
 	if err := docsReviewConsumer(root, HookEvent{Kind: "spec_closeout", Target: "demo", Commit: "0000000", At: time.Now()}); err != nil {
 		t.Fatalf("no-manifest case must never error: %v", err)
@@ -50,6 +51,7 @@ func TestDocsReviewConsumer_NoManifestIsNoOp(t *testing.T) {
 }
 
 func TestDocsReviewConsumer_PathsFallbackMarksDoc(t *testing.T) {
+	t.Parallel()
 	root := docsReviewTestRoot(t)
 	writeDocsReviewManifest(t, root)
 
@@ -87,6 +89,7 @@ func TestDocsReviewConsumer_PathsFallbackMarksDoc(t *testing.T) {
 }
 
 func TestDocsReviewConsumer_NoMappingLogsUnavailable(t *testing.T) {
+	t.Parallel()
 	root := docsReviewTestRoot(t)
 	writeDocsReviewManifest(t, root)
 	if err := docsReviewConsumer(root, HookEvent{Kind: "spec_closeout", Target: "demo", Commit: "0000000", At: time.Now()}); err != nil {
@@ -102,6 +105,7 @@ func TestDocsReviewConsumer_NoMappingLogsUnavailable(t *testing.T) {
 }
 
 func TestDocsReviewConsumer_RerunWithSameCommitDoesNotDuplicateMark(t *testing.T) {
+	t.Parallel()
 	root := docsReviewTestRoot(t)
 	writeDocsReviewManifest(t, root)
 	siteFile := filepath.Join(root, "site", "README.md")
@@ -133,6 +137,7 @@ func TestDocsReviewConsumer_RerunWithSameCommitDoesNotDuplicateMark(t *testing.T
 }
 
 func TestCollectDocsReviewFollowups_UsesEntryOwnerAndAppearsInAggregate(t *testing.T) {
+	t.Parallel()
 	root := docsReviewTestRoot(t)
 	writeDocsReviewManifest(t, root)
 	if err := appendDocsReviewEvent(root, pose.DocsReviewEvent{
@@ -168,6 +173,7 @@ func TestCollectDocsReviewFollowups_UsesEntryOwnerAndAppearsInAggregate(t *testi
 }
 
 func TestCollectDocsReviewFollowups_NoMarksIsEmpty(t *testing.T) {
+	t.Parallel()
 	root := docsReviewTestRoot(t)
 	writeDocsReviewManifest(t, root)
 	if entries := collectDocsReviewFollowups(root); len(entries) != 0 {
@@ -176,6 +182,7 @@ func TestCollectDocsReviewFollowups_NoMarksIsEmpty(t *testing.T) {
 }
 
 func TestDocsReviewResolve_UpdatedClearsMark(t *testing.T) {
+	t.Parallel()
 	root := docsReviewTestRoot(t)
 	writeDocsReviewManifest(t, root)
 	if err := appendDocsReviewEvent(root, pose.DocsReviewEvent{
@@ -202,6 +209,7 @@ func TestDocsReviewResolve_UpdatedClearsMark(t *testing.T) {
 }
 
 func TestDocsReviewResolve_NoChangeRequiresReason(t *testing.T) {
+	t.Parallel()
 	root := docsReviewTestRoot(t)
 	writeDocsReviewManifest(t, root)
 	if err := appendDocsReviewEvent(root, pose.DocsReviewEvent{
@@ -221,6 +229,7 @@ func TestDocsReviewResolve_NoChangeRequiresReason(t *testing.T) {
 }
 
 func TestDocsReviewResolve_NoPendingErrors(t *testing.T) {
+	t.Parallel()
 	root := docsReviewTestRoot(t)
 	writeDocsReviewManifest(t, root)
 	var stdout, stderr bytes.Buffer
@@ -230,6 +239,7 @@ func TestDocsReviewResolve_NoPendingErrors(t *testing.T) {
 }
 
 func TestDocsReviewRequest_ManualMarksDoc(t *testing.T) {
+	t.Parallel()
 	root := docsReviewTestRoot(t)
 	writeDocsReviewManifest(t, root)
 	var stdout, stderr bytes.Buffer
@@ -247,6 +257,7 @@ func TestDocsReviewRequest_ManualMarksDoc(t *testing.T) {
 }
 
 func TestDocsReviewRequest_AllStaleMarksStaleDocs(t *testing.T) {
+	t.Parallel()
 	root := docsReviewTestRoot(t)
 	manifest := pose.DocsManifest{SchemaVersion: 1, Roots: []string{"docs"}, Entries: []pose.DocsEntry{
 		{Path: "docs/a.md", DocType: "reference", ReviewAfter: "2020-01-01"},
@@ -270,6 +281,7 @@ func TestDocsReviewRequest_AllStaleMarksStaleDocs(t *testing.T) {
 }
 
 func TestResolveDocsViaComponentsHit_ComponentRefMatchesOwns(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req jsonRPCRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

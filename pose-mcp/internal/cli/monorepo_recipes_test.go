@@ -61,6 +61,7 @@ func recipe1Fixture(t *testing.T) string {
 }
 
 func TestRecipeJSWorkspaceDependencyWidening(t *testing.T) {
+	t.Parallel()
 	root := recipe1Fixture(t)
 	if err := os.WriteFile(filepath.Join(root, "packages/core/index.js"), []byte("module.exports = {};\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -75,6 +76,7 @@ func TestRecipeJSWorkspaceDependencyWidening(t *testing.T) {
 }
 
 func TestRecipeJSWorkspaceRootManifestChangeRunsEverything(t *testing.T) {
+	t.Parallel()
 	root := recipe1Fixture(t)
 	if err := os.WriteFile(filepath.Join(root, "package.json"), []byte(`{"name":"workspace-root","private":true,"workspaces":["packages/*"],"version":"1.0.1"}`), 0o644); err != nil {
 		t.Fatal(err)
@@ -110,6 +112,7 @@ func recipe2Fixture(t *testing.T) string {
 }
 
 func TestRecipeDeclaredGraphTransitiveWidening(t *testing.T) {
+	t.Parallel()
 	root := recipe2Fixture(t)
 	if err := os.WriteFile(filepath.Join(root, "base/changed.go"), []byte("package base\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -164,6 +167,7 @@ func recipe3Fixture(t *testing.T) string {
 }
 
 func TestRecipeMixedLanguageSharedDependencyAlwaysIncluded(t *testing.T) {
+	t.Parallel()
 	root := recipe3Fixture(t)
 	// Only the web service changes; shared has no dependsOn edge to it, but
 	// its declared criticality:high always includes it (policy widening).
@@ -201,6 +205,7 @@ func TestRecipeMixedLanguageSharedDependencyAlwaysIncluded(t *testing.T) {
 }
 
 func TestRecipeMixedLanguageStacksDetection(t *testing.T) {
+	t.Parallel()
 	root := recipe3Fixture(t)
 	for _, m := range []struct{ path, stack string }{
 		{"services/api", "go"}, {"services/web", "node"}, {"services/worker", "python"}, {"shared", "go"},
@@ -222,6 +227,7 @@ func runStacksCmd(t *testing.T, root, path string) (int, string) {
 // Spec pose-validate-scope-runs-critical-modules: a critical module ranks
 // above a high one and always runs too, whatever case its metadata uses.
 func TestRecipeCriticalModuleAlwaysIncluded(t *testing.T) {
+	t.Parallel()
 	for _, level := range []string{"critical", "Critical"} {
 		root := recipe3Fixture(t)
 		recipeWrite(t, root, ".pose/indexes/module-metadata.json", `{"schemaVersion":1,"modules":{
@@ -250,6 +256,7 @@ func TestRecipeCriticalModuleAlwaysIncluded(t *testing.T) {
 // the policy reason is the one recorded when nothing else selects it (spec
 // pose-validate-scope-runs-critical-modules R1, D2).
 func TestRecipeChangedCriticalModuleKeepsItsChangeReason(t *testing.T) {
+	t.Parallel()
 	root := recipe3Fixture(t)
 	recipeWrite(t, root, ".pose/indexes/module-metadata.json", `{"schemaVersion":1,"modules":{
     "services/worker": {"criticality": "critical"}

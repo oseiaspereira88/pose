@@ -11,6 +11,7 @@ import (
 // Batch round 31, N17: an empty execution log followed at once by another
 // heading takes the entry inside itself.
 func TestAnEmptyExecutionLogTakesTheEntry(t *testing.T) {
+	t.Parallel()
 	got := appendExecutionLog("# Spec\n\n### Execution log\n### Notes\nprose\n", "2026-12-12: did it")
 	want := "# Spec\n\n### Execution log\n- 2026-12-12: did it\n\n### Notes\nprose\n"
 	if got != want {
@@ -36,7 +37,7 @@ func TestAFixLaneCommitTakesTheEndOfOptions(t *testing.T) {
 	lane := fixesLanePath(root, "fixes")
 	os.WriteFile(filepath.Join(lane, "-file"), []byte("dash\n"), 0o644)
 	var cl captureLines
-	if code := fixesCommit(lane, []string{"--spec", "alpha", "-m", "fix: dash", "--", "-file"}, &cl, os.Stderr); code != 0 {
+	if code := fixesCommit(root, lane, []string{"--spec", "alpha", "-m", "fix: dash", "--", "-file"}, &cl, os.Stderr); code != 0 {
 		t.Fatalf("N20: a path after -- was refused: %v", cl.lines)
 	}
 	if out, _ := exec.Command("git", "-C", lane, "show", "--name-only", "--format=", "HEAD").Output(); !strings.Contains(string(out), "-file") {
@@ -61,9 +62,7 @@ func TestPoseCommitEditsASplitSpecsSections(t *testing.T) {
 	os.WriteFile(filepath.Join(root, "lib/new.go"), []byte("package lib\n"), 0o644)
 	var code int
 	var said string
-	inDir(t, root, func() {
-		code, said = runPose(t, root, "commit", "--spec", "delta", "-m", "feat: new", "--log", "added new", "lib/new.go")
-	})
+	code, said = runPose(t, root, "commit", "--spec", "delta", "-m", "feat: new", "--log", "added new", "lib/new.go")
 	if code != 0 {
 		t.Fatalf("N8: a split spec was refused: %d %s", code, said)
 	}

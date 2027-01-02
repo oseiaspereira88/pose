@@ -414,6 +414,7 @@ func deadRunPatterns(root string, raw []byte) ([]string, error) {
 // and pose validate itself fails a check of which Go reports no test ran (spec
 // pose-validate-refuses-empty-go-checks).
 func TestValidationMatrixRunPatternsNameExistingTests(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..", "..")
 	raw, err := os.ReadFile(posemodel.InstancePath(root, "indexes/validation-matrix.json"))
 	if err != nil {
@@ -433,6 +434,7 @@ func TestValidationMatrixRunPatternsNameExistingTests(t *testing.T) {
 // files, vendor and nested modules, names Go does not run, stack checks and
 // unlisted non-plain patterns.
 func TestDeadRunPatternGuardFollowsGoSelection(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	write := func(rel, body string) {
 		t.Helper()

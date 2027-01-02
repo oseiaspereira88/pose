@@ -16,6 +16,7 @@ import (
 )
 
 func TestStorageProducerReport(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	run := func(extra ...string) int {
 		return cmdReport(root, append([]string{"--task", "alpha", "--outcome", "pass", "--git-stage"}, extra...), io.Discard, io.Discard)
@@ -50,6 +51,7 @@ func TestStorageProducerReport(t *testing.T) {
 }
 
 func TestStorageProducerExports(t *testing.T) {
+	t.Parallel()
 	root := resultFixture(t)
 	canonical := ".pose/results/v.json"
 	writeCloseoutCLIFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"enabled":true,"results_path":".pose/results/v.json"}`)
@@ -84,6 +86,7 @@ func TestStorageProducerExports(t *testing.T) {
 }
 
 func TestStorageProducerScratch(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	v := publishValidationRecord(root)
 	if v == nil {
@@ -185,6 +188,7 @@ func TestStorageProducerRecords(t *testing.T) {
 }
 
 func TestStorageProducerExternalListing(t *testing.T) {
+	t.Parallel()
 	script, err := os.ReadFile("../../../scripts/test-engine-go.sh")
 	if err != nil {
 		t.Fatal(err)
@@ -235,6 +239,7 @@ func TestStorageProducerExternalListing(t *testing.T) {
 }
 
 func TestStorageProducerLocalCache(t *testing.T) {
+	t.Parallel()
 	dir, err := os.OpenRoot(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -268,6 +273,7 @@ func TestStorageProducerRecordDirectoryReplacement(t *testing.T) {
 // An abrupt exit skips defers. A later successful run may clean only
 // its own scratch, never the interrupted producer's unsealed segments.
 func TestStorageProducerInterruption(t *testing.T) {
+	t.Parallel()
 	const key = "POSE_TEST_R1_INTERRUPTED_PUBLISH"
 	if root := os.Getenv(key); root != "" {
 		v := publishValidationRecord(root)

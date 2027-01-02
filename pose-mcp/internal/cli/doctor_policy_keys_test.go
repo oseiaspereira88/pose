@@ -18,6 +18,7 @@ import (
 )
 
 func TestDoctorReportsUnreadKeysInEveryModelledPolicy(t *testing.T) {
+	t.Parallel()
 	// One misspelling per policy, each a near-miss of a real key: that is the
 	// case that costs an operator most, because the file reads as configured
 	// and is not.
@@ -63,6 +64,7 @@ func TestDoctorReportsUnreadKeysInEveryModelledPolicy(t *testing.T) {
 // ships disabled. Reporting it would make the finding fire on every fresh
 // install, which is how an operator learns to ignore a check.
 func TestDoctorDoesNotReportTheAnnotationKey(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "policy", "delivery.json"),
 		`{"_comment":"why this ships disabled","schema_version":1,"enabled":false,"results_path":"x.json"}`)
@@ -80,6 +82,7 @@ func TestDoctorDoesNotReportTheAnnotationKey(t *testing.T) {
 // it to one of them inverts the finding: it tells the operator to remove
 // settings the engine does read.
 func TestDoctorAcceptsCapabilityKeysReadByEitherConsumer(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "policy", "capabilities.json"),
 		`{"stale_after_days":30,"stale_after_commits":200,"min_hits":2,"level":"any","default_owner":"@team","review_days":21}`)
@@ -98,6 +101,7 @@ func TestDoctorAcceptsCapabilityKeysReadByEitherConsumer(t *testing.T) {
 // only the current path would say nothing about that instance, and the silence
 // would read as approval.
 func TestDoctorReadsTheReleasePolicyWhereTheEngineDoes(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "release-policy.json"),
 		`{"schema_version":1,"provider":"github","repositories":"a/b"}`)
@@ -114,6 +118,7 @@ func TestDoctorReadsTheReleasePolicyWhereTheEngineDoes(t *testing.T) {
 // A policy the instance does not have is not a finding: absent means the
 // defaults apply, and every one of these files is optional.
 func TestDoctorSaysNothingAboutAnAbsentPolicy(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	findings := runDoctorJSON(t, root)
 	for _, check := range policyKeyChecks() {
@@ -130,6 +135,7 @@ func TestDoctorSaysNothingAboutAnAbsentPolicy(t *testing.T) {
 // a field is added, and reports a real key as unknown — a failure that looks
 // exactly like the misspelling the check exists to catch.
 func TestEveryWiredPolicyKeyListMatchesItsStruct(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	for _, check := range policyKeyChecks() {
 		// Writing every known key back and requiring silence is what proves the

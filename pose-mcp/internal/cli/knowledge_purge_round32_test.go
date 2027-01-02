@@ -13,6 +13,7 @@ import (
 // Batch round 32, N5: a removal that fails is not printed as PURGED, and
 // a journal that cannot be read is said as such, not as a resolution.
 func TestAPurgeSaysWhatReallyHappened(t *testing.T) {
+	t.Parallel()
 	root, _ := archiveFixture(t)
 	stuck := filepath.Join(root, ".pose", "knowledge", "archive", "stuck.md")
 	if err := os.MkdirAll(filepath.Join(stuck, "inner"), 0o755); err != nil { // a non-empty directory cannot be removed
@@ -39,6 +40,7 @@ func TestAPurgeSaysWhatReallyHappened(t *testing.T) {
 
 // Batch round 32, N9: taking the archive lock leaves the checkout clean.
 func TestTheArchiveLockLeavesTheCheckoutClean(t *testing.T) {
+	t.Parallel()
 	root, _ := archiveFixture(t)
 	release, err := lockKnowledgeArchive(root)
 	if err != nil {
@@ -54,6 +56,7 @@ func TestTheArchiveLockLeavesTheCheckoutClean(t *testing.T) {
 // Batch round 32, N1: a file under a directory the journal moved is held
 // with its directory; N2: a file reached through a linked parent is kept.
 func TestAMovedDirectoryHoldsItsChildrenAndALinkedParentIsKept(t *testing.T) {
+	t.Parallel()
 	root, _ := archiveFixture(t)
 	old := filepath.Join(root, "old-reports")
 	if err := os.MkdirAll(old, 0o755); err != nil {
@@ -99,6 +102,7 @@ func TestAMovedDirectoryHoldsItsChildrenAndALinkedParentIsKept(t *testing.T) {
 // Batch round 32, N3: before the first commit the archive is refused and
 // nothing moves, since the move could not be recorded.
 func TestAnUnrecordableArchiveMovesNothing(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if out, err := exec.Command("git", "-C", root, "init", "-q").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)

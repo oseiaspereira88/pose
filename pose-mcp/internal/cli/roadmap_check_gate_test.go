@@ -31,6 +31,7 @@ func roadmapGateFixture(t *testing.T, criterion string) string {
 }
 
 func TestRoadmapCheckEvaluatesCriteriaWithoutDeliveryProfiles(t *testing.T) {
+	t.Parallel()
 	root := roadmapGateFixture(t, "C1: surface:dashboard check:web-reachability evidence:e2e")
 
 	out, errOut, code := runCLI(t, root, "roadmap-check", "alpha", "--json")
@@ -66,6 +67,7 @@ func TestRoadmapCheckEvaluatesCriteriaWithoutDeliveryProfiles(t *testing.T) {
 // return was least defensible for: `manual-review:` resolves against a path,
 // and nothing about it depends on the profile index.
 func TestRoadmapCheckEvaluatesAManualReviewCriterion(t *testing.T) {
+	t.Parallel()
 	root := roadmapGateFixture(t, "C1: manual-review:../outside.md")
 
 	out, errOut, code := runCLI(t, root, "roadmap-check", "alpha", "--json")
@@ -81,6 +83,7 @@ func TestRoadmapCheckEvaluatesAManualReviewCriterion(t *testing.T) {
 // is a confined path has nothing against it, so a repository with no delivery
 // profiles is not newly blocked by this change.
 func TestRoadmapCheckStillPassesACriterionItCanSatisfy(t *testing.T) {
+	t.Parallel()
 	root := roadmapGateFixture(t, "C1: manual-review:docs/review.md")
 	mustWrite(t, filepath.Join(root, "docs", "review.md"), "# Review\n\nSigned off.\n")
 

@@ -19,6 +19,7 @@ import (
 // the criteria half was ever executed, so a regression in the tool half would
 // have been invisible — the check has two halves and the suite proved one.
 func TestDoctorReportsAnUnproducibleClassDemandedByATool(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "policy", "review.json"),
 		`{"schema_version":2,"enabled":true,"profiles":{"spec":"acme-spec-closeout@1"}}`)
@@ -44,6 +45,7 @@ func TestDoctorReportsAnUnproducibleClassDemandedByATool(t *testing.T) {
 // says ok when the roots resolve" was an assumption. A check that only ever
 // proves its warn is a check that could be reporting on nothing.
 func TestDoctorAcceptsArtifactRootsThatResolve(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, "src", "keep.txt"), "x\n")
 	mustWrite(t, filepath.Join(root, ".pose", "policy", "artifacts.json"),
@@ -69,6 +71,7 @@ func TestDoctorAcceptsArtifactRootsThatResolve(t *testing.T) {
 // went untested is the one that matters most: a configuration that exists and
 // points somewhere other than the native binary.
 func TestDoctorReportsAnMCPConfigThatIsNotTheNativeBinary(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".mcp.json"),
 		`{"mcpServers":{"pose":{"command":"npx","args":["-y","pose-mcp"]}}}`)
@@ -93,6 +96,7 @@ func TestDoctorReportsAnMCPConfigThatIsNotTheNativeBinary(t *testing.T) {
 // A misspelling now takes the default and the setting silently does nothing;
 // this is the finding that recovers it.
 func TestDoctorReportsReviewPolicyKeysTheEngineDoesNotRead(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "policy", "review.json"),
 		`{"schema_version":2,"enabled":true,"profiles":{"spec":"spec-closeout@1"},`+
@@ -128,6 +132,7 @@ func TestDoctorReportsReviewPolicyKeysTheEngineDoesNotRead(t *testing.T) {
 // a real key as unknown — the failure would look exactly like the misspelling
 // it is meant to catch.
 func TestKnownPolicyKeysComeFromTheStruct(t *testing.T) {
+	t.Parallel()
 	keys := posemodel.ReviewPolicyKnownKeys()
 	if len(keys) < 10 {
 		t.Fatalf("only %d keys derived, which suggests the reflection found nothing: %v", len(keys), keys)

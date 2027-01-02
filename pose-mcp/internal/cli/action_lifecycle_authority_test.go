@@ -15,6 +15,7 @@ import (
 )
 
 func TestActionLifecycleCLIRefusesLabelsAndPrintsOperationStatement(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	code, out := runPose(t, root, append(append([]string{}, openArgs...), "--apply", "--json")...)
 	if code != 0 {
@@ -59,6 +60,7 @@ func TestActionLifecycleCLIRefusesLabelsAndPrintsOperationStatement(t *testing.T
 }
 
 func TestActionLifecycleCLISupersessionPreservesPreviewIdentity(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	code, out := runPose(t, root, append(append([]string{}, openArgs...), "--apply", "--json")...)
 	if code != 0 {

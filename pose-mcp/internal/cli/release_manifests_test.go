@@ -31,6 +31,7 @@ func sampleChecksums() string {
 }
 
 func TestParseChecksumsValid(t *testing.T) {
+	t.Parallel()
 	sums, err := parseChecksums(sampleChecksums())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -44,6 +45,7 @@ func TestParseChecksumsValid(t *testing.T) {
 }
 
 func TestParseChecksumsIgnoresBlankLines(t *testing.T) {
+	t.Parallel()
 	raw := "\n" + sampleChecksums() + "\n\n"
 	sums, err := parseChecksums(raw)
 	if err != nil {
@@ -55,6 +57,7 @@ func TestParseChecksumsIgnoresBlankLines(t *testing.T) {
 }
 
 func TestParseChecksumsRejectsMalformedLine(t *testing.T) {
+	t.Parallel()
 	_, err := parseChecksums("not-a-valid-line\n")
 	if err == nil {
 		t.Fatal("expected error for malformed checksums line")
@@ -65,6 +68,7 @@ func TestParseChecksumsRejectsMalformedLine(t *testing.T) {
 }
 
 func TestHomebrewFormulaDeterministicContent(t *testing.T) {
+	t.Parallel()
 	sums, err := parseChecksums(sampleChecksums())
 	if err != nil {
 		t.Fatal(err)
@@ -99,6 +103,7 @@ func TestHomebrewFormulaDeterministicContent(t *testing.T) {
 }
 
 func TestHomebrewFormulaMissingChecksumFails(t *testing.T) {
+	t.Parallel()
 	sums, err := parseChecksums("")
 	if err != nil {
 		t.Fatal(err)
@@ -109,6 +114,7 @@ func TestHomebrewFormulaMissingChecksumFails(t *testing.T) {
 }
 
 func TestWinGetManifestsDeterministicContent(t *testing.T) {
+	t.Parallel()
 	sums, err := parseChecksums(sampleChecksums())
 	if err != nil {
 		t.Fatal(err)
@@ -149,6 +155,7 @@ func TestWinGetManifestsDeterministicContent(t *testing.T) {
 }
 
 func TestWinGetManifestsMissingChecksumFails(t *testing.T) {
+	t.Parallel()
 	sums, err := parseChecksums("")
 	if err != nil {
 		t.Fatal(err)
@@ -159,6 +166,7 @@ func TestWinGetManifestsMissingChecksumFails(t *testing.T) {
 }
 
 func TestCmdReleasePackageManifestsWritesFiles(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	checksumsPath := filepath.Join(dir, "checksums.txt")
 	if err := os.WriteFile(checksumsPath, []byte(sampleChecksums()), 0o644); err != nil {
@@ -186,6 +194,7 @@ func TestCmdReleasePackageManifestsWritesFiles(t *testing.T) {
 }
 
 func TestCmdReleasePackageManifestsRejectsMalformedVersion(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	checksumsPath := filepath.Join(dir, "checksums.txt")
 	if err := os.WriteFile(checksumsPath, []byte(sampleChecksums()), 0o644); err != nil {
@@ -202,6 +211,7 @@ func TestCmdReleasePackageManifestsRejectsMalformedVersion(t *testing.T) {
 }
 
 func TestCmdReleasePackageManifestsMissingChecksumsFile(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	var out, errB bytes.Buffer
 	code := cmdReleasePackageManifests([]string{"--version", "1.2.3", "--checksums", filepath.Join(dir, "missing.txt"), "--out", filepath.Join(dir, "out")}, &out, &errB)
@@ -211,6 +221,7 @@ func TestCmdReleasePackageManifestsMissingChecksumsFile(t *testing.T) {
 }
 
 func TestCmdReleasePackageManifestsUsageError(t *testing.T) {
+	t.Parallel()
 	var out, errB bytes.Buffer
 	code := cmdReleasePackageManifests(nil, &out, &errB)
 	if code != 2 {

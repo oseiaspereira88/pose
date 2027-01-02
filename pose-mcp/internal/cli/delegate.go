@@ -64,6 +64,8 @@ var commonDelegateFlags = []string{"--agent", "--access", "--label", "--lead", "
 func tr(english, portuguese string) string { return cliText(cliLocaleValue(), english, portuguese) }
 
 type delegateFlags struct {
+	// dir is where the caller stands: a detached run starts there.
+	dir                                          string
 	reviewClaim                                  string
 	agent, access, label, lead, reason, noteFile string
 	group                                        string
@@ -82,6 +84,22 @@ type delegateFlags struct {
 	lines                     int
 	waitMax, timeout, refresh time.Duration
 	positional                []string
+}
+
+// placeDelegateFiles reads the file and directory arguments from where the
+// caller stands; a task without --cd runs there.
+func (inv Invocation) placeDelegateFiles(f *delegateFlags) {
+	f.dir = inv.Dir
+	f.noteFile, f.cd = inv.path(f.noteFile), inv.path(f.cd)
+	if f.promptFile != "-" {
+		f.promptFile = inv.path(f.promptFile)
+	}
+	if f.cd == "" && inv.Dir != "." {
+		f.cd = inv.Dir
+	}
+	for i := range f.addDirs {
+		f.addDirs[i] = inv.path(f.addDirs[i])
+	}
 }
 
 // parseDelegateFlags reads the common flags and the extra ones a subcommand
@@ -228,7 +246,7 @@ func parseDelegateFlags(args []string, extra ...string) (delegateFlags, string) 
 	return f, ""
 }
 
-func cmdDelegate(root string, args []string, stdout, stderr io.Writer) int {
+func (inv Invocation) cmdDelegate(root string, args []string, stdout, stderr io.Writer) int {
 	if log := ownedSupervisorLog(stdout, stderr); log != nil {
 		defer log.finish()
 		stdout, stderr = log, log
@@ -247,13 +265,13 @@ func cmdDelegate(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	switch sub {
 	case posemodel.DelegationPurposeReview, posemodel.DelegationPurposeAdjudicate, posemodel.DelegationPurposeSmoke:
-		return cmdDelegatePurpose(root, sub, rest, stdout, stderr)
+		return inv.cmdDelegatePurpose(root, sub, rest, stdout, stderr)
 	case posemodel.DelegationPurposeTask:
-		return cmdDelegateTask(root, rest, stdout, stderr)
+		return inv.cmdDelegateTask(root, rest, stdout, stderr)
 	case "ls":
 		return cmdDelegateLs(root, rest, stdout, stderr)
 	case "resume":
-		return cmdDelegateResume(root, rest, stdout, stderr)
+		return inv.cmdDelegateResume(root, rest, stdout, stderr)
 	case "cancel":
 		return cmdDelegateCancel(root, rest, stdout, stderr)
 	case "agents":
@@ -263,7 +281,7 @@ func cmdDelegate(root string, args []string, stdout, stderr io.Writer) int {
 	case "watch":
 		return cmdDelegateWatch(root, rest, stdout, stderr)
 	case "handoff":
-		return cmdDelegateHandoff(root, rest, stdout, stderr)
+		return inv.cmdDelegateHandoff(root, rest, stdout, stderr)
 	}
 	return delegateUsage(stdout, stderr, rest, sub, tr("unknown subcommand", "subcomando desconhecido")+"\n"+tr("Usage: ", "Uso: ")+delegateUsageText)
 }
@@ -541,8 +559,9 @@ func waitForRoute(ctx context.Context, stderr io.Writer, record *posemodel.Deleg
 	}
 }
 
-func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.Writer) int {
+func (inv Invocation) cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.Writer) int {
 	f, problem := parseDelegateFlags(args, "--queue-claim", "--reason", "--note-file", "--detach", "--request", "--group", "--batch-head", "--independence")
+	inv.placeDelegateFiles(&f)
 	if problem != "" {
 		return delegateUsage(stdout, stderr, args, purpose, problem)
 	}
@@ -1420,8 +1439,9 @@ func resumeTarget(attempt posemodel.DelegationAttempt, ref string) (string, erro
 		"o run mais recente da tentativa "+attempt.AttemptID+" está "+latest.Status+", não interrompido"))
 }
 
-func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int {
+func (inv Invocation) cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int {
 	f, problem := parseDelegateFlags(args, "--wait-until-reset", "--prompt", "--detach")
+	inv.placeDelegateFiles(&f)
 	if problem != "" {
 		return delegateUsage(stdout, stderr, args, "resume", problem+"\n"+tr("Usage: ", "Uso: ")+"pose delegate resume <run> [--wait-until-reset[=<max>]] [--prompt <file|->] [--detach] [--dry-run] [--json]")
 	}

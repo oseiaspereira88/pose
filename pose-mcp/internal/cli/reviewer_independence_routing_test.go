@@ -16,6 +16,7 @@ import (
 // pose settings, --independence only raises it, and routing descends from
 // it one level at a time to the floor.
 func TestIndependenceDefaultAndOptIn(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	os.MkdirAll(instPath(root, "policy"), 0o755)
 	plan := posemodel.ReviewBundlePlan{ReviewerFloor: settingapi.ReviewerLevelModel, Independence: "different-actor"}
@@ -93,6 +94,7 @@ func TestTheIndependenceDefaultIsRefusedBelowTheFloor(t *testing.T) {
 // Spec pose-reviewer-independence-levels R6: pose delegate agents --json
 // states the levels, the default and the level each agent reaches.
 func TestAgentsShowTheLevels(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(`"other": {"vendor": "openai", "model": "gpt", "cli": "sh", "commands": {"read": ["sh"]}}`,
 		`"sibling": {"vendor": "anthropic", "model": "sonnet", "cli": "sh", "commands": {"read": ["sh"]}}`))
@@ -130,6 +132,7 @@ func TestAgentsShowTheLevels(t *testing.T) {
 // Batch round 24, F4: a wait at the stronger level does not stop routing from
 // descending to a weaker permitted level with an agent available now.
 func TestAWaitDoesNotHideAnAvailableWeakerLevel(t *testing.T) {
+	t.Parallel()
 	plan := posemodel.ReviewBundlePlan{ReviewerFloor: settingapi.ReviewerLevelModel, Independence: "different-actor"}
 	policy := posemodel.DelegationPolicy{SchemaVersion: 2, Agents: map[string]posemodel.DelegationAgent{
 		"codex":  {Vendor: "openai", Model: "gpt"},
@@ -155,6 +158,7 @@ func TestAWaitDoesNotHideAnAvailableWeakerLevel(t *testing.T) {
 // Batch round 24, F3: an agent named with --agent is held to the floor and
 // the opt-in as a routed one is.
 func TestANamedAgentIsHeldToTheFloor(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	os.MkdirAll(instPath(root, "policy"), 0o755)
 	policy := posemodel.DelegationPolicy{SchemaVersion: 2, Agents: map[string]posemodel.DelegationAgent{
@@ -181,6 +185,7 @@ func TestANamedAgentIsHeldToTheFloor(t *testing.T) {
 // Batch round 24, F7: agents reports the effective floor, legacy
 // independence included, and bundle --explain the level each agent reaches.
 func TestTheLevelsReportTheEffectiveFloorAndEachAgent(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", `{"schema_version":2,"enabled":true,"adopted_at":"2026-08-02","profiles":{"spec":"spec-closeout@1"},"review_bundles":true,"review_bundles_adopted_at":"2026-08-14","delegated_review":true,"authority_project":"proj.levels","authority_audience":"levels-audience","trusted_attestation_issuers":["levels-issuer#sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"reviewer_independence":{"spec":"same-actor-separate-execution"}}`)
 	doc, err := reviewerLevelsDoc(posemodel.ReviewSettingsFor(root, nil))
@@ -210,6 +215,8 @@ func TestTheLevelsReportTheEffectiveFloorAndEachAgent(t *testing.T) {
 // Batch round 26, N37: an explicit --independence binds a dispatch where
 // delegated proof is not required too.
 func TestAnExplicitIndependenceIsEnforcedWithoutDelegatedProof(t *testing.T) {
+	// Sealed by no known session.
+	t.Setenv("CODEX_THREAD_ID", "")
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(siblingAgent))
 	code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--agent", "sibling", "--lead", "test/s-9", "--independence", "vendor")
@@ -221,6 +228,7 @@ func TestAnExplicitIndependenceIsEnforcedWithoutDelegatedProof(t *testing.T) {
 // Batch round 26, N31: at the session level an agent of the same model
 // available now is routed before a wait for another agent's reset.
 func TestTheSessionTierRoutesAnAvailableAgentBeforeWaiting(t *testing.T) {
+	t.Parallel()
 	plan := posemodel.ReviewBundlePlan{ReviewerFloor: settingapi.ReviewerLevelSession}
 	policy := posemodel.DelegationPolicy{SchemaVersion: 2, Agents: map[string]posemodel.DelegationAgent{
 		"codex": {Vendor: "openai", Model: "gpt"},
@@ -258,6 +266,7 @@ func TestTheSessionTierRoutesAnAvailableAgentBeforeWaiting(t *testing.T) {
 // as its floor even after the project default rose above it; the default
 // still leads the preference.
 func TestAHandoffKeepsThePredecessorsAcceptedFloor(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	os.MkdirAll(instPath(root, "policy"), 0o755)
 	plan := posemodel.ReviewBundlePlan{ReviewerFloor: settingapi.ReviewerLevelSession}
@@ -274,6 +283,7 @@ func TestAHandoffKeepsThePredecessorsAcceptedFloor(t *testing.T) {
 // without adopted delegated proof or an opt-in, so the legacy fallback
 // cannot take a same-model agent.
 func TestALegacyDifferentActorPlanIsRoutedByLevel(t *testing.T) {
+	t.Parallel()
 	if !routingEnforced(false, "", posemodel.ReviewBundlePlan{Independence: "different-actor"}) {
 		t.Fatal("N508: a different-actor plan bypassed level routing")
 	}
@@ -305,6 +315,7 @@ func TestEveryAgentRowCarriesAReviewerLevel(t *testing.T) {
 // Batch round 32, N903: a bare --lead vendor takes routing.lead_models, as
 // sealing does, so another model of that vendor is shown at model level.
 func TestABareLeadVendorTakesItsConfiguredModel(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, `{"schema_version": 2, "agents": {"other": {"vendor": "claude", "model": "sonnet", "cli": "sh", "commands": {"read": ["sh"]}}}, "purposes": {"review": {"max_runs_per_bundle": 5}}, "routing": {"lead_models": {"claude": "opus"}}}`)
 	_, out := runPose(t, root, "delegate", "agents", "--json", "--lead", "claude")
@@ -316,6 +327,7 @@ func TestABareLeadVendorTakesItsConfiguredModel(t *testing.T) {
 // Batch round 34, N1104: a review policy that cannot be read is said by
 // agents --json, which fails, rather than leaving the levels out.
 func TestAgentsSayLevelsThatCannotBeRead(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(`"other": {"vendor": "openai", "model": "gpt", "cli": "sh", "commands": {"read": ["sh"]}}`))
 	if err := os.WriteFile(instPath(root, "policy/review.json"), []byte("{not json"), 0o644); err != nil {

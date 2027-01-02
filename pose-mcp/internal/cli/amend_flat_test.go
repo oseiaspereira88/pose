@@ -12,6 +12,7 @@ import (
 // Spec pose-flat-spec-amendments: a flat dated spec amends exactly like a
 // folder spec, with its own journal, and folder journals are untouched.
 func TestAmendWorksForFlatSpecsWithAJournalPerSpec(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	specs := filepath.Join(root, ".pose", "specs")
 	flatA := filepath.Join(specs, "2026-10-04-amended.md")
@@ -61,6 +62,7 @@ func TestAmendWorksForFlatSpecsWithAJournalPerSpec(t *testing.T) {
 }
 
 func TestSpecFormatMigrationCarriesAFlatJournal(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	specs := filepath.Join(root, ".pose", "specs")
 	mustWrite(t, filepath.Join(specs, "2026-10-04-amended.md"), amendSpec)
@@ -68,9 +70,9 @@ func TestSpecFormatMigrationCarriesAFlatJournal(t *testing.T) {
 		t.Fatalf("baseline exit=%d: %s", code, out)
 	}
 	var out, errB bytes.Buffer
-	inDir(t, root, func() {
-		Main([]string{"spec-format", "migrate", "amended", "--format", "folder", "--json"}, &out, &errB)
-	})
+
+	invocationIn(root).Main([]string{"spec-format", "migrate", "amended", "--format", "folder", "--json"}, &out, &errB)
+
 	var items []SpecMigrationItem
 	if err := json.Unmarshal(out.Bytes(), &items); err != nil || len(items) != 1 || !items[0].HasCompanion {
 		t.Fatalf("migration did not see the flat journal as a companion: %v %s %s", err, out.String(), errB.String())

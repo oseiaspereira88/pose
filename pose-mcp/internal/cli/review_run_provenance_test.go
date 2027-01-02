@@ -17,14 +17,9 @@ import (
 // issuer fixture-executor pinned.
 func cliProvenanceInstance(t *testing.T, policies ...func(root, draftPath string)) (root, draftPath, bundleID string) {
 	t.Helper()
-	t.Setenv("POSE_ISSUER_HOME", filepath.Join(t.TempDir(), "issuers"))
-	key, e := posemodel.CreateIssuerKey("", "fixture-executor", time.Now())
-	if e != nil {
-		t.Fatal(e)
-	}
 	draftPath = filepath.Join(t.TempDir(), "draft.txt")
 	root = dispatchInstanceWith(t, func(root string, git func(...string) string) {
-		policy := map[string]any{"schema_version": 2, "enabled": true, "adopted_at": "2026-08-02", "profiles": map[string]string{"spec": "spec-closeout@1"}, "review_bundles": true, "review_bundles_adopted_at": "2026-08-14", "delegated_review": true, "component_aware": true, "component_aware_adopted_at": "2026-08-13", "unmapped_component_behavior": "warning", "reviewer_independence": map[string]string{"spec": "different-actor"}, "identity_assurance": map[string]string{"spec": "verified"}, "authority_project": "proj.fixture", "authority_audience": "fixture-audience", "trusted_attestation_issuers": []string{key.Pin()}}
+		policy := map[string]any{"schema_version": 2, "enabled": true, "adopted_at": "2026-08-02", "profiles": map[string]string{"spec": "spec-closeout@1"}, "review_bundles": true, "review_bundles_adopted_at": "2026-08-14", "delegated_review": true, "component_aware": true, "component_aware_adopted_at": "2026-08-13", "unmapped_component_behavior": "warning", "reviewer_independence": map[string]string{"spec": "different-actor"}, "identity_assurance": map[string]string{"spec": "verified"}, "authority_project": "proj.fixture", "authority_audience": "fixture-audience", "trusted_attestation_issuers": []string{fixtureIssuerKey.Pin()}}
 		raw, _ := json.Marshal(policy)
 		writeCloseoutCLIFile(t, root, ".pose/policy/review.json", string(raw))
 		reviewers := posemodel.ReviewersPolicy{SchemaVersion: 1, Provenance: &posemodel.ReviewRunProvenancePolicy{Trust: "executor-attested", Implementation: posemodel.ModelIdentity{Principal: "agent:implementer", Execution: "implementation-fixture", Vendor: "openai", Model: "implementation-model"}}, Adapters: map[string]posemodel.ReviewerAdapter{"fake": {Executor: "agent:reviewer", Command: []string{"sh", "-c", "cat >/dev/null; cat '" + draftPath + "'"}, Vendor: "openai", Model: "review-model"}}}
@@ -41,7 +36,6 @@ func cliProvenanceInstance(t *testing.T, policies ...func(root, draftPath string
 	// R3, R4). Seal instants have a resolution of a second; the reseal waits
 	// for the next one so the declared bundle is the newer.
 	time.Sleep(time.Until(time.Now().Truncate(time.Second).Add(time.Second)))
-	t.Setenv("CODEX_THREAD_ID", "implementation-fixture")
 	if code, out := runPose(t, root, "review", "bundle", "spec:alpha", "--seal", "--lead", "openai/implementation-model"); code != 0 || !strings.Contains(out, "review_bundle.implementation=openai/implementation-model (declared)") {
 		t.Fatal(code, out)
 	}
@@ -75,6 +69,7 @@ func cliRunProvenanceFixture(t *testing.T) (string, posemodel.ProjectRead, posem
 	return root, s, runs[0], proof
 }
 func TestRunProvenanceCLIProofAndAttestation(t *testing.T) {
+	t.Parallel()
 	root, s, run, proof := cliRunProvenanceFixture(t)
 	if code, out := runPose(t, root, "review", "run-proof", run.RunID, proof.ProofID, "--json"); code != 0 || !strings.Contains(out, "machine-attested") || !strings.Contains(out, "executor-declaration-not-independent-vendor-receipt") {
 		t.Fatal(code, out)
@@ -108,6 +103,7 @@ func TestRunProvenanceCLIProofAndAttestation(t *testing.T) {
 	}
 }
 func TestRunProvenanceCLIPrefixCannotReplaceProof(t *testing.T) {
+	t.Parallel()
 	root, s, run, _ := cliRunProvenanceFixture(t)
 	args := []string{"review", "attest", run.BundleID, "--reviewer", "agent:independent-prefix-only", "--decision", "approved", "--criterion", "correctness|passed|integration:val-alpha|fixture reviewer checked the sealed subject and found no defect", "--evidence", "integration:val-alpha", "--apply"}
 	args = appendRunProvenanceTools(t, s, run.BundleID, "agent:independent-prefix-only", args)

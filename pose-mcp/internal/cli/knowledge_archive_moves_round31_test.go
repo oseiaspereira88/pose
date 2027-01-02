@@ -33,6 +33,7 @@ func archiveFixture(t *testing.T) (root, note string) {
 // Batch round 31, Overwrite: archiving under a name the archive already
 // holds is refused, and both versions survive.
 func TestArchivingNeverReplacesAnArchivedFile(t *testing.T) {
+	t.Parallel()
 	root, note := archiveFixture(t)
 	prior := filepath.Join(root, ".pose", "knowledge", "archive", "2020-01-01-note-old.md")
 	os.WriteFile(prior, []byte("prior archive\n"), 0o644)
@@ -51,6 +52,7 @@ func TestArchivingNeverReplacesAnArchivedFile(t *testing.T) {
 // Batch round 31, Escape: an archive directory that is a link out of the
 // project takes no file outside it.
 func TestALinkedArchiveDirectoryTakesNothingOut(t *testing.T) {
+	t.Parallel()
 	root, note := archiveFixture(t)
 	outside := t.TempDir()
 	archive := filepath.Join(root, ".pose", "knowledge", "archive")
@@ -71,6 +73,7 @@ func TestALinkedArchiveDirectoryTakesNothingOut(t *testing.T) {
 // Batch round 31, Chain: a file archived and then moved with its directory
 // is still the destination of the recorded path.
 func TestAnArchivedFileMovedWithItsDirectoryIsKept(t *testing.T) {
+	t.Parallel()
 	root, _ := archiveFixture(t)
 	var out, errOut bytes.Buffer
 	if code := cmdKnowledgeHousekeeping(root, []string{"archive-expired", "--apply"}, &out, &errOut); code != 0 {
@@ -91,6 +94,7 @@ func TestAnArchivedFileMovedWithItsDirectoryIsKept(t *testing.T) {
 // Batch round 31, Race: a purge waits for an archive move under way, so it
 // never removes a file whose journal entry is not written yet.
 func TestAPurgeWaitsForTheArchiveLock(t *testing.T) {
+	t.Parallel()
 	root, _ := archiveFixture(t)
 	victim := filepath.Join(root, ".pose", "knowledge", "archive", "x.md")
 	os.WriteFile(victim, []byte("x"), 0o644)
@@ -120,6 +124,7 @@ func TestAPurgeWaitsForTheArchiveLock(t *testing.T) {
 
 // Batch round 31, Race: an archive move waits for the lock a purge holds.
 func TestAnArchiveMoveWaitsForTheArchiveLock(t *testing.T) {
+	t.Parallel()
 	root, note := archiveFixture(t)
 	release, err := lockKnowledgeArchive(root)
 	if err != nil {

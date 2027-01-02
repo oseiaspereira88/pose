@@ -31,15 +31,15 @@ func freshAttention(t *testing.T, repo string) map[string]any {
 	var doc struct {
 		Attention map[string]any `json:"attention"`
 	}
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"state", "--attention", "--json"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"state", "--attention", "--json"}, &out, &errB); code != 0 {
 			t.Fatalf("state --attention exit=%d err=%s", code, errB.String())
 		}
 		if err := json.Unmarshal(out.Bytes(), &doc); err != nil {
 			t.Fatalf("invalid JSON: %v\n%s", err, out.String())
 		}
-	})
+	}
 	return doc.Attention
 }
 
@@ -57,9 +57,9 @@ func TestFreshInstallHealthDoctorReportsNoWarning(t *testing.T) {
 			t.Errorf("%s is not reported as a next step with its command: found=%v %+v", check, ok, f)
 		}
 	}
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
 			t.Fatalf("doctor exit=%d", code)
 		}
 		var report struct {
@@ -71,11 +71,11 @@ func TestFreshInstallHealthDoctorReportsNoWarning(t *testing.T) {
 			t.Fatalf("doctor JSON does not carry the next-step count: %+v", report)
 		}
 		out.Reset()
-		Main([]string{"doctor"}, &out, &errB)
+		invocationIn(repo).Main([]string{"doctor"}, &out, &errB)
 		if !strings.Contains(out.String(), "next step(s)") || !strings.Contains(out.String(), "[→] hooks.pre-commit") {
 			t.Fatalf("the text report does not list next steps apart:\n%s", out.String())
 		}
-	})
+	}
 }
 
 func TestFreshInstallHealthAttentionCoverageIsComplete(t *testing.T) {
@@ -141,6 +141,7 @@ func TestFreshInstallHealthRoadmapProfilesNeedARoadmap(t *testing.T) {
 }
 
 func TestShippedStackChecksDeclareTheirEvidenceClass(t *testing.T) {
+	t.Parallel()
 	raw, ok := distpolicy.NeutralIndexTemplates()[".pose/indexes/validation-matrix.json"]
 	if !ok {
 		t.Fatal("the shipped validation matrix template is missing")

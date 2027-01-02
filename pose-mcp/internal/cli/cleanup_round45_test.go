@@ -11,6 +11,7 @@ import (
 // concurrent recovery that reads it as an interrupted cleanup's never
 // takes it down.
 func TestAFenceHeldByAnotherCleanupIsNotTakenDown(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	original := filepath.Join(dir, "runtime", "worktree")
 	held := filepath.Join(dir, "aside", "worktree")
@@ -40,6 +41,7 @@ func TestAFenceHeldByAnotherCleanupIsNotTakenDown(t *testing.T) {
 // a parent replaced by a link: a fence of the same text behind the link,
 // elsewhere, stays.
 func TestAFenceRecoveryIsNotFollowedThroughALinkedParent(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("a directory symlink needs privileges on Windows")
 	}

@@ -9,6 +9,7 @@ import (
 // Batch round 27, N902: a triage record is read as a bounded regular file,
 // never through a link.
 func TestATriageRecordIsReadAsABoundedRegularFile(t *testing.T) {
+	t.Parallel()
 	wt := t.TempDir()
 	write := func(rel string, n int) {
 		path := filepath.Join(wt, rel)

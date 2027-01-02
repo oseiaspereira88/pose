@@ -55,7 +55,7 @@ type cleanupRegistration struct {
 	Reason string `json:"reason"`
 }
 
-func cmdCleanup(args []string, stdout, stderr io.Writer) int {
+func (inv Invocation) cmdCleanup(args []string, stdout, stderr io.Writer) int {
 	locale := cliLocaleValue()
 	text := func(english, portuguese string) string { return cliText(locale, english, portuguese) }
 	jsonOut, apply := false, false
@@ -76,7 +76,7 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	report := cleanupReport{Applied: apply}
-	root, rootErr := projectRoot()
+	root, rootErr := inv.projectRoot()
 	// Outside Git the project root falls back to the working directory:
 	// there is no registration to check, so none is listed or pruned
 	// (batch round 33, reclaims N12). Only a directory Git says is no

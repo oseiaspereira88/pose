@@ -13,6 +13,7 @@ import (
 // Batch round 30, N6: the open-batch lookup looks at every record: one that
 // does not read, or a FIFO, hides no open batch after it and stalls nothing.
 func TestTheOpenBatchLookupSeesPastABadRecord(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	dir, err := batchGitDir(root)
 	if err != nil {

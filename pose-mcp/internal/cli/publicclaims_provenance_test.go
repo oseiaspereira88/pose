@@ -83,6 +83,7 @@ func claimsProvenance(t *testing.T, root string) publicVersionProvenance {
 }
 
 func TestPublicClaimsReportsAPreparedCandidateAsPreparedNeverPublished(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"README.md","version_claims":"current-only"}`)
 	writeSurface(t, root, "README.md", "POSE 1.7.10\n")
@@ -104,6 +105,7 @@ func TestPublicClaimsReportsAPreparedCandidateAsPreparedNeverPublished(t *testin
 }
 
 func TestPublicClaimsWithoutRetainedPublicationEvidenceSaysUnproven(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"README.md","version_claims":"current-only"}`)
 	writeSurface(t, root, "README.md", "POSE 1.7.10\n")
@@ -119,6 +121,7 @@ func TestPublicClaimsWithoutRetainedPublicationEvidenceSaysUnproven(t *testing.T
 }
 
 func TestPublicClaimsRejectsAPublicationWithLifecycleGaps(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"README.md","version_claims":"current-only"}`)
 	writeSurface(t, root, "README.md", "POSE 1.7.10\n")

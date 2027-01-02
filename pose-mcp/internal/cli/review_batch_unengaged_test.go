@@ -14,6 +14,7 @@ import (
 // then fails; a reviewer that ran a tool and still gave no draft is not
 // dispatched again.
 func TestAnUnengagedRunIsDispatchedAgain(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name     string
 		tool     bool
@@ -101,6 +102,7 @@ func TestAnUnengagedRunIsDispatchedAgain(t *testing.T) {
 // Batch round 23, F1: a run the batch did not save, that sent its member
 // back, leaves the member to dispatch in the same batch run.
 func TestARecoveredUnengagedRunIsDispatchedAgain(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	counter := filepath.Join(t.TempDir(), "count")
 	lines := []string{`{"type":"thread.started","thread_id":"refusing-sess"}`, `{"type":"turn.started"}`, `{"type":"item.completed","item":{"id":"i2","type":"agent_message","text":"I cannot complete this review."}}`, `{"type":"turn.completed","usage":{"input_tokens":1,"cached_input_tokens":0,"output_tokens":1,"reasoning_output_tokens":0}}`}

@@ -11,6 +11,7 @@ import (
 // Batch round 26, N9WinningName: an instance's declared name is the one its
 // docs carry when the install is not given another, as its id already was.
 func TestInstallTakesTheDeclaredProjectName(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	if err := os.MkdirAll(filepath.Join(repo, ".pose"), 0o755); err != nil {
 		t.Fatal(err)
@@ -34,6 +35,7 @@ func TestInstallTakesTheDeclaredProjectName(t *testing.T) {
 // forced reinstall without --project-name: the id stem never replaces the
 // name recovered from the instance's docs.
 func TestAReinstallKeepsTheRecoveredName(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := cmdInstall([]string{repo, "--skip-mcp", "--project-name", "Data_Platform"}, &out, &errB); code != 0 {

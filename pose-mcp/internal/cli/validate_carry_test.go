@@ -128,6 +128,7 @@ func (f *carryFixture) baseline() string {
 }
 
 func TestCarryRunsOnlyTheChangedModule(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	base := f.baseline()
 	f.write("a/changed.go", "package a\n")
@@ -157,6 +158,7 @@ func TestCarryRunsOnlyTheChangedModule(t *testing.T) {
 }
 
 func TestCarryKeepsTheOriginalHeadAcrossChainedCarries(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	base := f.baseline()
 	f.write("a/one.go", "package a\n")
@@ -174,6 +176,7 @@ func TestCarryKeepsTheOriginalHeadAcrossChainedCarries(t *testing.T) {
 }
 
 func TestCarryKeepsACarriedFailureAFailure(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.write("b/fail", "x\n")
 	f.commit("b fails")
@@ -190,6 +193,7 @@ func TestCarryKeepsACarriedFailureAFailure(t *testing.T) {
 }
 
 func TestCarryFallsBackToAFullRun(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name   string
 		mutate func(f *carryFixture)
@@ -243,6 +247,7 @@ func TestCarryFallsBackToAFullRun(t *testing.T) {
 }
 
 func TestCarryRootChangeRunsEverythingUnlessSelfContained(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.baseline()
 	f.write("root.txt", "edited\n")
@@ -266,6 +271,7 @@ func TestCarryRootChangeRunsEverythingUnlessSelfContained(t *testing.T) {
 }
 
 func TestChangedScopeHonoursSelfContainedModules(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true}}}`)
 	f.write("root.txt", "edited\n")
 	_, out := runValidate(t, f.root, "--changed-from", "HEAD", "--explain")
@@ -275,6 +281,7 @@ func TestChangedScopeHonoursSelfContainedModules(t *testing.T) {
 }
 
 func TestCarryRecordFileIsNotAChange(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.baseline()
 	_, _, run := f.validate("--carry")
@@ -284,6 +291,7 @@ func TestCarryRecordFileIsNotAChange(t *testing.T) {
 }
 
 func TestCarrySelectsAModuleWithoutAPriorResult(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.baseline()
 	raw, _ := os.ReadFile(filepath.Join(f.root, carryResults))
@@ -310,6 +318,7 @@ func TestCarrySelectsAModuleWithoutAPriorResult(t *testing.T) {
 }
 
 func TestCarryRefusesAFilteredBase(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	if code, out, _ := f.validate("--module", "a"); code != 0 {
 		t.Fatalf("exit=%d %s", code, out)
@@ -322,6 +331,7 @@ func TestCarryRefusesAFilteredBase(t *testing.T) {
 }
 
 func TestCarryRefusesIncompatibleFlags(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	for _, extra := range [][]string{{"--module", "a"}, {"--stack", "go"}, {"--changed-from", "HEAD"}} {
 		args := append([]string{"--carry"}, extra...)
@@ -335,6 +345,7 @@ func TestCarryRefusesIncompatibleFlags(t *testing.T) {
 }
 
 func TestCarryIgnoresDerivedAdministrativeRecords(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.baseline()
 	f.write(".pose/indexes/generation.json", "{\"generation\":2}\n")
@@ -356,6 +367,7 @@ func TestCarryIgnoresDerivedAdministrativeRecords(t *testing.T) {
 // A pass recorded over an uncommitted fix proves nothing about the committed
 // head; once the fix is dropped it must not be carried (review round 1, F1).
 func TestCarryRefusesABaseThatValidatedADirtyWorkingCopy(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.write("b/fail", "x\n")
 	f.commit("b fails")
@@ -379,6 +391,7 @@ func TestCarryRefusesABaseThatValidatedADirtyWorkingCopy(t *testing.T) {
 
 // A rename names its source module too (review round 2, N1).
 func TestCarrySelectsBothSidesOfARename(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.write("a/data.txt", "data\n")
 	f.commit("a data")
@@ -396,6 +409,7 @@ func TestCarrySelectsBothSidesOfARename(t *testing.T) {
 
 // Names Git would quote keep their owner (review round 2, N3).
 func TestCarryKeepsTheOwnerOfAQuotedName(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"a":{"selfContained":true},"b":{"selfContained":true}}}`)
 	f.baseline()
 	f.write("a/naïve \"name\".txt", "x\n")
@@ -412,6 +426,7 @@ func TestCarryKeepsTheOwnerOfAQuotedName(t *testing.T) {
 // A root module owns root files even when it declares itself self-contained
 // (review round 2, N2).
 func TestCarryRootModuleOwnsRootFiles(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{".":{"selfContained":true},"a":{"selfContained":true},"b":{"selfContained":true}}}`)
 	f.write("go.mod", "module root\n")
 	f.commit("root module")
@@ -430,6 +445,7 @@ func TestCarryRootModuleOwnsRootFiles(t *testing.T) {
 // A deleted dependency still selects its self-contained dependents (review
 // round 3, N5).
 func TestCarryDeletedDependencySelectsItsDependents(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":["a"]}}}`)
 	f.baseline()
 	f.git("rm", "-rq", "a")
@@ -446,6 +462,7 @@ func TestCarryDeletedDependencySelectsItsDependents(t *testing.T) {
 // Metadata that does not decode never narrows the selection (review round 3,
 // N6).
 func TestCarryRejectsUndecodableMetadata(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":"a"}}}`)
 	f.baseline()
 	f.write("a/changed.go", "package a\n")
@@ -478,6 +495,7 @@ func TestChangedScopeGitlinkAboveADependencySelectsItsDependents(t *testing.T) {
 // A dependency beneath a surviving module keeps its dependents selected after
 // it is deleted (review round 4, N7).
 func TestCarryDeletedNestedDependencySelectsItsDependents(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":["a/nested"]}}}`)
 	f.write("a/nested/go.mod", "module nested\n")
 	f.commit("nested module")
@@ -493,6 +511,7 @@ func TestCarryDeletedNestedDependencySelectsItsDependents(t *testing.T) {
 // A dependency on the project root is changed by any file once the root
 // module is gone (review round 4, N8).
 func TestCarryRootDependencyIsChangedByRootFiles(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"a":{"selfContained":true},"b":{"selfContained":true,"dependsOn":["."]}}}`)
 	f.baseline()
 	f.write("root.txt", "edited\n")
@@ -508,6 +527,7 @@ func TestCarryRootDependencyIsChangedByRootFiles(t *testing.T) {
 
 // A module reached through a symlink is never carried (review round 4, N9).
 func TestCarryRefusesModulesReachedThroughASymlink(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	if err := os.Symlink("a", filepath.Join(f.root, "alias")); err != nil {
 		t.Fatal(err)
@@ -527,6 +547,7 @@ func TestCarryRefusesModulesReachedThroughASymlink(t *testing.T) {
 // A run whose HEAD moved while checks ran did not validate its recorded head
 // (review round 4, N10).
 func TestValidateHeadMovingDuringTheRunIsNotClean(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	raw, _ := os.ReadFile(filepath.Join(f.root, ".pose/indexes/validation-matrix.json"))
 	commit := `git -C .. -c user.name=t -c user.email=t@t -c core.hooksPath=/dev/null commit -q --allow-empty -m moved`
@@ -540,6 +561,7 @@ func TestValidateHeadMovingDuringTheRunIsNotClean(t *testing.T) {
 
 // Every eligible dependency counts, whatever its order (review round 5, N11).
 func TestChangedScopeEvaluatesEveryDeclaredDependency(t *testing.T) {
+	t.Parallel()
 	for _, deps := range []string{`["a","."]`, `[".","a"]`} {
 		f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":`+deps+`}}}`)
 		f.write("a/nested/go.mod", "module nested\n")
@@ -555,6 +577,7 @@ func TestChangedScopeEvaluatesEveryDeclaredDependency(t *testing.T) {
 
 // A run whose HEAD moved binds no material (review round 5, N12).
 func TestValidateHeadMovingDuringTheRunBindsNoMaterial(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.write(".pose/specs/2026-11-23-carry-fixture.md", "---\nslug: carry-fixture\nstatus: in-progress\ncreated_at: 2026-11-23\n---\n\n# Spec: carry-fixture\n\n## 3. Technical Plan\n\n### Artifacts\n- created: a/feature.go\n")
 	f.write("a/feature.go", "package a\n")
@@ -582,6 +605,7 @@ func TestValidateHeadMovingDuringTheRunBindsNoMaterial(t *testing.T) {
 // Two modules on one physical directory alias each other (review round 5,
 // N13); a case alias cannot be made on this filesystem, so stat is faked.
 func TestCarryRefusesModulesSharingADirectory(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	info, err := os.Stat(dir)
 	if err != nil {
@@ -604,6 +628,7 @@ func TestCarryRefusesModulesSharingADirectory(t *testing.T) {
 // Selection uses the head pinned before planning, not whatever HEAD is later
 // (review round 5, N14).
 func TestCarryPlansAgainstThePinnedHead(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.baseline()
 	pinned := f.git("rev-parse", "HEAD")
@@ -631,6 +656,7 @@ func TestCarryPlansAgainstThePinnedHead(t *testing.T) {
 // A discovered dependency above the changed module selects its dependents
 // (review round 6, N15), and so does a discovered root dependency.
 func TestChangedScopeDiscoveredAncestorDependencySelectsItsDependents(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":["a"]}}}`)
 	f.write("a/nested/go.mod", "module nested\n")
 	f.commit("nested module")
@@ -655,6 +681,7 @@ func TestChangedScopeDiscoveredAncestorDependencySelectsItsDependents(t *testing
 // A declared dependency reached through a symlink refuses the carry (review
 // round 6, N16).
 func TestCarryRefusesDependenciesReachedThroughASymlink(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":["link"]}}}`)
 	if err := os.Symlink("a", filepath.Join(f.root, "link")); err != nil {
 		t.Fatal(err)
@@ -672,6 +699,7 @@ func TestCarryRefusesDependenciesReachedThroughASymlink(t *testing.T) {
 // A symlink inside a module refuses the carry even when the dependency it
 // leads to is absent (review round 7, N17).
 func TestCarryRefusesASymlinkInsideAModule(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":["b/link/input"]}}}`)
 	f.write("a/input", "x\n")
 	if err := os.Symlink("../a", filepath.Join(f.root, "b", "link")); err != nil {
@@ -689,6 +717,7 @@ func TestCarryRefusesASymlinkInsideAModule(t *testing.T) {
 
 // Symlinks between paths no module owns do not block a carry.
 func TestCarryAllowsSymlinksBetweenUnownedPaths(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.write(".agents/skills/x/SKILL.md", "skill\n")
 	if err := os.MkdirAll(filepath.Join(f.root, ".claude", "skills"), 0o755); err != nil {
@@ -710,6 +739,7 @@ func TestCarryAllowsSymlinksBetweenUnownedPaths(t *testing.T) {
 // A case-folding filesystem refuses the carry (review round 7, N18); faked,
 // since this filesystem is case-sensitive.
 func TestCarryDetectsACaseInsensitiveFilesystem(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	info, err := os.Stat(dir)
 	if err != nil {
@@ -732,6 +762,7 @@ func TestCarryDetectsACaseInsensitiveFilesystem(t *testing.T) {
 
 // Two checks with one id never share a base result (review round 7, N19).
 func TestCarryRefusesDuplicateCheckIDs(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	raw, _ := os.ReadFile(filepath.Join(f.root, ".pose/indexes/validation-matrix.json"))
 	f.write(".pose/indexes/validation-matrix.json", strings.Replace(string(raw), `"stacks"`, `"moduleOverrides":{"b":{"checks":[{"name":"ok","program":"true","severity":"required","evidenceClass":"unit"}]}},"stacks"`, 1))
@@ -749,6 +780,7 @@ func TestCarryRefusesDuplicateCheckIDs(t *testing.T) {
 // A symlink inside a self-contained module that leads to a path no module owns
 // would hide that path's changes from the module (review round 7, N17).
 func TestCarryRefusesASymlinkFromAModuleToAnUnownedPath(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true}}}`)
 	f.write("shared/input", "x\n")
 	if err := os.Symlink("../shared", filepath.Join(f.root, "b", "shared")); err != nil {
@@ -775,6 +807,7 @@ func TestChangedScopeIgnoresSubmoduleHidingConfiguration(t *testing.T) {
 // Untracked material created while checks run means the run did not validate
 // its recorded head (review round 8, N21).
 func TestValidateUntrackedMaterialCreatedDuringTheRunIsNotClean(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	raw, _ := os.ReadFile(filepath.Join(f.root, ".pose/indexes/validation-matrix.json"))
 	f.write(".pose/indexes/validation-matrix.json", strings.Replace(string(raw), `"stacks"`, `"moduleOverrides":{"a":{"checks":[{"name":"writes","program":"sh","args":["-c","echo x > created.go"],"severity":"required","evidenceClass":"unit"}]}},"stacks"`, 1))
@@ -788,6 +821,7 @@ func TestValidateUntrackedMaterialCreatedDuringTheRunIsNotClean(t *testing.T) {
 // Symlinks inside a submodule are scanned at its recorded commit (review
 // round 8, N20).
 func TestCarryRefusesAnAliasingSymlinkInsideASubmodule(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":["sub/link/input"]}}}`)
 	sub := filepath.Join(f.root, "sub")
 	if err := os.MkdirAll(sub, 0o755); err != nil {
@@ -822,6 +856,7 @@ func TestCarryRefusesAnAliasingSymlinkInsideASubmodule(t *testing.T) {
 // A case-folded directory is detected inside a case-sensitive filesystem
 // (review round 8, N22); faked, since this filesystem does not fold.
 func TestCarryDetectsACaseFoldedDirectory(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "input"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
@@ -847,6 +882,7 @@ func TestCarryDetectsACaseFoldedDirectory(t *testing.T) {
 // An enclosing module is selected when a module nested in it changes (review
 // round 9, N25).
 func TestChangedScopeSelectsTheEnclosingModule(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.write("b/n/go.mod", "module n\n")
 	f.commit("nested module in b")
@@ -860,6 +896,7 @@ func TestChangedScopeSelectsTheEnclosingModule(t *testing.T) {
 
 // A gitlink inside a module is scanned too (review round 9, N24).
 func TestCarryScansAGitlinkInsideAModule(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	sub := filepath.Join(f.root, "b", "sub")
 	if err := os.MkdirAll(sub, 0o755); err != nil {
@@ -891,6 +928,7 @@ func TestCarryScansAGitlinkInsideAModule(t *testing.T) {
 // Case behaviour is probed on every directory up to the root (review round 9,
 // N26).
 func TestCarryRelevantDirsIncludeEveryAncestor(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, "shared", "a"), 0o755); err != nil {
 		t.Fatal(err)
@@ -912,6 +950,7 @@ func TestCarryRelevantDirsIncludeEveryAncestor(t *testing.T) {
 
 // The root module encloses every other module.
 func TestChangedScopeRootModuleEnclosesEveryModule(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.write("go.mod", "module root\n")
 	f.commit("root module")
@@ -925,6 +964,7 @@ func TestChangedScopeRootModuleEnclosesEveryModule(t *testing.T) {
 
 // An unusable entry does not end the case probe (review round 10, N27).
 func TestCarryCaseProbeSkipsUnusableEntries(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	if err := os.Symlink("../missing", filepath.Join(dir, "0-dangling")); err != nil {
 		t.Fatal(err)
@@ -958,6 +998,7 @@ func TestCarryCaseProbeSkipsUnusableEntries(t *testing.T) {
 // A dependency outside the repository refuses the carry (review round 10,
 // N28).
 func TestCarryRefusesDependenciesOutsideTheRepository(t *testing.T) {
+	t.Parallel()
 	for _, dep := range []string{"../shared/input", "/etc/shared"} {
 		f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":["`+dep+`"]}}}`)
 		f.baseline()
@@ -973,6 +1014,7 @@ func TestCarryRefusesDependenciesOutsideTheRepository(t *testing.T) {
 // A dependency that is not already clean refuses the carry (review round 11,
 // N30).
 func TestCarryRefusesUncleanDependencies(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":["unowned/link/../input"]}}}`)
 	f.baseline()
 	f.write("a/changed.go", "package a\n")
@@ -986,6 +1028,7 @@ func TestCarryRefusesUncleanDependencies(t *testing.T) {
 // Non-ASCII module or dependency paths refuse the carry (review round 11,
 // N32).
 func TestCarryRefusesNonASCIIPaths(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":["shared/café.txt"]}}}`)
 	f.baseline()
 	f.write("a/changed.go", "package a\n")
@@ -999,6 +1042,7 @@ func TestCarryRefusesNonASCIIPaths(t *testing.T) {
 // An index entry hiding edits from status means the run validated no known
 // tree, and refuses the carry (review round 11, N31).
 func TestCarryRefusesHiddenIndexEntries(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.write("b/input", "x\n")
 	f.commit("b input")
@@ -1021,6 +1065,7 @@ func TestCarryRefusesHiddenIndexEntries(t *testing.T) {
 // A dependency reached through an ignored symlink refuses the carry (review
 // round 12, N33).
 func TestCarryRefusesDependenciesThroughAnIgnoredSymlink(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":["link/input"]}}}`)
 	f.write(".gitignore", ".pose/transfers/.authority-transfer.lock\nlink\n")
 	f.commit("ignore link")
@@ -1039,6 +1084,7 @@ func TestCarryRefusesDependenciesThroughAnIgnoredSymlink(t *testing.T) {
 // HEAD moving away and back during a run is still movement (review round 12,
 // N34).
 func TestValidateHeadMovingAndReturningIsNotClean(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	raw, _ := os.ReadFile(filepath.Join(f.root, ".pose/indexes/validation-matrix.json"))
 	script := `git -C .. -c user.name=t -c user.email=t@t -c core.hooksPath=/dev/null commit -q --allow-empty -m moved && git -C .. reset -q --hard HEAD~1`
@@ -1053,6 +1099,7 @@ func TestValidateHeadMovingAndReturningIsNotClean(t *testing.T) {
 // The case probe ignores entries whose case swap is not a plain ASCII fold
 // (review round 12, N35).
 func TestCarryCaseProbeUsesOnlyASCIILetters(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	for _, name := range []string{"0bı", "a"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o644); err != nil {
@@ -1081,6 +1128,7 @@ func TestCarryCaseProbeUsesOnlyASCIILetters(t *testing.T) {
 // A mode change hidden by core.fileMode=false still makes the run unclean
 // (review round 13, N36).
 func TestValidateModeChangeHiddenByConfigurationIsNotClean(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.write("b/check.sh", "#!/bin/sh\nexit 0\n")
 	f.commit("non-executable script")
@@ -1097,6 +1145,7 @@ func TestValidateModeChangeHiddenByConfigurationIsNotClean(t *testing.T) {
 // An uninitialized submodule is not a clean base, and refuses the carry
 // (review round 13, N38).
 func TestValidateUninitializedSubmoduleIsNotClean(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	first := f.git("rev-parse", "HEAD")
 	f.git("update-index", "--add", "--cacheinfo", "160000,"+first+",b/data")
@@ -1121,6 +1170,7 @@ func TestValidateUninitializedSubmoduleIsNotClean(t *testing.T) {
 // A condition that holds only at the end of the run does not make it clean:
 // a hidden index entry cleared during the run (review round 14, N40).
 func TestValidateConditionClearedDuringTheRunIsNotClean(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.write("b/input", "x\n")
 	f.commit("b input")
@@ -1138,6 +1188,7 @@ func TestValidateConditionClearedDuringTheRunIsNotClean(t *testing.T) {
 // A submodule moved away and back while checks ran is movement (review round
 // 15, N43).
 func TestValidateSubmoduleMovingAndReturningIsNotClean(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	sub := filepath.Join(f.root, "b", "sub")
 	if err := os.MkdirAll(sub, 0o755); err != nil {
@@ -1169,6 +1220,7 @@ func TestValidateSubmoduleMovingAndReturningIsNotClean(t *testing.T) {
 // A run-level cancellation refuses the base even when no check recorded it
 // (review round 15, N45).
 func TestCarryRefusesABaseCancelledAtRunLevel(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.baseline()
 	raw, _ := os.ReadFile(filepath.Join(f.root, carryResults))
@@ -1187,6 +1239,7 @@ func TestCarryRefusesABaseCancelledAtRunLevel(t *testing.T) {
 // Working module metadata that differs from HEAD's refuses the carry (review
 // round 16, N46).
 func TestCarryRefusesWorkingMetadataThatDiffersFromHead(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":["a"]}}}`)
 	f.baseline()
 	f.write("a/changed.go", "package a\n")
@@ -1200,6 +1253,7 @@ func TestCarryRefusesWorkingMetadataThatDiffersFromHead(t *testing.T) {
 
 // A cancelled run binds no material (review round 16, N47).
 func TestCancellationMakesBindingsUnavailable(t *testing.T) {
+	t.Parallel()
 	run := validationRunResult{MaterialClean: true, MaterialProvenance: map[string]string{"s": "sha256:abc"}}
 	valcap.Tally{}.Finish(&run, true, posemodel.MaterialBindingUnavailable)
 	if !run.Cancelled || run.MaterialClean || run.MaterialProvenance["s"] != posemodel.MaterialBindingUnavailable {
@@ -1210,6 +1264,7 @@ func TestCancellationMakesBindingsUnavailable(t *testing.T) {
 // A submodule with nested submodules makes the run unclean (review round 16,
 // N48).
 func TestValidateNestedSubmodulesAreNotClean(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	sub := filepath.Join(f.root, "b", "sub")
 	if err := os.MkdirAll(sub, 0o755); err != nil {
@@ -1245,6 +1300,7 @@ func TestValidateNestedSubmodulesAreNotClean(t *testing.T) {
 // The carry selects with one metadata snapshot read from the pinned commit,
 // never rereading the working copy (review round 17, N50).
 func TestCarrySelectsWithThePinnedMetadataSnapshot(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":["a"]}}}`)
 	head := f.git("rev-parse", "HEAD")
 	f.write(".pose/indexes/module-metadata.json", `{"schemaVersion":1,"modules":{"b":{"selfContained":true}}}`)
@@ -1269,6 +1325,7 @@ func TestCarrySelectsWithThePinnedMetadataSnapshot(t *testing.T) {
 // A committed metadata blob that cannot be read is an error, never an empty
 // policy (review round 18, N52).
 func TestCarryRefusesAnUnreadableMetadataBlob(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":["a"]}}}`)
 	head := f.git("rev-parse", "HEAD")
 	blob := strings.Fields(f.git("ls-tree", head, "--", ".pose/indexes/module-metadata.json"))[2]
@@ -1291,6 +1348,7 @@ func TestCarryRefusesAnUnreadableMetadataBlob(t *testing.T) {
 // carried checks apart from executed commands, with where and when they ran;
 // an all-carried run lists no executed command.
 func TestCarryReportListsCarriedChecksApart(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	base := f.baseline()
 	f.write("a/changed.go", "package a\n")
@@ -1355,6 +1413,7 @@ func latestCarryReport(t *testing.T, root string) string {
 // module nothing changed in carries its prior result; one with a change
 // runs; and the changed scope outside a carry still always runs it.
 func TestCarryLetsAnUnchangedCriticalModuleInherit(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"modules":{"a":{"criticality":"high"},"b":{"criticality":"critical"}}}`)
 	base := f.baseline()
 	f.write("a/changed.go", "package a\n")
@@ -1388,6 +1447,7 @@ func TestCarryLetsAnUnchangedCriticalModuleInherit(t *testing.T) {
 // excluded from the carry's changes, so that module runs when the record
 // changes, while one that does not declare it still carries.
 func TestCarryKeepsADeclaredAdministrativeDependency(t *testing.T) {
+	t.Parallel()
 	modules := []validationModule{{Rel: "a"}, {Rel: "b"}}
 	meta := valcap.ModuleMetadata{Modules: map[string]valcap.ModulePolicy{"b": {DependsOn: []string{".pose/indexes/module-metadata.json"}}}}
 	got := withoutDeclared([]string{".pose/results/r.json", ".pose/indexes/module-metadata.json", ".pose/state/s.json"}, modules, meta)
@@ -1403,6 +1463,7 @@ func TestCarryKeepsADeclaredAdministrativeDependency(t *testing.T) {
 // cost N2, through the carry: only the module metadata changes, and b,
 // which declares it reads that record, runs instead of inheriting.
 func TestCarryRunsAModuleWhoseDeclaredRecordChanged(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"modules":{"a":{"criticality":"high"},"b":{"criticality":"high","dependsOn":[".pose/indexes/module-metadata.json"]}}}`)
 	f.baseline()
 	f.write(".pose/indexes/module-metadata.json", `{"modules":{"a":{"criticality":"medium"},"b":{"criticality":"high","dependsOn":[".pose/indexes/module-metadata.json"]}}}`)
@@ -1421,6 +1482,7 @@ func TestCarryRunsAModuleWhoseDeclaredRecordChanged(t *testing.T) {
 // record runs on every carry, even with no committed change, since the base
 // may have passed over a local edit of that record.
 func TestCarryNeverInheritsForAModuleReadingAnAdministrativeRecord(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"modules":{"a":{"criticality":"high"},"b":{"criticality":"high","dependsOn":[".pose/indexes/module-metadata.json"]}}}`)
 	f.baseline()
 	f.write("a/changed.go", "package a\n")
@@ -1439,6 +1501,7 @@ func TestCarryNeverInheritsForAModuleReadingAnAdministrativeRecord(t *testing.T)
 // holds administrative records runs on a carry with no committed change, and
 // so does a module that depends on it.
 func TestCarryRunsReadersOfAnAdministrativeDirectoryAndTheirDependents(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"modules":{"a":{"criticality":"high","dependsOn":[".pose/indexes"]},"b":{"criticality":"high","dependsOn":["a"]},"c":{}}}`)
 	f.write("c/go.mod", "module c\n")
 	f.commit("add c")
@@ -1458,6 +1521,7 @@ func TestCarryRunsReadersOfAnAdministrativeDirectoryAndTheirDependents(t *testin
 // validation matrix is material, not a derived record, so a critical module
 // that declares it and has no change keeps its carried result.
 func TestCarryLetsAReaderOfTheMatrixInherit(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, `{"modules":{"a":{"criticality":"high"},"b":{"criticality":"critical","dependsOn":[".pose/indexes/validation-matrix.json"]}}}`)
 	base := f.baseline()
 	f.write("a/changed.go", "package a\n")
@@ -1472,6 +1536,7 @@ func TestCarryLetsAReaderOfTheMatrixInherit(t *testing.T) {
 }
 
 func TestReviewRoundSpecBodyCarry(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{"body", "code", "header"} {
 		t.Run(kind, func(t *testing.T) {
 			f := newCarryFixture(t, "")

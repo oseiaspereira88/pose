@@ -2042,7 +2042,7 @@ func sameFilePath(a, b string) bool {
 }
 
 func HookMain(name string, stdout, stderr io.Writer) int {
-	root, err := projectRoot()
+	root, err := processInvocation().projectRoot()
 	if err == nil {
 		var code int
 		var delegated bool

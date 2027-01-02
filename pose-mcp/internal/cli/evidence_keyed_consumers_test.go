@@ -15,6 +15,7 @@ import (
 // its outputs and a batch step's own outputs take the records kept by scope,
 // and only the bundles and attestations among them.
 func TestTheCloseTakesTheRecordsKeptByScope(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	dir := ".pose/evidence/spec/backend/rvb-0123456789abcdef"
 	run := dir + "/runs/rrn-0123456789abcdef"
@@ -68,6 +69,7 @@ func TestTheCloseTakesTheRecordsKeptByScope(t *testing.T) {
 // R1: the verdict cache's catalogue binds the bundles kept by scope: a
 // changed or added one is a miss.
 func TestTheVerdictCatalogueBindsTheKeyedBundles(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	store := posemodel.ProjectRead{Root: root}
 	digest := func() string {
@@ -145,6 +147,7 @@ func TestASealingStepOwnsItsKeyedBundles(t *testing.T) {
 
 // R1: the verdict context changes with a keyed bundle's bytes.
 func TestTheVerdictContextBindsAKeyedBundle(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	rel := ".pose/evidence/spec/backend/rvb-0123456789abcdef/bundle.json"
 	abs := filepath.Join(root, filepath.FromSlash(rel))

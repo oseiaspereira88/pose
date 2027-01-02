@@ -11,6 +11,7 @@ import (
 // Batch round 20, N1: a move whose journal entry cannot be written is undone
 // and fails the command, in the JSON mode as well.
 func TestAMoveThatCannotBeRecordedIsUndone(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	specs := filepath.Join(root, ".pose", "specs")
 	mustWrite(t, filepath.Join(specs, "2026-10-04-amended.md"), amendSpec)
@@ -23,9 +24,9 @@ func TestAMoveThatCannotBeRecordedIsUndone(t *testing.T) {
 	mustWrite(t, filepath.Join(root, ".pose", "relocations"), "blocked\n")
 	var out, errB bytes.Buffer
 	code := 0
-	inDir(t, root, func() {
-		code = Main([]string{"spec-format", "migrate", "amended", "--format", "folder", "--json"}, &out, &errB)
-	})
+
+	code = invocationIn(root).Main([]string{"spec-format", "migrate", "amended", "--format", "folder", "--json"}, &out, &errB)
+
 	if code == 0 {
 		t.Fatalf("N1: an unrecorded move exited 0: %s", out.String())
 	}
@@ -37,6 +38,7 @@ func TestAMoveThatCannotBeRecordedIsUndone(t *testing.T) {
 // Batch round 30, J12Overwrite: a move never replaces what is at its
 // destination; the item fails and both files keep their bytes.
 func TestASpecFormatMoveNeverReplaces(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	specs := filepath.Join(root, ".pose", "specs")
 	mustWrite(t, filepath.Join(specs, "2026-10-04-amended.md"), amendSpec)
@@ -49,9 +51,9 @@ func TestASpecFormatMoveNeverReplaces(t *testing.T) {
 	mustWrite(t, taken, "keep\n")
 	var out, errB bytes.Buffer
 	code := 0
-	inDir(t, root, func() {
-		code = Main([]string{"spec-format", "migrate", "amended", "--format", "folder", "--json"}, &out, &errB)
-	})
+
+	code = invocationIn(root).Main([]string{"spec-format", "migrate", "amended", "--format", "folder", "--json"}, &out, &errB)
+
 	if raw, _ := os.ReadFile(taken); string(raw) != "keep\n" {
 		t.Fatalf("J12Overwrite: the destination was replaced (%d): %q %s", code, raw, out.String())
 	}

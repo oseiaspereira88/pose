@@ -30,6 +30,7 @@ func hookTestRoot(t *testing.T) string {
 }
 
 func TestRegisterAndEmitHook_BestEffortSwallowsPanic(t *testing.T) {
+	t.Parallel()
 	kind := "test_kind_" + t.Name()
 	called := 0
 	RegisterHook(kind, func(root string, ev HookEvent) error {
@@ -44,6 +45,7 @@ func TestRegisterAndEmitHook_BestEffortSwallowsPanic(t *testing.T) {
 }
 
 func TestEmitHook_NoOpWhenNoProjectState(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir() // no `pose state init` here
 	runStateGit(t, root, "init")
 	// Registered consumers for real event kinds must not error/panic on a
@@ -55,6 +57,7 @@ func TestEmitHook_NoOpWhenNoProjectState(t *testing.T) {
 }
 
 func TestStateRefreshConsumer_PartialRefreshOnlyTouchesMappedSections(t *testing.T) {
+	t.Parallel()
 	root := hookTestRoot(t)
 	before, err := os.ReadFile(filepath.Join(root, ".pose", "state", "project-state.md"))
 	if err != nil {
@@ -95,6 +98,7 @@ func TestStateRefreshConsumer_PartialRefreshOnlyTouchesMappedSections(t *testing
 }
 
 func TestStateRefreshConsumer_EventDedup(t *testing.T) {
+	t.Parallel()
 	root := hookTestRoot(t)
 	ev := HookEvent{Kind: "evidence_reconciled", Target: "req-1", Commit: gitHeadCommit(root)}
 	EmitHook(root, ev)
@@ -130,6 +134,7 @@ func blockNewEntriesInStateDir(t *testing.T, root string) {
 }
 
 func TestStateRefreshConsumer_FailureMarksRefreshPendingNonStrict(t *testing.T) {
+	t.Parallel()
 	testgit.SkipUnlessModesBind(t)
 	root := hookTestRoot(t)
 	blockNewEntriesInStateDir(t, root)
@@ -155,6 +160,7 @@ func TestStateRefreshConsumer_FailureMarksRefreshPendingNonStrict(t *testing.T) 
 }
 
 func TestStateRefreshConsumer_StrictModePropagatesError(t *testing.T) {
+	t.Parallel()
 	testgit.SkipUnlessModesBind(t)
 	root := hookTestRoot(t)
 	if err := os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755); err != nil {
@@ -172,6 +178,7 @@ func TestStateRefreshConsumer_StrictModePropagatesError(t *testing.T) {
 }
 
 func TestRefreshPendingClearedByNextSuccessfulRefresh(t *testing.T) {
+	t.Parallel()
 	root := hookTestRoot(t)
 	if err := markRefreshPending(root, "spec_amend"); err != nil {
 		t.Fatal(err)
@@ -194,6 +201,7 @@ func TestRefreshPendingClearedByNextSuccessfulRefresh(t *testing.T) {
 }
 
 func TestCmdStateRefresh_IfStaleSkipsWhenFresh(t *testing.T) {
+	t.Parallel()
 	root := hookTestRoot(t)
 	before := readHistoryForTest(t, root)
 
@@ -208,6 +216,7 @@ func TestCmdStateRefresh_IfStaleSkipsWhenFresh(t *testing.T) {
 }
 
 func TestSectionsForEvent_UnknownKindDefaultsToFullRefresh(t *testing.T) {
+	t.Parallel()
 	got := sectionsForEvent("some_future_event_nobody_mapped_yet")
 	want := 0
 	for _, def := range stateSectionOrder {
@@ -221,6 +230,7 @@ func TestSectionsForEvent_UnknownKindDefaultsToFullRefresh(t *testing.T) {
 }
 
 func TestRenderDirectedHitSummary(t *testing.T) {
+	t.Parallel()
 	empty := renderDirectedHitSummary(&graphForgeHitResult{})
 	if !strings.Contains(empty, "nenhum componente") {
 		t.Errorf("empty hit summary = %q", empty)
@@ -241,6 +251,7 @@ func TestResolveComponentsHitCaller_UnconfiguredIsNil(t *testing.T) {
 }
 
 func TestHTTPComponentsHitCaller_CallsToolsCall(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req jsonRPCRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -273,6 +284,7 @@ func TestHTTPComponentsHitCaller_CallsToolsCall(t *testing.T) {
 }
 
 func TestHTTPComponentsHitCaller_UnreachableDegradesNotErrors(t *testing.T) {
+	t.Parallel()
 	caller := httpComponentsHitCaller{url: "http://127.0.0.1:1", projectID: "demo"}
 	_, ok, err := caller.ComponentsHit(context.Background(), "abc1234", "def5678")
 	if ok || err != nil {

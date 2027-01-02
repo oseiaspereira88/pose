@@ -14,6 +14,7 @@ import (
 // resume that engages settles the member, and one that does not sends it to
 // a new session, a bounded number of times.
 func TestAnUnengagedSessionIsResumedWithANudge(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		engage  bool
@@ -80,6 +81,7 @@ func TestAnUnengagedSessionIsResumedWithANudge(t *testing.T) {
 // Batch round 23, no-final: a reviewer that ran tools and ended its turn
 // without a final message is resumed in its session, asked for the message.
 func TestANoFinalSessionIsAskedForItsFinalMessage(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		engage  bool

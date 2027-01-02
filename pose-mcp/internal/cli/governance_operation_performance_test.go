@@ -201,6 +201,7 @@ func TestGovernanceOperationPerformanceBenchmark(t *testing.T) {
 }
 
 func TestGovernanceOperationPerformanceCaptureRejectsLinksAndSpecialFiles(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("python3"); err != nil {
 		t.Skip("python3 unavailable")
 	}
@@ -309,6 +310,7 @@ func (f *governanceMutatingHeaderOpenFile) Read(p []byte) (int, error) {
 }
 
 func TestGovernanceOperationPerformanceCheckFinalizesReviewView(t *testing.T) {
+	t.Parallel()
 	root := closeoutCLIFixture(t)
 	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", `{"schema_version":2,"enabled":true,"adopted_at":"2026-08-02","review_bundles":true,"review_bundles_adopted_at":"2026-08-02","profiles":{"spec":"spec-closeout@1"}}`)
 	path := filepath.Join(root, ".pose/specs/alpha/spec.md")

@@ -78,7 +78,7 @@ func TestAFixLaneCommitsAndPublishesBesideABatch(t *testing.T) {
 	// A closed spec takes the commit with none of its trailer.
 	os.WriteFile(filepath.Join(lane, "lib/old.go"), []byte("package lib // fixed\n"), 0o644)
 	var cl captureLines
-	if code := fixesCommit(lane, []string{"--spec", "gamma", "-m", "fix: old", "lib/old.go"}, &cl, os.Stderr); code != 0 {
+	if code := fixesCommit(lane, lane, []string{"--spec", "gamma", "-m", "fix: old", "lib/old.go"}, &cl, os.Stderr); code != 0 {
 		t.Fatalf("closed commit: %v", cl.lines)
 	}
 	msg, _ := exec.Command("git", "-C", lane, "log", "-1", "--format=%B").Output()
@@ -90,14 +90,14 @@ func TestAFixLaneCommitsAndPublishesBesideABatch(t *testing.T) {
 	}
 	// An open spec takes the trailer, as pose commit does.
 	os.WriteFile(filepath.Join(lane, "lib/a.go"), []byte("package lib // fixed\n"), 0o644)
-	if code := fixesCommit(lane, []string{"--spec", "alpha", "-m", "fix: a", "lib/a.go"}, &cl, os.Stderr); code != 0 {
+	if code := fixesCommit(lane, lane, []string{"--spec", "alpha", "-m", "fix: a", "lib/a.go"}, &cl, os.Stderr); code != 0 {
 		t.Fatalf("open commit: %v", cl.lines)
 	}
 	if msg, _ := exec.Command("git", "-C", lane, "log", "-1", "--format=%B").Output(); !strings.Contains(string(msg), "\n\nPOSE-Spec: alpha") {
 		t.Fatalf("the open spec's trailer: %q", msg)
 	}
 	os.WriteFile(filepath.Join(root, "lib/a.go"), []byte("package lib // in the checkout\n"), 0o644)
-	if code := fixesCommit(root, []string{"--spec", "alpha", "-m", "x", "lib/a.go"}, &cl, os.Stderr); code == 0 {
+	if code := fixesCommit(root, root, []string{"--spec", "alpha", "-m", "x", "lib/a.go"}, &cl, os.Stderr); code == 0 {
 		t.Fatal("a commit outside a lane was taken")
 	}
 	// While a batch runs in the checkout, publish leaves it untouched.

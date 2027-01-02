@@ -9,6 +9,7 @@ import (
 )
 
 func TestRuntimeLimitsParseAndPropagate(t *testing.T) {
+	t.Parallel()
 	f, why := parseRuntimeFlags([]string{"--heavy-cpu-millis", "1500", "--short-memory-mib", "96", "--cgroup-parent", t.TempDir()})
 	if why != "" {
 		t.Fatal(why)
@@ -24,6 +25,7 @@ func TestRuntimeLimitsParseAndPropagate(t *testing.T) {
 	}
 }
 func TestRuntimeLimitsFailClosedOutsideCgroup(t *testing.T) {
+	t.Parallel()
 	f, why := parseRuntimeFlags([]string{"--cgroup-parent", t.TempDir(), "--heavy-memory-mib", "128"})
 	if why != "" {
 		t.Fatal(why)
@@ -41,6 +43,7 @@ func TestRuntimeLimitsFailClosedOutsideCgroup(t *testing.T) {
 }
 
 func TestRuntimeAffinityAndIOFlags(t *testing.T) {
+	t.Parallel()
 	f, why := parseRuntimeFlags([]string{"--heavy-cpus", "0-2,5", "--short-io-max", "8:0 rbps=10000 wiops=40"})
 	next, again := parseRuntimeFlags(f.serveArgs())
 	if why != "" || again != "" || !reflect.DeepEqual(f, next) {

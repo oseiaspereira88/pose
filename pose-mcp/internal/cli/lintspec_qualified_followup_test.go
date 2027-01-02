@@ -37,9 +37,9 @@ func lintQualifiedFollowup(t *testing.T, target string, bind bool) string {
 		t.Setenv("POSE_PROJECT_ROOTS", `{"proj.other":"`+strings.ReplaceAll(other, `\`, `\\`)+`"}`)
 	}
 	var out, errB bytes.Buffer
-	inDir(t, local, func() {
-		Main([]string{"lint-spec", "source"}, &out, &errB)
-	})
+
+	invocationIn(local).Main([]string{"lint-spec", "source"}, &out, &errB)
+
 	output := out.String() + errB.String()
 	if !strings.Contains(output, "lint.specs.checked=1") {
 		t.Fatalf("the fixture spec was not linted, so nothing below is evidence:\n%s", output)
@@ -73,6 +73,7 @@ func TestQualifiedFollowupRefusesMalformedTargets(t *testing.T) {
 }
 
 func TestQualifiedFollowupIsDocumented(t *testing.T) {
+	t.Parallel()
 	for _, rel := range []string{"../../../POSE.md", "../../../locales/pt-BR/POSE.md", "../scaffold/dist/POSE.md", "../scaffold/dist/locales/pt-BR/POSE.md"} {
 		raw, err := os.ReadFile(filepath.FromSlash(rel))
 		if err != nil {

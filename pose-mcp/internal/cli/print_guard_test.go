@@ -65,6 +65,7 @@ func countDirectPrints(t *testing.T) map[string]int {
 }
 
 func TestDirectPrintSitesOnlyShrink(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(printBaselinePath)
 	if err != nil {
 		t.Fatalf("%s: %v", printBaselinePath, err)

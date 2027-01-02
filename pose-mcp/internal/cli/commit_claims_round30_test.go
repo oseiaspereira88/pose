@@ -23,7 +23,7 @@ func TestPoseCommitDeclaresClaimsTheReaderReads(t *testing.T) {
 		os.WriteFile(filepath.Join(root, "lib/new.go"), []byte("package lib\n"), 0o644)
 		var code int
 		var said string
-		inDir(t, root, func() { code, said = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: new", "lib/new.go") })
+		code, said = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: new", "lib/new.go")
 		after, _ := os.ReadFile(specPath)
 		return string(after), code, said
 	}

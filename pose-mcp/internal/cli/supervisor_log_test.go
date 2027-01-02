@@ -168,7 +168,7 @@ func TestSupervisorLogNoUnsafeFallback(t *testing.T) {
 	if err := os.Link(name, name+".other"); err != nil {
 		t.Fatal(err)
 	}
-	cmdDelegate(dir, []string{"unknown-private-command"}, f, f)
+	processInvocation().cmdDelegate(dir, []string{"unknown-private-command"}, f, f)
 	if st, err := f.Stat(); err != nil || st.Size() != 0 {
 		t.Fatal("wrote unowned log", st, err)
 	}

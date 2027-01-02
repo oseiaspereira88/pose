@@ -11,6 +11,7 @@ import (
 )
 
 func TestB07PersistedDispatchRequiresGit(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; echo reviewed"}, Vendor: "test", Model: "probe"}})
 	if code, out := dispatchOnce(t, root, "probe"); code != 0 {
@@ -60,6 +61,7 @@ func TestB07R4BSourceHeadUnknown(t *testing.T) {
 	}
 }
 func TestB07R4BSourceAncestor(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	outside := filepath.Join(t.TempDir(), "moved")
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; git -C '" + root + "' update-index --assume-unchanged pose-mcp/lib.go; mv '" + root + "/pose-mcp' '" + outside + "'; ln -s '" + outside + "' '" + root + "/pose-mcp'; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
@@ -70,6 +72,7 @@ func TestB07R4BSourceAncestor(t *testing.T) {
 	}
 }
 func TestB07R4BSourceRemoved(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	p := filepath.Join(root, ".pose/indexes/delivery-integrity.json")
 	raw, e := os.ReadFile(p)
@@ -94,6 +97,7 @@ func TestB07R4BSourceRemoved(t *testing.T) {
 	}
 }
 func TestB07R4BLostBudget(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s", MaxRunsPerBundle: 1}})
 	if code, out := dispatchOnce(t, root, "probe"); code != 0 {
@@ -112,6 +116,7 @@ func TestB07R4BLostBudget(t *testing.T) {
 	}
 }
 func TestB07R4BCheckoutIdentity(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	clean := filepath.Join(t.TempDir(), "clean")
 	command := "cat >/dev/null; git clone -q --shared . '" + clean + "' && git -C '" + clean + "' config core.worktree '" + clean + "' && echo changed >> pose-mcp/lib.go && printf 'gitdir: " + clean + "/.git\n' > .git; echo decision: approved"
@@ -123,6 +128,7 @@ func TestB07R4BCheckoutIdentity(t *testing.T) {
 	}
 }
 func TestB07R4BActualRunIdentity(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; echo original"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
 	if code, out := dispatchOnce(t, root, "probe"); code != 0 {

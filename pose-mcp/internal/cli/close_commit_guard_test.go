@@ -10,6 +10,7 @@ import (
 // done runs its hooks inside the write guard, so it waits for a governed
 // writer instead of publishing beside it.
 func TestACommitRecoveryOfADoneScopeTakesTheWriteGuard(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatalf("prepare: %s", out)
@@ -37,6 +38,7 @@ func TestACommitRecoveryOfADoneScopeTakesTheWriteGuard(t *testing.T) {
 // Batch round 27, N809: without --commit or --commit-records a close of a
 // scope already done verifies read-only, beside a governed writer.
 func TestATerminalCloseWithoutPublicationStaysReadOnly(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatalf("prepare: %s", out)

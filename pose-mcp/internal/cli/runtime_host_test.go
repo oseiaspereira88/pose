@@ -126,6 +126,7 @@ func TestACommandThatMayHaveRunIsNotRepeatedStandalone(t *testing.T) {
 
 // The digest names what decides an answer and ignores what does not.
 func TestTheEnvironmentDigestFollowsWhatDecidesAnAnswer(t *testing.T) {
+	t.Parallel()
 	base := []string{"POSE_PROJECT_ROOTS=/a", "LC_ALL=C", "PATH=/usr/bin", "PWD=/x", "CLAUDECODE=1"}
 	d := runtimeEnvDigest(base)
 	if d != runtimeEnvDigest([]string{"PWD=/y", "CLAUDECODE=1", "PATH=/bin", "LC_ALL=C", "POSE_PROJECT_ROOTS=/a"}) {

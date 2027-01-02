@@ -8,6 +8,7 @@ import (
 // pose-operator-scripts-become-verbs R4: an approved spec whose
 // dependencies are not done closes ahead of them.
 func TestAnApprovedSpecClosesAheadOfItsDependencies(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	writeCloseoutCLIFile(t, root, ".pose/specs/beta/spec.md", "---\nslug: beta\nstatus: in-progress\ncreated_at: 2026-08-02\ncompleted_at:\ndepends_on: alpha\n---\n\n# Spec: beta\n\n## 2. Requirements\n- R1: works\n\n## 6. Validation\n\n### Requirement trace\n- R1 [satisfied] test:TestFixture\n")
 	groupGit(t, root, "add", "-A")

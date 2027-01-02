@@ -56,6 +56,7 @@ status: active
 }
 
 func TestFederatedAcceptanceNegativeTargetWithoutCurrentEvidence(t *testing.T) {
+	t.Parallel()
 	root := federatedAcceptanceNegativeFixture(t,
 		"- C1: "+federatedAcceptanceTarget+" check:federated-roadmap-acceptance-integration", "")
 	out, errOut, code := runCLI(t, root, "roadmap-check", "pose-multirepo-foundation", "--json")
@@ -81,6 +82,7 @@ func TestFederatedAcceptanceNegativeTargetWithoutCurrentEvidence(t *testing.T) {
 }
 
 func TestFederatedAcceptanceNegativeFailingCheckDoesNotSatisfyCut(t *testing.T) {
+	t.Parallel()
 	results := `{"schema_version":1,"generated_at":"2026-09-24T00:00:00Z","outcome":"fail","checks":[{"id":"pose-mcp/federated-roadmap-negative-gates","module":"pose-mcp","name":"federated-roadmap-negative-gates","severity":"required","evidence_class":"integration","outcome":"fail"}]}`
 	root := federatedAcceptanceNegativeFixture(t, "- C2: check:federated-roadmap-negative-gates", results)
 	out, errOut, code := runCLI(t, root, "roadmap-check", "pose-multirepo-foundation", "--json")
@@ -106,6 +108,7 @@ func TestFederatedAcceptanceNegativeFailingCheckDoesNotSatisfyCut(t *testing.T) 
 }
 
 func TestFederatedRoadmapCompositionIsWrittenToIndex(t *testing.T) {
+	t.Parallel()
 	root := portfolioFixtureProject(t, t.TempDir(), "index-project")
 	if err := os.MkdirAll(filepath.Join(root, ".pose", "roadmaps"), 0755); err != nil {
 		t.Fatal(err)

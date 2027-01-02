@@ -12,6 +12,7 @@ import (
 // Batch round 41, knowledge Identity11: a purge never removes by name what
 // it did not judge as one object.
 func TestAPurgeWithoutAJudgedObjectKeepsIt(t *testing.T) {
+	t.Parallel()
 	root, _ := archiveFixture(t)
 	victim := filepath.Join(root, ".pose", "knowledge", "archive", "2020-01-01-x.md")
 	os.WriteFile(victim, []byte("x"), 0o644)
@@ -27,6 +28,7 @@ func TestAPurgeWithoutAJudgedObjectKeepsIt(t *testing.T) {
 // Batch round 41, knowledge Size11: a large expired note is judged by its
 // frontmatter like any other.
 func TestALargeExpiredNoteIsStillListed(t *testing.T) {
+	t.Parallel()
 	root, _ := archiveFixture(t)
 	big := filepath.Join(root, ".pose", "knowledge", "2020-01-02-big.md")
 	body := "---\ntype: note\nexpires_at: 2020-02-01\n---\n\n" + strings.Repeat("x", 2<<20) + "\n"

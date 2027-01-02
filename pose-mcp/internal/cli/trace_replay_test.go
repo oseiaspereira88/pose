@@ -45,6 +45,7 @@ echo "ok $1 result"
 }
 
 func TestTraceReplayIsolatedAndPinned(t *testing.T) {
+	t.Parallel()
 	root := mutationFixture(t)
 	pin := fixtureGit(t, root, "rev-parse", "HEAD")
 	writeCloseoutCLIFile(t, root, "m/data", "dirty")
@@ -62,6 +63,7 @@ func TestTraceReplayIsolatedAndPinned(t *testing.T) {
 }
 
 func TestTraceReplayRejectsAmbiguousAndMissingOutcomes(t *testing.T) {
+	t.Parallel()
 	root := mutationFixture(t)
 	writeCloseoutCLIFile(t, root, "m/data", "aaa")
 	writeCloseoutCLIFile(t, root, "m/test.sh", "exit 1")
@@ -79,6 +81,7 @@ func TestTraceReplayRejectsAmbiguousAndMissingOutcomes(t *testing.T) {
 }
 
 func TestTraceReplayCheckAndBatchReadLastObservation(t *testing.T) {
+	t.Parallel()
 	root := mutationFixture(t)
 	batch := reviewBatch{Worktree: root, Scopes: []reviewBatchScope{{Slug: "alpha"}}}
 	rows := batchMutationStatuses(root, &batch)

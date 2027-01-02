@@ -9,6 +9,7 @@ import (
 )
 
 func TestResidualTriageCLI(t *testing.T) {
+	t.Parallel()
 	root := p01Fixture(t)
 	writeCloseoutCLIFile(t, root, ".pose/results/f05.json", `{"schema_version":1,"baseline_commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","inventory":{"open":1},"triage":[{"snapshot_number":1,"spec":"late","source_ref":"spec:late","text":"Confirmed regression","raw_disposition":"open"}]}`)
 	artifactGit(t, root, "add", "-A")

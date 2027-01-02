@@ -14,6 +14,7 @@ import (
 // Spec pose-implementer-self-review R2, R9: the command shows the guide or
 // the comparison, in both forms, and leaves the project as it found it.
 func TestReviewSelfReadsAndWritesNothing(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	before, _ := hashTree(root, true)
 	for _, ref := range []string{"spec:alpha", "alpha"} {
@@ -50,6 +51,7 @@ func TestReviewSelfReadsAndWritesNothing(t *testing.T) {
 // R4: a skipped step says so, and the workflows and skills that ask for the
 // pass name the setting that turns it off.
 func TestReviewSelfIsNamedByTheFlowThatAsksForIt(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeCloseoutCLIFile(t, root, ".pose/policy/settings.json", `{"schema_version":1,"values":{"review.self_review":"off"}}`)
 	if code, out := runPose(t, root, "review", "self", "spec:alpha"); code != 0 || !strings.Contains(out, "review_self.mode=off") || !strings.Contains(out, "review.self_review") {

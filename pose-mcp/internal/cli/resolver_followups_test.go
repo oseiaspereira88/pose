@@ -32,6 +32,7 @@ func TestContextFutureText(t *testing.T) {
 	}
 }
 func TestProfileCollisionAfterLayoutMapping(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, dir := range []string{".pose/specs", ".pose/project/specs"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0755); err != nil {

@@ -20,6 +20,7 @@ func cutFixture(t *testing.T) (string, string) {
 	return root, target
 }
 func TestReleaseSufficiencyCLI(t *testing.T) {
+	t.Parallel()
 	root, target := cutFixture(t)
 	plan := func() pose.ReleasePlan {
 		out, errs, code := runCLI(t, root, "release", "plan", "--version", target, "--json")
@@ -57,6 +58,7 @@ func TestReleaseSufficiencyCLI(t *testing.T) {
 }
 
 func TestReleaseSelectionCLI(t *testing.T) {
+	t.Parallel()
 	root, v := cutFixture(t)
 	writeReleaseFixture(t, root, ".pose/changelogs/unreleased/beta.md", "---\nspec: beta\ncategory: fixed\n---\nBeta.\n")
 	out, errs, code := runCLI(t, root, "release", "plan", "--scope", "spec:alpha", "--version", v, "--json")

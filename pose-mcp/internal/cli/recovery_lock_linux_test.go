@@ -34,6 +34,7 @@ func deadLockOwner(t *testing.T, root string) {
 }
 
 func TestADeadStartLockIsRecoveredByItsDigestInBothRenderers(t *testing.T) {
+	t.Parallel()
 	for _, jsonOutput := range []bool{true, false} {
 		root := startCLIFixture(t, true)
 		var plan posemodel.StartPlan

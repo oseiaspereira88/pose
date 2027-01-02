@@ -59,6 +59,7 @@ func presenceCLIClaim(t *testing.T, root string, view pose.ActionRequestView) st
 }
 
 func TestActionPresenceCLIIssuerAndHistoricalParity(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name       string
 		version    int
@@ -124,6 +125,7 @@ func TestActionPresenceCLIIssuerAndHistoricalParity(t *testing.T) {
 }
 
 func TestActionPresenceCLIPreviewAndMigrationBeforeSigner(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	view := presenceCLIRequest(t, root)
 	mustWrite(t, instPath(root, "policy/actions.json"), `{"schema_version":1,"roles":{"maintainer":["human:maintainer"]},"require_presence":true}`)
@@ -158,6 +160,7 @@ func TestActionPresenceCLIPreviewAndMigrationBeforeSigner(t *testing.T) {
 }
 
 func TestActionPresenceDoctorIssuerCannotReplaceUniversalPresence(t *testing.T) {
+	t.Parallel()
 	for _, scope := range []string{"universal", "sshsig"} {
 		t.Run(scope, func(t *testing.T) {
 			root, _ := installedInstance(t)

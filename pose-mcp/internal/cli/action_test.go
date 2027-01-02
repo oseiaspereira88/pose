@@ -18,8 +18,8 @@ func actionCLIFixture(t *testing.T) string {
 	t.Helper()
 	// A declared identity, as an installed project has; the derived-identity
 	// warning has its own test.
-	t.Setenv("POSE_DEFAULT_PROJECT_ID", "proj.storage-test")
 	root := t.TempDir()
+	mustWrite(t, filepath.Join(root, ".pose/project.json"), `{"schema_version":1,"project_id":"proj.storage-test"}`)
 	mustWrite(t, filepath.Join(root, ".pose/specs/2026-10-04-storage.md"), "---\nslug: storage\nstatus: in-progress\n---\n\n# Spec: storage\n\n## 2. Requirements\n\n- R4: Keep reading schema v1 records.\n")
 	mustWrite(t, filepath.Join(root, ".pose/policy/actions.json"), `{"schema_version":1,"roles":{"maintainer":["human:maintainer"]}}`)
 	return root
@@ -29,7 +29,7 @@ func runPose(t *testing.T, root string, args ...string) (int, string) {
 	t.Helper()
 	var out, errB bytes.Buffer
 	code := 0
-	inDir(t, root, func() { code = Main(args, &out, &errB) })
+	code = invocationIn(root).Main(args, &out, &errB)
 	return code, out.String() + errB.String()
 }
 
@@ -39,6 +39,7 @@ var openArgs = []string{"action", "open", "--origin", "spec:storage", "--kind", 
 	"--effect", "execution:block", "--effect", "closeout:block"}
 
 func TestActionOpenPreviewsThenRecordsAndShowsTheBoundContent(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	code, out := runPose(t, root, openArgs...)
 	if code != 0 || !strings.Contains(out, "action.preview=true") {
@@ -68,6 +69,7 @@ func TestActionOpenPreviewsThenRecordsAndShowsTheBoundContent(t *testing.T) {
 }
 
 func TestActionResolveRefusesTheWrongActorAndRecordsTheRightOne(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	_, out := runPose(t, root, append(append([]string{}, openArgs...), "--apply", "--json")...)
 	var view posemodel.ActionRequestView
@@ -96,11 +98,14 @@ func TestActionResolveRefusesTheWrongActorAndRecordsTheRightOne(t *testing.T) {
 // Found by the agency-readiness pilot rehearsal: a request qualified with a
 // directory-derived project id must say so.
 func TestActionOpenDisclosesADirectoryDerivedIdentity(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
-	t.Setenv("POSE_DEFAULT_PROJECT_ID", "")
+	if err := os.Remove(filepath.Join(root, ".pose/project.json")); err != nil {
+		t.Fatal(err)
+	}
 	var out, errB bytes.Buffer
 	code := 0
-	inDir(t, root, func() { code = Main(append(append([]string{}, openArgs...), "--apply", "--json"), &out, &errB) })
+	code = invocationIn(root).Main(append(append([]string{}, openArgs...), "--apply", "--json"), &out, &errB)
 	if code != 0 {
 		t.Fatalf("open: %s %s", out.String(), errB.String())
 	}
@@ -111,12 +116,12 @@ func TestActionOpenDisclosesADirectoryDerivedIdentity(t *testing.T) {
 	if !strings.Contains(errB.String(), "derived from the directory name") {
 		t.Fatalf("no identity warning on stderr: %q", errB.String())
 	}
-	t.Setenv("POSE_DEFAULT_PROJECT_ID", "proj.storage-test")
+	mustWrite(t, filepath.Join(root, ".pose/project.json"), `{"schema_version":1,"project_id":"proj.storage-test"}`)
 	errB.Reset()
 	out.Reset()
 	args := append([]string{}, openArgs...)
 	args[7] = "Another question?"
-	inDir(t, root, func() { code = Main(append(args, "--apply"), &out, &errB) })
+	code = invocationIn(root).Main(append(args, "--apply"), &out, &errB)
 	if code != 0 {
 		t.Fatalf("second open: %s %s", out.String(), errB.String())
 	}

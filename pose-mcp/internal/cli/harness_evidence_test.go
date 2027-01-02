@@ -27,6 +27,7 @@ func recordEvidenceArgs(runID, requestID, execID, digest, status, source string)
 }
 
 func TestReconcileEvidenceValidation(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	cases := []struct {
 		name string
@@ -49,6 +50,7 @@ func TestReconcileEvidenceValidation(t *testing.T) {
 }
 
 func TestReconcileEvidenceRejectsSilentMutation(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := cmdReconcileEvidence(root, recordEvidenceArgs("r1", "req1", "e1", "d1", "success", "harness"), &out, &errB); code != 0 {
@@ -97,6 +99,7 @@ func TestReconcileEvidenceRejectsSilentMutation(t *testing.T) {
 }
 
 func TestReconcileEvidenceIsIdentityBound(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := cmdReconcileEvidence(root, recordEvidenceArgs("run-abc123", "req1", "e1", "d1", "success", "harness"), &out, &errB); code != 0 {
@@ -109,6 +112,7 @@ func TestReconcileEvidenceIsIdentityBound(t *testing.T) {
 }
 
 func TestReconcileEvidenceHousekeeping(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	oldFile := filepath.Join(harnessEvidenceDir(root), "harness-evidence-2020-01.jsonl")
 	recentFile := filepath.Join(harnessEvidenceDir(root), "harness-evidence-"+time.Now().UTC().Format("2006-01")+".jsonl")
@@ -142,6 +146,7 @@ func TestReconcileEvidenceHousekeeping(t *testing.T) {
 }
 
 func TestReconcileEvidenceTenantIsolation(t *testing.T) {
+	t.Parallel()
 	rootA := newGitRepo(t)
 	rootB := newGitRepo(t)
 	var out, errB bytes.Buffer
@@ -157,18 +162,19 @@ func TestReconcileEvidenceTenantIsolation(t *testing.T) {
 }
 
 func TestReconcileEvidenceCLIEndToEnd(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
-	inDir(t, root, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main(append([]string{"reconcile-evidence"}, recordEvidenceArgs("r1", "req1", "e1", "d1", "success", "harness")...), &out, &errB); code != 0 {
+		if code := invocationIn(root).Main(append([]string{"reconcile-evidence"}, recordEvidenceArgs("r1", "req1", "e1", "d1", "success", "harness")...), &out, &errB); code != 0 {
 			t.Fatalf("exit=%d err=%s", code, errB.String())
 		}
 		out.Reset()
-		if code := Main([]string{"reconcile-evidence", "list"}, &out, &errB); code != 0 {
+		if code := invocationIn(root).Main([]string{"reconcile-evidence", "list"}, &out, &errB); code != 0 {
 			t.Fatalf("list exit=%d err=%s", code, errB.String())
 		}
 		if !strings.Contains(out.String(), "req1") {
 			t.Errorf("expected the recorded evidence to be listed: %s", out.String())
 		}
-	})
+	}
 }

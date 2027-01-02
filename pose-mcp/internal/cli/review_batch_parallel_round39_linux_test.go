@@ -17,6 +17,7 @@ import (
 // Batch round 39, runs N142: an ended dispatch's record that cannot be
 // removed is an error, not a reason to list the directory again for ever.
 func TestAnEndedRecordThatStaysIsAnError(t *testing.T) {
+	t.Parallel()
 	testgit.SkipUnlessModesBind(t)
 	root, dir := round38ChildrenDir(t)
 	dead := round38Dead(t)
@@ -46,6 +47,7 @@ func TestAnEndedRecordThatStaysIsAnError(t *testing.T) {
 // Batch round 39, runs N146: a child record that is a FIFO or too large is
 // refused without blocking or reading it whole.
 func TestAChildRecordIsReadBounded(t *testing.T) {
+	t.Parallel()
 	root, dir := round38ChildrenDir(t)
 	fifo := filepath.Join(dir, "4242.json")
 	if err := syscall.Mkfifo(fifo, 0o600); err != nil {

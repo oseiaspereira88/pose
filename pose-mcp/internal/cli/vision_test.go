@@ -9,6 +9,7 @@ import (
 )
 
 func TestVisionLinks(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	dir := filepath.Join(root, ".pose", "project")
 	if err := os.MkdirAll(dir, 0755); err != nil {
@@ -34,6 +35,7 @@ func TestVisionLinks(t *testing.T) {
 	}
 }
 func TestVisionRecord(t *testing.T) {
+	t.Parallel()
 	var out bytes.Buffer
 	c := &nativeChecker{root: "../../..", stdout: &out}
 	doc, err := readVision(c.fsys(), c.root)

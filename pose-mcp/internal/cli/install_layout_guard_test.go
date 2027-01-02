@@ -12,6 +12,7 @@ import (
 // target whose layout this engine does not know is refused before anything
 // is written in it.
 func TestInstallRefusesAnUnknownLayout(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	project := filepath.Join(root, ".pose", "project.json")
 	if err := os.MkdirAll(filepath.Dir(project), 0o755); err != nil {
@@ -34,6 +35,7 @@ func TestInstallRefusesAnUnknownLayout(t *testing.T) {
 // reaches its binary update before the layout guard, which then refuses the
 // instance work (version-bypasses-layout-guard, update-remediation-loops).
 func TestVersionAndUpdateHonourTheLayoutGuard(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	for rel, body := range map[string]string{
 		".pose/project.json":   `{"schema_version":1,"project_id":"proj.x","layout_version":99}`,

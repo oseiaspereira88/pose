@@ -14,6 +14,7 @@ import (
 // F2: a partial clone is recognized, and its missing history is not fetched
 // by the engine, which is what makes indexing there stop with its remedy.
 func TestAPartialCloneIsRecognizedAndNotFetched(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	origin := filepath.Join(dir, "origin")
 	git := func(repo string, args ...string) string {
@@ -55,6 +56,7 @@ func TestAPartialCloneIsRecognizedAndNotFetched(t *testing.T) {
 // booleans: "yes" counts, and a remote whose name holds "true" with a false
 // setting does not.
 func TestPromisorSettingsAreReadAsBooleans(t *testing.T) {
+	t.Parallel()
 	repo := t.TempDir()
 	if out, err := exec.Command("git", "-C", repo, "init", "-q").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
@@ -80,6 +82,7 @@ func TestPromisorSettingsAreReadAsBooleans(t *testing.T) {
 // GL15-IndexFixture: pose index in a partial clone whose history it cannot
 // read stops with the remedy and leaves the published generation as it was.
 func TestIndexInAPartialCloneStopsWithItsRemedy(t *testing.T) {
+	t.Parallel()
 	origin, _, _ := artifactGitFixture(t)
 	// A second change whose old blob no current file shares: a blob:none
 	// clone leaves it out.

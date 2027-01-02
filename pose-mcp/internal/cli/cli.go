@@ -41,6 +41,23 @@ func processInvocation() Invocation {
 	return Invocation{Dir: ".", Getenv: os.Getenv, Environ: os.Environ, awaitRegistration: awaitBatchChildGate}
 }
 
+// invocationIn is this process's invocation from another directory, without
+// entering it.
+func invocationIn(dir string) Invocation {
+	inv := processInvocation()
+	inv.Dir = dir
+	return inv
+}
+
+// path places a file argument: one relative to the invocation's directory is
+// read from there, and the process's own directory leaves it as written.
+func (inv Invocation) path(p string) string {
+	if p == "" || inv.Dir == "." || filepath.IsAbs(p) {
+		return p
+	}
+	return filepath.Join(inv.Dir, p)
+}
+
 // A supplied environment cannot confer ownership of a process descriptor.
 // Even an empty gate value means registration was required.
 func (inv Invocation) registeredChild() bool {
@@ -228,7 +245,7 @@ func (inv Invocation) mainCommandWithMemoHits(args []string, stdout, stderr io.W
 		}
 		return cmdFollowups(root, args, stdout, stderr)
 	case "amend":
-		return cmdAmend(args, stdout, stderr)
+		return inv.cmdAmend(args, stdout, stderr)
 	case "activity":
 		root, err := inv.projectRoot()
 		if err != nil {
@@ -367,7 +384,7 @@ func (inv Invocation) mainCommandWithMemoHits(args []string, stdout, stderr io.W
 			return 2
 		}
 		readDetachedCallerRoot()
-		return cmdDelegate(root, args, stdout, stderr)
+		return inv.cmdDelegate(root, args, stdout, stderr)
 	case "action":
 		root, err := inv.projectRoot()
 		if err != nil {
@@ -444,11 +461,11 @@ func (inv Invocation) mainCommandWithMemoHits(args []string, stdout, stderr io.W
 		case "suggest":
 			return cmdSuggest(root, args, stdout, stderr)
 		case "commit":
-			return cmdCommit(root, args, stdout, stderr)
+			return inv.cmdCommit(root, args, stdout, stderr)
 		case "publish":
 			return cmdPublish(root, args, stdout, stderr)
 		case "fixes":
-			return cmdFixes(root, args, stdout, stderr)
+			return inv.cmdFixes(root, args, stdout, stderr)
 		case "usage":
 			return cmdUsage(root, args, stdout, stderr)
 		case "record-deployment":
@@ -504,10 +521,10 @@ func (inv Invocation) mainCommandWithMemoHits(args []string, stdout, stderr io.W
 	case "doctor":
 		return (doctorInvocation{inv, commitGraphHistoryThreshold}).cmdDoctor(args, stdout, stderr)
 	case "cleanup":
-		return cmdCleanup(args, stdout, stderr)
+		return inv.cmdCleanup(args, stdout, stderr)
 	case "import":
-		defer emitTelemetry("import")
-		return cmdImport(args, stdout, stderr)
+		defer inv.emitTelemetry("import")
+		return inv.cmdImport(args, stdout, stderr)
 	case "extension":
 		root, err := inv.projectRoot()
 		if err != nil {
@@ -530,13 +547,13 @@ func (inv Invocation) mainCommandWithMemoHits(args []string, stdout, stderr io.W
 		}
 		return cmdTraceReplay(root, args, stdout, stderr)
 	case "lint-spec":
-		defer emitTelemetry("lint-spec")
-		return cmdLintSpec(args, stdout, stderr)
+		defer inv.emitTelemetry("lint-spec")
+		return inv.cmdLintSpec(args, stdout, stderr)
 	case "history-check":
-		defer emitTelemetry("history-check")
-		return cmdHistoryCheck(args, stdout, stderr)
+		defer inv.emitTelemetry("history-check")
+		return inv.cmdHistoryCheck(args, stdout, stderr)
 	case "telemetry":
-		return cmdTelemetry(args, stdout, stderr)
+		return inv.cmdTelemetry(args, stdout, stderr)
 	case "serve-mcp":
 		// Blocking; wiring lives in internal/bootstrap.
 		runServeMCP(args)
@@ -552,8 +569,6 @@ func (inv Invocation) mainCommandWithMemoHits(args []string, stdout, stderr io.W
 }
 
 // projectRoot resolves the git toplevel, falling back to the current directory.
-func projectRoot() (string, error) { return processInvocation().projectRoot() }
-
 func (inv Invocation) projectRoot() (string, error) {
 	root, err := projectRootAt(inv.Dir)
 	if err != nil {
@@ -570,7 +585,7 @@ func (inv Invocation) projectRoot() (string, error) {
 // projectRootAt resolves the git top-level starting from dir, falling back
 // to dir's own absolute path when dir isn't inside a git work tree (spec
 // pose-instance-engine-version-tracking R2) — the same fallback shape
-// projectRoot() already had for ".".
+// projectRoot already had for ".".
 func projectRootAt(dir string) (string, error) {
 	out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(dir, "rev-parse", "--show-toplevel"))
 	if err == nil {

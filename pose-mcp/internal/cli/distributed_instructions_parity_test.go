@@ -75,6 +75,7 @@ var discoverCommandRE = regexp.MustCompile("`?pose assess discover[^`\\n]*")
 // R1 and R2: a workflow, skill, rule or manual that tells the reader to run discovery says
 // `--if-stale`, in every file that is distributed, in every locale.
 func TestDistributedInstructionsAskForDiscoveryOnlyWhenStale(t *testing.T) {
+	t.Parallel()
 	root, files := distributedInstructionFiles(t)
 	for _, file := range files {
 		raw, err := os.ReadFile(file)
@@ -94,6 +95,7 @@ func TestDistributedInstructionsAskForDiscoveryOnlyWhenStale(t *testing.T) {
 
 // R2: the mirrors of one source say the same thing.
 func TestTheEmbeddedMirrorsOfTheWorkflowsAndRulesMatchTheSources(t *testing.T) {
+	t.Parallel()
 	root, _ := distributedInstructionFiles(t)
 	for _, rel := range []string{
 		".pose/workflows/feature.md", ".pose/rules/delivery-evidence.md",
@@ -142,6 +144,7 @@ func suggestFixture(t *testing.T, withBackendRule bool) string {
 // R3: every spelling of a domain the taxonomy knows reaches the same rules; one it does not know
 // is reported, not turned into another domain.
 func TestSuggestResolvesDomainAliasesThroughOneTaxonomy(t *testing.T) {
+	t.Parallel()
 	root := suggestFixture(t, true)
 	for _, alias := range []string{"go", "golang", "backend-go", "Go"} {
 		doc := suggestJSON(t, root, "--domain", alias)
@@ -167,6 +170,7 @@ func TestSuggestResolvesDomainAliasesThroughOneTaxonomy(t *testing.T) {
 
 // R3: a path under a backend module of another language is not the Go domain.
 func TestSuggestDoesNotTurnEveryBackendIntoGo(t *testing.T) {
+	t.Parallel()
 	root := suggestFixture(t, true)
 	writeCloseoutCLIFile(t, root, ".pose/indexes/repo-map.json", `{"services":[{"path":"svc-go","domain":"backend","language":"go"},{"path":"svc-py","domain":"backend","language":"python"}]}`)
 	if doc := suggestJSON(t, root, "--path", "svc-go/internal"); doc["domain_effective"] != "backend-go" || doc["domain_source"] != "repo-map" {
@@ -180,6 +184,7 @@ func TestSuggestDoesNotTurnEveryBackendIntoGo(t *testing.T) {
 // R4 and R6: declared, installed and installable are different facts, and the human output
 // and the JSON say the same.
 func TestSuggestSeparatesDeclaredFromInstalledRules(t *testing.T) {
+	t.Parallel()
 	root := suggestFixture(t, false)
 	doc := suggestJSON(t, root, "--domain", "go")
 	statuses, _ := doc["rules_status"].([]any)
@@ -209,6 +214,7 @@ func TestSuggestSeparatesDeclaredFromInstalledRules(t *testing.T) {
 
 // R5: migrate names what exists and promises nothing.
 func TestMigrateSaysThereIsNoApplyWithoutPromisingOne(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	code, out := runPose(t, root, "migrate", "v7", "--apply")
 	if code == 0 {
@@ -268,6 +274,7 @@ func unconditionalDiscoveryIn(dir string) (checked int, findings []string, err e
 
 // The installed inventory fails on what it cannot read, like the one of the sources.
 func TestTheInstalledInventoryNeverSkipsWhatItCannotRead(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root reads every directory")
 	}
@@ -290,6 +297,7 @@ func TestTheInstalledInventoryNeverSkipsWhatItCannotRead(t *testing.T) {
 
 // An inventory that cannot read a directory is incomplete, and says so.
 func TestInventoryNeverSkipsWhatItCannotRead(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root reads every directory")
 	}

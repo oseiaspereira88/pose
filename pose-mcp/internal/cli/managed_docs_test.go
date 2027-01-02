@@ -29,6 +29,7 @@ Engine-owned summary, version 2.
 `
 
 func TestMergeManagedDocRefreshesEngineSectionsAndKeepsInstanceOnes(t *testing.T) {
+	t.Parallel()
 	local := `# POSE
 
 ## 1) What it is
@@ -62,6 +63,7 @@ Engine-owned summary, version 1.
 }
 
 func TestMergeManagedDocKeepsSectionsTheEngineDoesNotKnow(t *testing.T) {
+	t.Parallel()
 	local := canonicalManual + `
 ## 13) Team-specific appendix
 
@@ -77,6 +79,7 @@ Locally invented section that the engine never ships.
 }
 
 func TestMergeManagedDocIsIdempotent(t *testing.T) {
+	t.Parallel()
 	once, _ := MergeManagedDoc(canonicalManual, canonicalManual)
 	twice, _ := MergeManagedDoc(canonicalManual, once)
 	if once != twice {
@@ -88,6 +91,7 @@ func TestMergeManagedDocIsIdempotent(t *testing.T) {
 }
 
 func TestMergeManagedDocPrefersFirstDuplicateHeading(t *testing.T) {
+	t.Parallel()
 	local := `# POSE
 
 ## 9) Instance limitations
@@ -109,6 +113,7 @@ func TestMergeManagedDocPrefersFirstDuplicateHeading(t *testing.T) {
 }
 
 func TestRefreshManagedDocsUpdatesAnInstalledManual(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	// A manual stale enough to prove the refresh happened, carrying an
 	// instance-owned body that must survive it.
@@ -153,6 +158,7 @@ Ancient engine prose that the shipped manual no longer contains anywhere.
 }
 
 func TestRefreshManagedDocsKeepsTheInstalledLocale(t *testing.T) {
+	t.Parallel()
 	// An instance installed with --locale pt-BR must not be rewritten in
 	// English just because the upgrade ran in an English shell: the locale is
 	// a property of the installed manual, not of the invoking environment.
@@ -190,6 +196,7 @@ func TestRefreshManagedDocsKeepsTheInstalledLocale(t *testing.T) {
 }
 
 func TestRefreshManagedDocsIgnoresAbsentManual(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var out strings.Builder
 	if err := refreshManagedDocs(root, "", &out, localeEN); err != nil {
@@ -208,6 +215,7 @@ func TestRefreshManagedDocsIgnoresAbsentManual(t *testing.T) {
 // auto-detection and got overridden back to whatever the existing content
 // already was.
 func TestResolveDocLocaleHonorsExplicitEnglish(t *testing.T) {
+	t.Parallel()
 	dist := scaffold.Dist()
 	ptBRExisting, err := fs.ReadFile(dist, "locales/pt-BR/POSE.md")
 	if err != nil {
@@ -233,6 +241,7 @@ func TestResolveDocLocaleHonorsExplicitEnglish(t *testing.T) {
 // treated a translated section as unknown content and appended it instead
 // of recognizing it as the same section.
 func TestRefreshManagedDocsSwitchesLocaleWithoutDuplicating(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := cmdInstall([]string{repo, "--locale", "pt-BR", "--skip-mcp"}, &out, &errB); code != 0 {
@@ -268,6 +277,7 @@ func TestRefreshManagedDocsSwitchesLocaleWithoutDuplicating(t *testing.T) {
 // change yet logged the generic "merged ... preserved" line even when
 // content was in fact dropped, reading as if nothing had been lost.
 func TestRefreshManagedDocsWarnsAndBacksUpDroppedContent(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := cmdInstall([]string{repo, "--locale", "en", "--skip-mcp"}, &out, &errB); code != 0 {
@@ -310,6 +320,7 @@ func TestRefreshManagedDocsWarnsAndBacksUpDroppedContent(t *testing.T) {
 }
 
 func TestMergeDropsLocalContentDetectsTextWithoutItsOwnHeading(t *testing.T) {
+	t.Parallel()
 	// A note appended to the end of the file lands in an engine-owned section
 	// body, so the refresh legitimately overwrites it — the caller must be told
 	// so it can keep a backup instead of losing it silently.
@@ -371,6 +382,7 @@ func olderReleaseManual(t *testing.T) (repo, path, older string) {
 // release's own rewording as local content being discarded (spec
 // pose-manual-merge-backs-up-only-local-edits).
 func TestRefreshManagedDocsReplacesAnOlderReleaseSectionWithoutABackup(t *testing.T) {
+	t.Parallel()
 	repo, path, older := olderReleaseManual(t)
 	if err := recordDeliveredManual(repo, "POSE.md", older); err != nil {
 		t.Fatal(err)
@@ -395,6 +407,7 @@ func TestRefreshManagedDocsReplacesAnOlderReleaseSectionWithoutABackup(t *testin
 // an edit, so the manual is still backed up — and the report says why instead
 // of calling it customized. The refresh then records what it wrote.
 func TestRefreshManagedDocsWithoutARecordSaysWhyItBacksUp(t *testing.T) {
+	t.Parallel()
 	repo, path, _ := olderReleaseManual(t)
 	m := readMachineryManifest(repo)
 	m.Manuals = nil
@@ -421,6 +434,7 @@ func TestRefreshManagedDocsWithoutARecordSaysWhyItBacksUp(t *testing.T) {
 // would replace the instance's text with no backup, because its body would
 // match the record (review of pose#103).
 func TestAnInventedSectionIsNeverRecordedAsDelivered(t *testing.T) {
+	t.Parallel()
 	repo, path, older := olderReleaseManual(t)
 	if err := recordDeliveredManual(repo, "POSE.md", older); err != nil {
 		t.Fatal(err)
@@ -455,6 +469,7 @@ func TestAnInventedSectionIsNeverRecordedAsDelivered(t *testing.T) {
 // release ships an engine-owned section under the same heading. The merge takes
 // the engine's body, so the instance's text must reach a backup.
 func TestAReleaseClaimingAnInventedHeadingStillBacksItUp(t *testing.T) {
+	t.Parallel()
 	olderCanonical := "# Manual\n\n## Rules\n\nengine rules\n"
 	newerCanonical := olderCanonical + "\n## Shared\n\nengine text for shared\n"
 	local := olderCanonical + "\n## Shared\n\nour own notes\n"

@@ -27,6 +27,7 @@ func expiredSessionPolicy(t *testing.T) string {
 }
 
 func TestFailedContinuationOpensANewSession(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, expiredSessionPolicy(t))
 	roundRun(t, root, "rounder")
@@ -55,6 +56,7 @@ func TestFailedContinuationOpensANewSession(t *testing.T) {
 
 // A continuation that works is not touched by a failure of another round.
 func TestContinuationAcrossRoundsKeepsItsSession(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
 	roundRun(t, root, "rounder")
@@ -67,6 +69,7 @@ func TestContinuationAcrossRoundsKeepsItsSession(t *testing.T) {
 
 // Only a run that failed while continuing counts (R2), for its own bundle.
 func TestOnlyAFailedContinuationGivesWay(t *testing.T) {
+	t.Parallel()
 	continued := &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued, From: "prior"}
 	// A failed continuation of another run's session, such as a group
 	// member continuing another scope, is not this round's refusal (batch
@@ -92,6 +95,7 @@ func TestOnlyAFailedContinuationGivesWay(t *testing.T) {
 }
 
 func TestFailedContinuationReasonIsBounded(t *testing.T) {
+	t.Parallel()
 	reason := delegation.FailedContinuationReason(&posemodel.ReviewRun{RunID: "run-1", Failure: strings.Repeat("x", 4096)})
 	if !strings.Contains(reason, "run-1") || len(reason) > 400 {
 		t.Fatalf("%d bytes: %s", len(reason), reason[:80])

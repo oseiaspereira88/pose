@@ -530,6 +530,7 @@ func TestDelegateTaskDetachIgnoresAnInheritedLegacyRoot(t *testing.T) {
 
 // F2F3-R6-01: a detached run's control variables are never inherited.
 func TestADetachedRunInheritsNoControlVariable(t *testing.T) {
+	t.Parallel()
 	env := withoutDelegateControl([]string{"PATH=/bin", delegateHandback + "=x", delegatePromptPiped + "=1", posemodel.DelegateRootEnv + "=/a", posemodel.DelegateLegacyRootEnv + "=/b", "HOME=/h"})
 	if strings.Join(env, " ") != "PATH=/bin HOME=/h" {
 		t.Fatalf("inherited: %v", env)

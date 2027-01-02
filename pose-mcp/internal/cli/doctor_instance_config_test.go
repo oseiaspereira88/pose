@@ -29,6 +29,7 @@ func findingLevel(t *testing.T, out []byte, check string) string {
 }
 
 func TestDoctorFlagsIncompleteInstanceConfig(t *testing.T) {
+	t.Parallel()
 	repo := doctorFixture(t)
 	// Simulate an instance a plain `pose update` (pre-fix) left with docs
 	// already referencing subsystems it never seeded.
@@ -39,15 +40,15 @@ func TestDoctorFlagsIncompleteInstanceConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
 			t.Fatalf("doctor --json exit=%d err=%s", code, errB.String())
 		}
 		if level := findingLevel(t, out.Bytes(), "instance.config-completeness"); level != "warn" {
 			t.Errorf("instance.config-completeness level = %q, want \"warn\"", level)
 		}
-	})
+	}
 
 	// The suggested remediation ("run pose update") must actually resolve
 	// it: this is the other half of the fix — seeding must not be gated
@@ -56,18 +57,19 @@ func TestDoctorFlagsIncompleteInstanceConfig(t *testing.T) {
 	if code := cmdUpdate(repo, []string{"--no-self"}, &updateOut, &updateErr); code != 0 {
 		t.Fatalf("pose update exit=%d err=%s out=%s", code, updateErr.String(), updateOut.String())
 	}
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
 			t.Fatalf("doctor --json exit=%d err=%s", code, errB.String())
 		}
 		if level := findingLevel(t, out.Bytes(), "instance.config-completeness"); level != "ok" {
 			t.Errorf("instance.config-completeness level after `pose update` = %q, want \"ok\"", level)
 		}
-	})
+	}
 }
 
 func TestDoctorFlagsOrphanModuleMetadataEntries(t *testing.T) {
+	t.Parallel()
 	repo := doctorFixture(t)
 	metaPath := instPath(repo, "indexes/module-metadata.json")
 	raw, err := os.ReadFile(metaPath)
@@ -98,9 +100,9 @@ func TestDoctorFlagsOrphanModuleMetadataEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	inDir(t, repo, func() {
+	{
 		var stdout, stderr bytes.Buffer
-		if code := Main([]string{"doctor", "--json"}, &stdout, &stderr); code != 0 {
+		if code := invocationIn(repo).Main([]string{"doctor", "--json"}, &stdout, &stderr); code != 0 {
 			t.Fatalf("doctor --json exit=%d err=%s", code, stderr.String())
 		}
 		var report doctorJSON
@@ -123,5 +125,5 @@ func TestDoctorFlagsOrphanModuleMetadataEntries(t *testing.T) {
 		if !found {
 			t.Fatal("no module-metadata.orphan-entries finding reported")
 		}
-	})
+	}
 }

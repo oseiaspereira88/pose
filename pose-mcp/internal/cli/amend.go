@@ -25,7 +25,7 @@ var amendAliasRE = regexp.MustCompile(`^@[a-z0-9][a-z0-9._-]*$`)
 var amendIDRE = regexp.MustCompile(`^R\d+$`)
 var amendNodeIDRE = regexp.MustCompile(`^[RAD]\d+$`)
 
-func cmdAmend(args []string, stdout, stderr io.Writer) int {
+func (inv Invocation) cmdAmend(args []string, stdout, stderr io.Writer) int {
 	locale := cliLocaleValue()
 	usage := func() int {
 		fmt.Fprintln(stderr, cliText(locale,
@@ -89,7 +89,7 @@ func cmdAmend(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	root, err := projectRoot()
+	root, err := inv.projectRoot()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose amend: %v\n", err)
 		return 2

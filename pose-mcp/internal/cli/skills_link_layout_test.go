@@ -13,6 +13,7 @@ import (
 // a link whose file exists only at the other layout's spelling is broken for
 // a Markdown reader, and the finding says where the file is.
 func TestASkillLinkIsCheckedWhereTheReaderOpensIt(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, ".pose"), 0o755)
 	os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"schema_version":1,"project_id":"p","layout_version":2}`), 0o644)
@@ -35,6 +36,7 @@ func TestASkillLinkIsCheckedWhereTheReaderOpensIt(t *testing.T) {
 // the file is at the layout-1 spelling; the hint names the file found, not
 // the path that was checked.
 func TestASkillLinkHintNamesTheFileFound(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, ".pose", "specs"), 0o755)
 	os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"schema_version":1,"project_id":"p"}`), 0o644)

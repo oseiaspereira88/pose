@@ -11,6 +11,7 @@ import (
 // Spec pose-action-answers-reverify-on-read R5: exercise the public CLI,
 // including JSON and Attention, rather than just its domain reader.
 func TestActionReadCLIRejectsPersistedProoflessVerifiedAnswer(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	_, raw := runPose(t, root, append(append([]string{}, openArgs...), "--apply", "--json")...)
 	var opened struct {

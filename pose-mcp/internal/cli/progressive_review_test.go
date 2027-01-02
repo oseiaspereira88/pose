@@ -13,6 +13,7 @@ import (
 )
 
 func TestABMProgressiveReviewInstallAndCLIPlan(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	var out, errOut bytes.Buffer
 	if code := Main([]string{"install", root, "--skip-mcp"}, &out, &errOut); code != 0 {
@@ -96,6 +97,7 @@ func TestABMProgressiveReviewInstallAndCLIPlan(t *testing.T) {
 // forecast without --explain, so a reviewer who never asks for the long form
 // still sees that an obligation came from scope nobody declared.
 func TestABMProgressiveReviewCLIShowsBandAndDeclaredForecast(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	var out, errOut bytes.Buffer
 	if code := Main([]string{"install", root, "--skip-mcp"}, &out, &errOut); code != 0 {

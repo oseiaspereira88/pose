@@ -23,6 +23,7 @@ func writeAssessmentCLIFile(t *testing.T, root, rel, content string) {
 }
 
 func TestAssessDiscoverUpdatesProjectStateFromObservedData(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join(t.TempDir(), "neutral-cli")
 	writeAssessmentCLIFile(t, root, "service/main.go", "package main\n// TODO: tracked later\nfunc main() {}\n")
 	writeAssessmentCLIFile(t, root, ".pose/state/components/removed.json", `{"schema_version":1,"component_slug":"removed","metrics":{"loc_production":999},"status":"verified","completeness_score":1}`)
@@ -80,6 +81,7 @@ No docs.
 }
 
 func TestAssessDiscoverRejectsEscapingComponent(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var stdout, stderr bytes.Buffer
 	if code := assessDiscover(root, []string{"--component", "../outside"}, &stdout, &stderr, cliLocale("en")); code == 0 {

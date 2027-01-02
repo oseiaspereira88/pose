@@ -57,6 +57,7 @@ func writeTriggerAssessment(t *testing.T, root string) {
 }
 
 func TestAssessmentStalenessConsumer_NoAssessmentIsNoOp(t *testing.T) {
+	t.Parallel()
 	root := capabilityTriggerTestRoot(t)
 	if err := assessmentStalenessConsumer(root, HookEvent{Kind: "spec_closeout", Target: "demo", Commit: "0000000", At: time.Now()}); err != nil {
 		t.Fatalf("no-assessment case must never error: %v", err)
@@ -67,6 +68,7 @@ func TestAssessmentStalenessConsumer_NoAssessmentIsNoOp(t *testing.T) {
 }
 
 func TestAssessmentStalenessConsumer_PathsFallbackMarksCapability(t *testing.T) {
+	t.Parallel()
 	root := capabilityTriggerTestRoot(t)
 	writeTriggerAssessment(t, root)
 	// A commit touching internal/cli/state.go matches "internal/cli/*.go".
@@ -112,6 +114,7 @@ func TestAssessmentStalenessConsumer_PathsFallbackMarksCapability(t *testing.T) 
 }
 
 func TestAssessmentStalenessConsumer_NoMappingLogsUnavailable(t *testing.T) {
+	t.Parallel()
 	root := capabilityTriggerTestRoot(t)
 	// Assessment with no `paths:` declared anywhere, no GraphForge configured.
 	path := filepath.Join(root, ".pose", "capabilities", "assessment.md")
@@ -149,6 +152,7 @@ baseline_commit: 38a248d
 }
 
 func TestFilterByMinHits(t *testing.T) {
+	t.Parallel()
 	hits := map[string][]string{"a": {"x"}, "b": {"x", "y"}}
 	got := filterByMinHits(hits, 2)
 	if len(got) != 1 {
@@ -163,6 +167,7 @@ func TestFilterByMinHits(t *testing.T) {
 }
 
 func TestCollectCapabilityStaleFollowups_AppearsInAggregate(t *testing.T) {
+	t.Parallel()
 	root := capabilityTriggerTestRoot(t)
 	writeTriggerAssessment(t, root)
 	content, err := os.ReadFile(filepath.Join(root, ".pose", "capabilities", "assessment.md"))
@@ -201,6 +206,7 @@ func TestCollectCapabilityStaleFollowups_AppearsInAggregate(t *testing.T) {
 }
 
 func TestCollectCapabilityStaleFollowups_NoMarksIsEmpty(t *testing.T) {
+	t.Parallel()
 	root := capabilityTriggerTestRoot(t)
 	writeTriggerAssessment(t, root)
 	if got := collectCapabilityStaleFollowups(root); len(got) != 0 {
@@ -209,6 +215,7 @@ func TestCollectCapabilityStaleFollowups_NoMarksIsEmpty(t *testing.T) {
 }
 
 func TestAssessSnapshot_ClearsStaleMarksAndLinksHistory(t *testing.T) {
+	t.Parallel()
 	root := capabilityTriggerTestRoot(t)
 	if code, _, errOut := runAssess(t, root, "init"); code != 0 {
 		t.Fatalf("assess init: %v", errOut)
@@ -268,6 +275,7 @@ func TestAssessSnapshot_ClearsStaleMarksAndLinksHistory(t *testing.T) {
 }
 
 func TestResolveViaComponentsHit_UsesSpecSlugModeAndDirectLevel(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req jsonRPCRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -313,6 +321,7 @@ func TestResolveViaComponentsHit_UsesSpecSlugModeAndDirectLevel(t *testing.T) {
 }
 
 func TestAssessStale_NoMarksReportsEmpty(t *testing.T) {
+	t.Parallel()
 	root := capabilityTriggerTestRoot(t)
 	writeTriggerAssessment(t, root)
 	var stdout, stderr bytes.Buffer
@@ -325,6 +334,7 @@ func TestAssessStale_NoMarksReportsEmpty(t *testing.T) {
 }
 
 func TestAssessStale_NoAssessmentErrors(t *testing.T) {
+	t.Parallel()
 	root := capabilityTriggerTestRoot(t)
 	var stdout, stderr bytes.Buffer
 	if code := assessStale(root, nil, &stdout, &stderr, localeEN); code != 1 {
@@ -333,6 +343,7 @@ func TestAssessStale_NoAssessmentErrors(t *testing.T) {
 }
 
 func TestAssessStale_ListsMarkedMechanisms(t *testing.T) {
+	t.Parallel()
 	root := capabilityTriggerTestRoot(t)
 	writeTriggerAssessment(t, root)
 	path := filepath.Join(root, ".pose", "capabilities", "assessment.md")
@@ -372,6 +383,7 @@ func TestAssessStale_ListsMarkedMechanisms(t *testing.T) {
 }
 
 func TestAssessStale_RejectsUnknownFlag(t *testing.T) {
+	t.Parallel()
 	root := capabilityTriggerTestRoot(t)
 	writeTriggerAssessment(t, root)
 	var stdout, stderr bytes.Buffer
@@ -381,6 +393,7 @@ func TestAssessStale_RejectsUnknownFlag(t *testing.T) {
 }
 
 func TestAssessRequest_MarksMechanismStale(t *testing.T) {
+	t.Parallel()
 	root := capabilityTriggerTestRoot(t)
 	writeTriggerAssessment(t, root)
 	var stdout, stderr bytes.Buffer
@@ -409,6 +422,7 @@ func TestAssessRequest_MarksMechanismStale(t *testing.T) {
 }
 
 func TestAssessRequest_RequiresMechanismFlag(t *testing.T) {
+	t.Parallel()
 	root := capabilityTriggerTestRoot(t)
 	writeTriggerAssessment(t, root)
 	var stdout, stderr bytes.Buffer
@@ -418,6 +432,7 @@ func TestAssessRequest_RequiresMechanismFlag(t *testing.T) {
 }
 
 func TestAssessRequest_UnknownMechanismErrors(t *testing.T) {
+	t.Parallel()
 	root := capabilityTriggerTestRoot(t)
 	writeTriggerAssessment(t, root)
 	var stdout, stderr bytes.Buffer
@@ -428,6 +443,7 @@ func TestAssessRequest_UnknownMechanismErrors(t *testing.T) {
 }
 
 func TestAssessRequest_NoAssessmentErrors(t *testing.T) {
+	t.Parallel()
 	root := capabilityTriggerTestRoot(t)
 	var stdout, stderr bytes.Buffer
 	if code := assessRequest(root, []string{"--mechanism", "cli-parity"}, &stdout, &stderr, localeEN); code != 1 {

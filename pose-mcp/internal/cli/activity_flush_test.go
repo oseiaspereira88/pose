@@ -43,6 +43,7 @@ func TestAFailedFlushFailsInBothFormats(t *testing.T) {
 // Batch round 19 of pose-activity-events-journal, J11: an empty or bare
 // spec filter is a usage error, not an unfiltered listing.
 func TestAnEmptySpecFilterIsAUsageError(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, value := range []string{"", "spec:"} {
 		var out, errOut bytes.Buffer

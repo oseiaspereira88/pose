@@ -30,6 +30,7 @@ func cliStandInGit(t *testing.T, script string) {
 // Spec pose-validate-index-reads-residuals R1: with the POSE root below the
 // repository top, a modified spec is a ready-transition candidate.
 func TestReadyTransitionsSeeSpecsBelowTheRepositoryTop(t *testing.T) {
+	t.Parallel()
 	top := t.TempDir()
 	root := filepath.Join(top, "proj")
 	spec := filepath.Join(root, ".pose", "specs", "2026-11-27-alpha.md")
@@ -180,6 +181,7 @@ func TestTheRemainingIndexReadGuards(t *testing.T) {
 // Review round 3, N2: a root below a directory whose name starts with a space
 // keeps its prefix whole, so its changes are named from it.
 func TestScopeSelectionBelowADirectoryWithALeadingSpace(t *testing.T) {
+	t.Parallel()
 	top := t.TempDir()
 	root := filepath.Join(top, " sp")
 	if err := os.MkdirAll(root, 0o755); err != nil {

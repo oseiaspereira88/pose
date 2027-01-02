@@ -115,6 +115,7 @@ func TestAForeignIntentIsIgnored(t *testing.T) {
 // Batch round 37, reclaims S7: an intent for a name of no engine family,
 // with the family omitted, is not one this engine writes.
 func TestAnIntentWithNoFamilyIsInvalid(t *testing.T) {
+	t.Parallel()
 	path := filepath.Join(t.TempDir(), "notes")
 	if (removalIntent{Removal: "abcdef0123456789", Entry: "notes", Path: path, Completed: true}).valid() {
 		t.Fatal("S7: an intent with no family for an unknown name was valid")

@@ -61,6 +61,7 @@ func cliReleaseRepoKind(t *testing.T, kind string) string {
 }
 
 func TestReleaseCheckReadsTheTagsOwnTree(t *testing.T) {
+	t.Parallel()
 	root := cliReleaseRepo(t)
 	run := func(root string) map[string]any {
 		t.Helper()
@@ -112,6 +113,7 @@ func TestReleaseCheckReadsTheTagsOwnTree(t *testing.T) {
 }
 
 func TestReleaseStatusReportsTheSnapshotOfTheTag(t *testing.T) {
+	t.Parallel()
 	root := cliReleaseRepo(t)
 	if out, err := exec.Command("git", "-C", root, "tag", "-a", "v1.0.0", "-m", "release", "-c", "tag.gpgsign=false").CombinedOutput(); err != nil {
 		cmd := exec.Command("git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "tag", "-a", "v1.0.0", "-m", "release")
@@ -142,6 +144,7 @@ func TestReleaseStatusReportsTheSnapshotOfTheTag(t *testing.T) {
 
 // A version source the manifest cannot recompute is disclosed as a limit in the JSON, not as a failure.
 func TestReleaseCheckDisclosesTheVersionSourcesItCouldNotRecompute(t *testing.T) {
+	t.Parallel()
 	root := cliReleaseRepoKind(t, "engine")
 	if out, err := exec.Command("git", "-C", root, "tag", "v1.0.0").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)

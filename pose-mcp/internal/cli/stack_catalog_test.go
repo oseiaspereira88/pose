@@ -14,6 +14,7 @@ import (
 )
 
 func TestDetectStackProfilesResolvesConflictByPriority(t *testing.T) {
+	t.Parallel()
 	dets := detectStackProfiles([]string{"pyproject.toml", "requirements.txt", "poetry.lock"})
 	var winner stackDetection
 	var found int
@@ -38,6 +39,7 @@ func TestDetectStackProfilesResolvesConflictByPriority(t *testing.T) {
 }
 
 func TestDetectStackProfilesNoConflictIsHighConfidence(t *testing.T) {
+	t.Parallel()
 	dets := detectStackProfiles([]string{"go.mod"})
 	if len(dets) != 1 || dets[0].Confidence != "high" || !dets[0].Winner {
 		t.Fatalf("single marker should be high-confidence winner: %+v", dets)
@@ -45,6 +47,7 @@ func TestDetectStackProfilesNoConflictIsHighConfidence(t *testing.T) {
 }
 
 func TestDetectStackProfilesDotnetSuffixMarkers(t *testing.T) {
+	t.Parallel()
 	dets := detectStackProfiles([]string{"App.csproj", "readme.md"})
 	if len(dets) != 1 || dets[0].Profile.Stack != "dotnet" || dets[0].Profile.Manager != "dotnet" {
 		t.Fatalf("dotnet suffix marker not detected: %+v", dets)
@@ -52,6 +55,7 @@ func TestDetectStackProfilesDotnetSuffixMarkers(t *testing.T) {
 }
 
 func TestDetectStackProfilesAbsentToolReported(t *testing.T) {
+	t.Parallel()
 	dets := detectStackProfiles([]string{"requirements.txt"})
 	if len(dets) != 1 {
 		t.Fatalf("dets = %+v", dets)
@@ -66,6 +70,7 @@ func TestDetectStackProfilesAbsentToolReported(t *testing.T) {
 }
 
 func TestValidationMatrixPythonManagerExclusion(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	write := func(rel, content string) {
 		path := filepath.Join(root, rel)
@@ -106,6 +111,7 @@ func TestValidationMatrixPythonManagerExclusion(t *testing.T) {
 }
 
 func TestStacksCommandReportsConflictAndOverrideHint(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, f := range []string{"Pipfile", "poetry.lock"} {
 		if err := os.WriteFile(filepath.Join(root, f), []byte(""), 0o644); err != nil {
@@ -126,6 +132,7 @@ func TestStacksCommandReportsConflictAndOverrideHint(t *testing.T) {
 }
 
 func TestStacksCommandJSONAndPathConfinement(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte("module x\n"), 0o644); err != nil {
 		t.Fatal(err)

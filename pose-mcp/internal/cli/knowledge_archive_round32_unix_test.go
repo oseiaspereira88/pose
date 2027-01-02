@@ -14,6 +14,7 @@ import (
 // Batch round 32, N4: a link in the archive does not lend an outside file's
 // slug to a citation, and a FIFO there does not stall the check.
 func TestAnArchivedLinkDoesNotResolveACitation(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	archive := filepath.Join(root, ".pose", "knowledge", "archive")
 	os.MkdirAll(archive, 0o755)

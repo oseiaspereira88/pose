@@ -57,6 +57,7 @@ func lintFixture(t *testing.T, body string) (int, string) {
 }
 
 func TestTraceCloseoutComplete(t *testing.T) {
+	t.Parallel()
 	rc, output := lintFixture(t, tracedDoneSpec)
 	if rc != 0 {
 		t.Fatalf("complete trace should pass, got rc=%d output=%s", rc, output)
@@ -67,6 +68,7 @@ func TestTraceCloseoutComplete(t *testing.T) {
 }
 
 func TestTraceCloseoutMissingRequirement(t *testing.T) {
+	t.Parallel()
 	body := strings.Replace(tracedDoneSpec, "- R2 [waived: covered upstream]\n", "", 1)
 	rc, output := lintFixture(t, body)
 	if rc == 0 {
@@ -78,6 +80,7 @@ func TestTraceCloseoutMissingRequirement(t *testing.T) {
 }
 
 func TestTraceOrphanAlwaysFails(t *testing.T) {
+	t.Parallel()
 	body := strings.Replace(tracedDoneSpec, "status: done", "status: in-progress", 1)
 	body = strings.Replace(body, "- R1 [satisfied] unit suite; check:test", "- R1 [satisfied] unit suite; check:test\n- R9 [satisfied] check:test", 1)
 	rc, output := lintFixture(t, body)
@@ -94,6 +97,7 @@ func TestTraceOrphanAlwaysFails(t *testing.T) {
 // with requirements and no trace section is a real gap
 // (spec pose-governance-gate-activation, R2).
 func TestTraceDoneWithoutTraceSectionFails(t *testing.T) {
+	t.Parallel()
 	body := strings.Replace(tracedDoneSpec, "### Requirement trace\n- R1 [satisfied] unit suite; check:test\n- R2 [waived: covered upstream]\n", "Validation prose.\n", 1)
 	rc, output := lintFixture(t, body)
 	if rc == 0 {
@@ -105,6 +109,7 @@ func TestTraceDoneWithoutTraceSectionFails(t *testing.T) {
 }
 
 func TestLintSpecCoveredDispositionRecognizesFlatAndNestedSpecs(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	specsDir := filepath.Join(dir, ".pose", "specs")
 	if err := os.MkdirAll(specsDir, 0o755); err != nil {
@@ -222,6 +227,7 @@ Content.
 }
 
 func TestLintSpecCoveredDispositionWarnsWhenNoAnchorInTargetSpec(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	specsDir := filepath.Join(dir, ".pose", "specs")
 	if err := os.MkdirAll(specsDir, 0o755); err != nil {

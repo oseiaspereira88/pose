@@ -159,6 +159,7 @@ var delegatedCorpusCases = map[string]string{
 }
 
 func TestDelegatedCorpusCasesStillExist(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("testdata", "adversarial", "README.md"))
 	if err != nil {
 		t.Fatal(err)

@@ -10,6 +10,7 @@ import (
 )
 
 func TestBriefingCreate(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	dir := filepath.Join(root, ".pose", "templates")
 	if err := os.MkdirAll(dir, 0755); err != nil {
@@ -40,6 +41,7 @@ func TestBriefingCreate(t *testing.T) {
 }
 
 func TestBriefingPromotion(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	fm := map[string]string{"slug": "pilot", "promoted_to": "spec:a, roadmap:b, adr:choice.md"}
 	check := func() int { return briefingLinks(root, []map[string]string{fm}, func(string, string) {}) }

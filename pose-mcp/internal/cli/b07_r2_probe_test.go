@@ -11,6 +11,7 @@ import (
 )
 
 func TestB07R2UnreadableSourceStatus(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; printf broken > '" + root + "/.git/index'; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
 	code, out := dispatchOnce(t, root, "probe")
@@ -20,6 +21,7 @@ func TestB07R2UnreadableSourceStatus(t *testing.T) {
 	}
 }
 func TestB07R2PublishWindow(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
 	s := posemodel.Store{Root: root}
@@ -42,6 +44,7 @@ func TestB07R2PublishWindow(t *testing.T) {
 	}
 }
 func TestB07R2SourceMode(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; git -C '" + root + "' config core.filemode false; chmod +x '" + root + "/pose-mcp/lib.go'; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
 	code, out := dispatchOnce(t, root, "probe")
@@ -51,6 +54,7 @@ func TestB07R2SourceMode(t *testing.T) {
 	}
 }
 func TestB07R2PolicyChangeWithEqualDigest(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	dir := filepath.Join(root, ".pose/policy")
 	os.WriteFile(filepath.Join(dir, "zz-a"), []byte("x\x00zz-z.json\x00{}"), 0644)
@@ -63,6 +67,7 @@ func TestB07R2PolicyChangeWithEqualDigest(t *testing.T) {
 }
 
 func TestB07R2SealedSubjectNotCheckout(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	if out, e := exec.Command("git", "-C", root, "update-index", "--assume-unchanged", "pose-mcp/lib.go").CombinedOutput(); e != nil {
 		t.Fatalf("%s %v", out, e)

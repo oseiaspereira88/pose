@@ -85,6 +85,7 @@ func TestSpecTransferCLIEndToEndAndAuthorization(t *testing.T) {
 }
 
 func TestSpecTransferNegativeCLIRejectsMalformedInvocation(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	if _, stderr, code := runCLI(t, root, "spec-transfer"); code != 2 || !strings.Contains(stderr, "subcommand is required") {
 		t.Fatalf("missing subcommand: code=%d stderr=%q", code, stderr)

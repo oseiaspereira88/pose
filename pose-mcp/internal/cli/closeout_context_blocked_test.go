@@ -10,6 +10,7 @@ import (
 // steps as lost: the context blocker is what the caller acts on (batch
 // round 15, the demo's uncommitted reviewer attestation).
 func TestABlockedContextLosesNoCheckpointedStep(t *testing.T) {
+	t.Parallel()
 	cp := posemodel.CloseoutCheckpoint{Completed: []string{posemodel.CloseoutStepEvidence, posemodel.CloseoutStepIndex, posemodel.CloseoutStepSeal}}
 	blocked := posemodel.CloseoutPlan{Steps: []posemodel.CloseoutPlanStep{
 		{ID: posemodel.CloseoutStepContext, State: posemodel.CloseoutStateBlocked},

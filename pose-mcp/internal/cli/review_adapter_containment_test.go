@@ -10,6 +10,7 @@ import (
 )
 
 func TestAdapterContainmentCLIRealDispatchAndDisclosure(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]pose.ReviewerAdapter{"fake": {Command: []string{"sh", "-c", `cat >/dev/null; printf 'decision: approved\n'`}, Vendor: "fixture", Model: "fixture", Containment: &pose.ReviewerContainment{SchemaVersion: 1, Profile: "trusted-process"}}})
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake", "--dry-run"); code != 0 || !strings.Contains(out, `"profile":"trusted-process"`) || !strings.Contains(out, `"filesystem-isolation":"unavailable"`) {
@@ -28,6 +29,7 @@ func TestAdapterContainmentCLIRealDispatchAndDisclosure(t *testing.T) {
 }
 
 func TestAdapterContainmentCLIDenialBeforeEffectAndBoundedNotes(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	marker := filepath.Join(t.TempDir(), "spawned")
 	writeReviewers(t, root, map[string]pose.ReviewerAdapter{"fake": {Command: []string{"touch", marker}, Vendor: "fixture", Model: "fixture", Containment: &pose.ReviewerContainment{SchemaVersion: 1, Profile: "trusted-process", Required: []string{"network-isolation"}}}})
@@ -50,6 +52,7 @@ func TestAdapterContainmentCLIDenialBeforeEffectAndBoundedNotes(t *testing.T) {
 }
 
 func TestAdapterContainmentCLICleanupFailureIsRetainedAndNotApproval(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]pose.ReviewerAdapter{"fake": {Command: []string{"sh", "-c", `cat >/dev/null; i=0; while test "$i" -lt 4097; do : > "$TMPDIR/extra-$i"; i=$((i+1)); done; printf 'decision: approved\n'`}, Vendor: "fixture", Model: "fixture", Containment: &pose.ReviewerContainment{SchemaVersion: 1, Profile: "trusted-process"}}})
 	code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake")
@@ -83,6 +86,7 @@ func TestAdapterContainmentCLICleanupFailureIsRetainedAndNotApproval(t *testing.
 // Spec pose-delegation-parity-gate R6: with the dispatch alias gone, the run
 // document of pose delegate discloses the containment the run ran under.
 func TestAdapterContainmentCLIRunDocumentDisclosesIt(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]pose.ReviewerAdapter{"fake": {Command: []string{"sh", "-c", `cat >/dev/null; printf 'decision: approved\n'`}, Vendor: "fixture", Model: "fixture", Containment: &pose.ReviewerContainment{SchemaVersion: 1, Profile: "trusted-process"}}})
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake", "--json"); code != 0 || !strings.Contains(out, `"safety": {`) || !strings.Contains(out, `"profile": "trusted-process"`) {
@@ -112,13 +116,14 @@ func (w *safetyOrderWriter) Write(p []byte) (int, error) {
 // foreground run discloses its containment before the agent runs, as
 // pose review dispatch did, not only once it has run.
 func TestAdapterContainmentCLIDisclosesItBeforeTheRun(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	marker := filepath.Join(t.TempDir(), "ran")
 	writeReviewers(t, root, map[string]pose.ReviewerAdapter{"fake": {Command: []string{"sh", "-c", `cat >/dev/null; : > '` + marker + `'; printf 'decision: approved\n'`}, Vendor: "fixture", Model: "fixture", Containment: &pose.ReviewerContainment{SchemaVersion: 1, Profile: "trusted-process"}}})
 	stdout := &safetyOrderWriter{marker: marker}
 	var stderr strings.Builder
 	var code int
-	inDir(t, root, func() { code = Main([]string{"delegate", "review", "spec:alpha", "--agent", "fake"}, stdout, &stderr) })
+	code = invocationIn(root).Main([]string{"delegate", "review", "spec:alpha", "--agent", "fake"}, stdout, &stderr)
 	if code != 0 || !stdout.sawSafety || stdout.afterTheRun {
 		t.Fatalf("containment disclosed before the run: code=%d saw=%v after=%v\n%s%s", code, stdout.sawSafety, stdout.afterTheRun, stdout.written.String(), stderr.String())
 	}

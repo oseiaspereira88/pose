@@ -58,6 +58,7 @@ func commitCloseoutFixture(t *testing.T, root, message string) {
 }
 
 func TestCloseoutReviewPolicyReceipt(t *testing.T) {
+	t.Parallel()
 	root := closeoutPolicyCLIFixture(t, "never", "never")
 	receiptPath := filepath.Join(root, ".pose/review-closeouts/milestone/program/first.json")
 	if _, err := os.Stat(receiptPath); !os.IsNotExist(err) {
@@ -103,6 +104,7 @@ func TestCloseoutReviewPolicyReceipt(t *testing.T) {
 }
 
 func TestCloseoutReviewPolicyAlwaysRefusesWithoutReview(t *testing.T) {
+	t.Parallel()
 	root := closeoutPolicyCLIFixture(t, "always", "always")
 	code, out := runPose(t, root, "close", "milestone:program/first")
 	if code == 0 || !strings.Contains(out, "not eligible") {
@@ -118,6 +120,7 @@ func TestCloseoutReviewPolicyAlwaysRefusesWithoutReview(t *testing.T) {
 }
 
 func TestCloseoutReviewPolicyPublication(t *testing.T) {
+	t.Parallel()
 	root := closeoutPolicyCLIFixture(t, "never", "never")
 	path := filepath.Join(root, ".pose/review-closeouts/milestone/program/first.json")
 	// A different receipt already there is never overwritten to close again.
@@ -160,6 +163,7 @@ func TestCloseoutReviewPolicyPublication(t *testing.T) {
 }
 
 func TestCloseoutReviewPolicyAdoption(t *testing.T) {
+	t.Parallel()
 	root := reachedMilestoneFixture(t)
 	policyPath := filepath.Join(root, ".pose/policy/review.json")
 	before, _ := os.ReadFile(policyPath)
@@ -218,6 +222,7 @@ func TestCloseoutReviewPolicyAdoption(t *testing.T) {
 }
 
 func TestCloseoutReviewPolicySetupShowsTheLegacyRule(t *testing.T) {
+	t.Parallel()
 	root := reachedMilestoneFixture(t)
 	var plan setupPlan
 	if code, out := runPoseJSON(t, root, &plan, "setup", "--json"); code != 0 || plan.CloseoutReview.Adopted || !strings.HasPrefix(plan.CloseoutReview.Milestone, "legacy") || plan.CloseoutReview.ProposedMilestone != "never" {
@@ -230,6 +235,7 @@ func TestCloseoutReviewPolicySetupShowsTheLegacyRule(t *testing.T) {
 }
 
 func TestCloseoutReviewPolicyDoctor(t *testing.T) {
+	t.Parallel()
 	root := closeoutPolicyCLIFixture(t, "always", "never")
 	code, out := runPose(t, root, "doctor")
 	_ = code
@@ -246,6 +252,7 @@ func TestCloseoutReviewPolicyDoctor(t *testing.T) {
 // entrypoint: adopt the pair, close the member, then the milestone and the
 // roadmap, each publishing its receipt.
 func TestCloseoutReviewPolicySmoke(t *testing.T) {
+	t.Parallel()
 	root := reachedMilestoneFixture(t)
 	writeCloseoutCLIFile(t, root, ".pose/roadmaps/program.md", "---\nslug: program\nstatus: active\n---\n\n## Milestone: first\n- specs: bundle\n")
 	writeCloseoutCLIFile(t, root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"deliveryProfiles":{"api-contract":{"kind":"contract","requiredEvidenceClasses":["integration","unit"]}}}`)
@@ -277,6 +284,7 @@ func TestCloseoutReviewPolicySmoke(t *testing.T) {
 }
 
 func TestCloseoutReviewPolicyRepeatedCloseVerifiesTheTerminalContract(t *testing.T) {
+	t.Parallel()
 	root := closeoutPolicyCLIFixture(t, "never", "never")
 	if code, out := runPose(t, root, "close", "milestone:program/first"); code != 0 {
 		t.Fatalf("close milestone %d %s", code, out)
@@ -295,6 +303,7 @@ func TestCloseoutReviewPolicyRepeatedCloseVerifiesTheTerminalContract(t *testing
 }
 
 func TestCloseoutReviewPolicyTypedLocalMemberCloses(t *testing.T) {
+	t.Parallel()
 	root := reachedMilestoneFixture(t)
 	writeCloseoutCLIFile(t, root, ".pose/roadmaps/program.md", "---\nslug: program\nstatus: active\n---\n\n## Milestone: first\n- specs: spec:bundle\n")
 	writeCloseoutCLIFile(t, root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"deliveryProfiles":{"api-contract":{"kind":"contract","requiredEvidenceClasses":["integration","unit"]}}}`)
@@ -310,6 +319,7 @@ func TestCloseoutReviewPolicyTypedLocalMemberCloses(t *testing.T) {
 }
 
 func TestCloseoutReviewPolicyAdoptRequestRefusesThePair(t *testing.T) {
+	t.Parallel()
 	root := reachedMilestoneFixture(t)
 	if code, out := runPose(t, root, "adopt", "--request", "act-x", "--milestone-review-required", "never"); code != 2 {
 		t.Fatalf("an answered request swallowed the pair flags: %d %s", code, out)
@@ -317,6 +327,7 @@ func TestCloseoutReviewPolicyAdoptRequestRefusesThePair(t *testing.T) {
 }
 
 func TestCloseoutReviewPolicyHistoricalRoadmapCloseIsReadOnly(t *testing.T) {
+	t.Parallel()
 	root := reachedMilestoneFixture(t)
 	writeCloseoutCLIFile(t, root, ".pose/roadmaps/program.md", "---\nslug: program\nstatus: active\n---\n\n## Milestone: first\n- specs: bundle\n")
 	writeCloseoutCLIFile(t, root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"deliveryProfiles":{"api-contract":{"kind":"contract","requiredEvidenceClasses":["integration","unit"]}}}`)

@@ -27,6 +27,7 @@ func carryCacheGit(t *testing.T, dir string, args ...string) string {
 // a head that is not an ancestor (spec
 // pose-review-batch-prepare-reuses-and-parallelizes R1).
 func TestAKeptValidationSeedsTheCarryOfADescendant(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	carryCacheGit(t, root, "init", "-q", "-b", "main")
 	commit := func(name string) string {
@@ -69,6 +70,7 @@ func TestAKeptValidationSeedsTheCarryOfADescendant(t *testing.T) {
 
 // The cache keeps only the newest runs.
 func TestTheCarryCacheKeepsTheNewestRuns(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	carryCacheGit(t, root, "init", "-q")
 	for i := 0; i < valcap.CacheKeep+3; i++ {

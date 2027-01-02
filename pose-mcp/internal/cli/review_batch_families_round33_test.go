@@ -6,6 +6,7 @@ import "testing"
 // member the batch has no scope for, are fitted again as they are, never
 // joined into an empty group or one with an unknown member.
 func TestAnUnknownFamilyIsNotJoinedBack(t *testing.T) {
+	t.Parallel()
 	for name, original := range map[string][]string{
 		"missing family": nil,
 		"unknown member": {"a", "b", "ghost"},

@@ -46,9 +46,9 @@ func writeDoctorTrailerSpec(t *testing.T, root, slug, status string) {
 func runDoctorJSON(t *testing.T, root string) []doctorFinding {
 	t.Helper()
 	var findings []doctorFinding
-	inDir(t, root, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
+		if code := invocationIn(root).Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
 			t.Fatalf("doctor exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		var report struct {
@@ -58,7 +58,7 @@ func runDoctorJSON(t *testing.T, root string) []doctorFinding {
 			t.Fatalf("invalid JSON output: %v\n%s", err, out.String())
 		}
 		findings = report.Findings
-	})
+	}
 	return findings
 }
 
@@ -72,6 +72,7 @@ func findDoctorFinding(findings []doctorFinding, check string) (doctorFinding, b
 }
 
 func TestDoctorWarnsWhenSpecHasNoRecordedChangeSet(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	writeDoctorTrailerSpec(t, root, "alpha", "in-progress")
 	doctorTrailerGit(t, root, "add", "--", ".")
@@ -93,6 +94,7 @@ func TestDoctorWarnsWhenSpecHasNoRecordedChangeSet(t *testing.T) {
 }
 
 func TestDoctorReviewScopeChangeSetGitTrailerParity(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	writeDoctorTrailerSpec(t, root, "alpha", "in-progress")
 	doctorTrailerGit(t, root, "add", "--", ".")
@@ -108,6 +110,7 @@ func TestDoctorReviewScopeChangeSetGitTrailerParity(t *testing.T) {
 }
 
 func TestDoctorSilentWhenChangeSetIsRecorded(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	writeDoctorTrailerSpec(t, root, "alpha", "in-progress")
 	doctorTrailerGit(t, root, "add", "--", ".")
@@ -127,6 +130,7 @@ func TestDoctorSilentWhenChangeSetIsRecorded(t *testing.T) {
 }
 
 func TestDoctorIgnoresDraftSpecsAndSpecsWithoutDelivers(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	writeDoctorTrailerSpec(t, root, "draft-spec", "draft")
 	writeArtifactTestFile(t, root, filepath.Join(".pose", "specs", "no-delivers", "spec.md"),

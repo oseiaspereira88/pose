@@ -9,6 +9,7 @@ import (
 // Spec pose-governance-wait-rework-observability: --waits selects its
 // dimension without recomputing the outcomes.
 func TestWaitsAloneDoesNotComputeOutcomes(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, ".pose/specs/2026-10-04-x.md"), "---\nslug: x\nstatus: in-progress\n---\n\n# Spec: x\n")
 	code, out := runPose(t, root, "stats", "governance", "--waits")

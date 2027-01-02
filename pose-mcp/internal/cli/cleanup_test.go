@@ -45,15 +45,15 @@ func TestCleanupListsThenApplies(t *testing.T) {
 	run := func(args ...string) cleanupReport {
 		t.Helper()
 		var report cleanupReport
-		inDir(t, root, func() {
+		{
 			var out, errB bytes.Buffer
-			if code := cmdCleanup(append(args, "--json"), &out, &errB); code != 0 {
+			if code := invocationIn(root).cmdCleanup(append(args, "--json"), &out, &errB); code != 0 {
 				t.Fatalf("pose cleanup %v: exit %d: %s", args, code, errB.String())
 			}
 			if err := json.Unmarshal(out.Bytes(), &report); err != nil {
 				t.Fatalf("gc json: %v: %s", err, out.String())
 			}
-		})
+		}
 		return report
 	}
 	listed := run()
@@ -121,7 +121,7 @@ func TestCleanupFailsWhenThePruneFails(t *testing.T) {
 	}
 	var code int
 	var out, errB bytes.Buffer
-	inDir(t, root, func() { code = cmdCleanup([]string{"--apply", "--json"}, &out, &errB) })
+	code = invocationIn(root).cmdCleanup([]string{"--apply", "--json"}, &out, &errB)
 	var report cleanupReport
 	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
 		t.Fatalf("json: %v %s", err, out.String())
@@ -179,7 +179,7 @@ func TestCleanupForgetsOnlyTheEnginesRegistrations(t *testing.T) {
 	}
 	var out, errB bytes.Buffer
 	var code int
-	inDir(t, root, func() { code = cmdCleanup([]string{"--apply", "--json"}, &out, &errB) })
+	code = invocationIn(root).cmdCleanup([]string{"--apply", "--json"}, &out, &errB)
 	if code != 0 {
 		t.Fatalf("cleanup: %d %s %s", code, out.String(), errB.String())
 	}

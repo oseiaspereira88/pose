@@ -10,6 +10,7 @@ import (
 // Batch review round 10, layout-declaration-follows-instance-symlink: an
 // instance directory that is a link is refused before anything is written.
 func TestInstallRefusesALinkedInstanceDirectory(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	elsewhere := t.TempDir()
 	if err := os.Symlink(elsewhere, filepath.Join(root, ".pose")); err != nil {

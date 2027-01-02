@@ -20,6 +20,7 @@ import (
 )
 
 func TestRecordDeploymentValidation(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	cases := []struct {
 		name string
@@ -46,6 +47,7 @@ func TestRecordDeploymentValidation(t *testing.T) {
 }
 
 func TestRecordIncidentValidation(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	cases := []struct {
 		name string
@@ -70,6 +72,7 @@ func TestRecordIncidentValidation(t *testing.T) {
 }
 
 func TestEventsAreAppendOnlyMonthlyJSONL(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	record := func(deployedAt string) {
 		var out, errB bytes.Buffer
@@ -98,6 +101,7 @@ func TestEventsAreAppendOnlyMonthlyJSONL(t *testing.T) {
 }
 
 func TestRecordedEventsCarrySchemaV2Dimensions(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := cmdRecordDeployment(repo, []string{
@@ -130,6 +134,7 @@ func TestRecordedEventsCarrySchemaV2Dimensions(t *testing.T) {
 }
 
 func TestDORAMetricsDefaultsToProductionEnvironment(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := cmdDORAMetrics(repo, []string{"--json"}, &out, &errB); code != 0 {
@@ -145,6 +150,7 @@ func TestDORAMetricsDefaultsToProductionEnvironment(t *testing.T) {
 }
 
 func TestDORAMetricsUnavailableWithNoData(t *testing.T) {
+	t.Parallel()
 	report := computeDORA(nil, nil, "", "production", 30)
 	if len(report.Metrics) != 5 {
 		t.Fatalf("expected 5 DORA metrics, got %d", len(report.Metrics))
@@ -169,6 +175,7 @@ func mustTime(t *testing.T, s string) time.Time {
 }
 
 func TestDORAMetricsComputesFromSyntheticHistory(t *testing.T) {
+	t.Parallel()
 	lead1, lead2 := 3600.0, 7200.0
 	deployments := []deploymentEvent{
 		{SchemaVersion: 2, Application: "checkout", Environment: "prod", DeploymentKind: "planned", DeployedAt: "2026-06-02T10:00:00Z", Status: "success", LeadTimeSeconds: &lead1, Source: "ci"},
@@ -241,6 +248,7 @@ func TestDORAMetricsComputesFromSyntheticHistory(t *testing.T) {
 }
 
 func TestDORAMetricsApplicationFilterIsolatesData(t *testing.T) {
+	t.Parallel()
 	deployments := []deploymentEvent{
 		{SchemaVersion: 2, Application: "checkout", Environment: "prod", DeploymentKind: "planned", DeployedAt: "2026-06-01T10:00:00Z", Status: "success", Source: "ci"},
 		{SchemaVersion: 2, Application: "search", Environment: "prod", DeploymentKind: "planned", DeployedAt: "2026-06-01T10:00:00Z", Status: "failure", Source: "ci"},
@@ -253,6 +261,7 @@ func TestDORAMetricsApplicationFilterIsolatesData(t *testing.T) {
 }
 
 func TestDORAReworkRateUnavailableForLegacyUnknownClassification(t *testing.T) {
+	t.Parallel()
 	deployments := []deploymentEvent{
 		{Application: "checkout", Environment: "prod", DeployedAt: "2026-06-01T10:00:00Z", Status: "success", Source: "ci"},
 		{SchemaVersion: 2, Application: "checkout", Environment: "prod", DeploymentKind: "rework", DeployedAt: "2026-06-02T10:00:00Z", Status: "success", Source: "ci"},
@@ -293,12 +302,14 @@ func assertNoIdentityFields(t *testing.T, typ reflect.Type) {
 }
 
 func TestNoDORAOrAdoptionTypeExposesIndividualIdentity(t *testing.T) {
+	t.Parallel()
 	for _, v := range []any{deploymentEvent{}, incidentEvent{}, doraReport{}, doraMetric{}, adoptionReport{}} {
 		assertNoIdentityFields(t, reflect.TypeOf(v))
 	}
 }
 
 func TestAdoptionMetricsUnavailableBeforeActivation(t *testing.T) {
+	t.Parallel()
 	specs := []specStatusCount{{status: "draft", created: mustTime(t, "2026-06-01T00:00:00Z"), hasDate: true}}
 	report := computeAdoption("", specs, nil, mustTime(t, "2026-07-01T00:00:00Z"))
 	if report.Activated {
@@ -316,6 +327,7 @@ func TestAdoptionMetricsUnavailableBeforeActivation(t *testing.T) {
 }
 
 func TestAdoptionMetricsComputesActivationTimeToGateRetentionTaskSuccess(t *testing.T) {
+	t.Parallel()
 	specs := []specStatusCount{
 		{status: "draft", created: mustTime(t, "2026-06-01T00:00:00Z"), hasDate: true}, // earliest artifact
 		{status: "done", created: mustTime(t, "2026-06-08T00:00:00Z"), hasDate: true},  // activation candidate
@@ -359,6 +371,7 @@ func TestAdoptionMetricsComputesActivationTimeToGateRetentionTaskSuccess(t *test
 }
 
 func TestEventsHousekeepingListAndPurge(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	oldFile := filepath.Join(repo, ".pose", "events", "deployments", "2020-01.jsonl")
 	recentFile := filepath.Join(repo, ".pose", "events", "deployments", time.Now().UTC().Format("2006-01")+".jsonl")
@@ -400,14 +413,15 @@ func TestEventsHousekeepingListAndPurge(t *testing.T) {
 }
 
 func TestDORAAndAdoptionMetricsCLIEndToEnd(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"record-deployment", "--application", "checkout", "--environment", "prod", "--deployment-kind", "planned", "--status", "success", "--source", "ci", "--lead-time-seconds", "120"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"record-deployment", "--application", "checkout", "--environment", "prod", "--deployment-kind", "planned", "--status", "success", "--source", "ci", "--lead-time-seconds", "120"}, &out, &errB); code != 0 {
 			t.Fatalf("record-deployment exit=%d err=%s", code, errB.String())
 		}
 		out.Reset()
-		if code := Main([]string{"dora-metrics", "--application", "checkout", "--environment", "prod", "--json"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"dora-metrics", "--application", "checkout", "--environment", "prod", "--json"}, &out, &errB); code != 0 {
 			t.Fatalf("dora-metrics exit=%d err=%s", code, errB.String())
 		}
 		var report doraReport
@@ -422,12 +436,12 @@ func TestDORAAndAdoptionMetricsCLIEndToEnd(t *testing.T) {
 		}
 
 		out.Reset()
-		if code := Main([]string{"adoption-metrics", "--json"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"adoption-metrics", "--json"}, &out, &errB); code != 0 {
 			t.Fatalf("adoption-metrics exit=%d err=%s", code, errB.String())
 		}
 		var adoption adoptionReport
 		if err := json.Unmarshal(out.Bytes(), &adoption); err != nil {
 			t.Fatalf("invalid JSON: %v\n%s", err, out.String())
 		}
-	})
+	}
 }

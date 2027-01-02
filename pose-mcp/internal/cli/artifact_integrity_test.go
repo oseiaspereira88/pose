@@ -54,6 +54,7 @@ func artifactGitFixture(t *testing.T) (root, base, head string) {
 }
 
 func TestArtifactCheckMatchesExplicitGitChangeSetAndRejectsUnsafeRevision(t *testing.T) {
+	t.Parallel()
 	root, base, head := artifactGitFixture(t)
 	var out, errOut bytes.Buffer
 	if code := cmdArtifactCheck(root, []string{"--spec", "alpha", "--from", base, "--to", head, "--strict", "--json"}, &out, &errOut); code != 0 {
@@ -79,6 +80,7 @@ func TestArtifactCheckMatchesExplicitGitChangeSetAndRejectsUnsafeRevision(t *tes
 // change set" without naming it leaves the operator nothing to pull on (spec
 // pose-diagnose-invisible-governance-failures).
 func TestArtifactCheckPrintsChangeSetProvenanceWithoutJSON(t *testing.T) {
+	t.Parallel()
 	root, base, head := artifactGitFixture(t)
 	var out, errOut bytes.Buffer
 	if code := cmdArtifactCheck(root, []string{"--spec", "alpha", "--from", base, "--to", head}, &out, &errOut); code != 0 {
@@ -96,6 +98,7 @@ func TestArtifactCheckPrintsChangeSetProvenanceWithoutJSON(t *testing.T) {
 }
 
 func TestArtifactCheckFindsUndeclaredAndActionMismatch(t *testing.T) {
+	t.Parallel()
 	root, base, head := artifactGitFixture(t)
 	path := filepath.Join(root, ".pose/specs/alpha/spec.md")
 	raw, _ := os.ReadFile(path)
@@ -113,6 +116,7 @@ func TestArtifactCheckFindsUndeclaredAndActionMismatch(t *testing.T) {
 }
 
 func TestArtifactCheckMatchesRenameWithEditAndRemoval(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	artifactGit(t, root, "init", "-q")
 	artifactGit(t, root, "config", "user.email", "pose@example.invalid")
@@ -144,6 +148,7 @@ func TestArtifactCheckMatchesRenameWithEditAndRemoval(t *testing.T) {
 }
 
 func TestArtifactCheckReconcilesRecordedReleaseRename(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	artifactGit(t, root, "init", "-q")
 	artifactGit(t, root, "config", "user.email", "pose@example.invalid")
@@ -192,6 +197,7 @@ func TestArtifactCheckReconcilesRecordedReleaseRename(t *testing.T) {
 }
 
 func TestArtifactBackfillDryRunDoesNotMutateSpecs(t *testing.T) {
+	t.Parallel()
 	root, _, _ := artifactGitFixture(t)
 	path := filepath.Join(root, ".pose/specs/alpha/spec.md")
 	before, _ := os.ReadFile(path)
@@ -211,6 +217,7 @@ func TestArtifactBackfillDryRunDoesNotMutateSpecs(t *testing.T) {
 }
 
 func TestReportChangeSetPersistsImmutableGitEvidence(t *testing.T) {
+	t.Parallel()
 	root, base, head := artifactGitFixture(t)
 	var out, errOut bytes.Buffer
 	args := []string{"--task", "alpha delivery", "--spec", "alpha", "--outcome", "pass", "--change-from", base, "--change-to", head}
@@ -235,6 +242,7 @@ func TestReportChangeSetPersistsImmutableGitEvidence(t *testing.T) {
 }
 
 func TestMalformedReportHistoryCannotFabricateChangeSet(t *testing.T) {
+	t.Parallel()
 	root, _, _ := artifactGitFixture(t)
 	writeArtifactTestFile(t, root, ".pose/reports/history/broken.jsonl", "{not-json}\n")
 	if sets, _ := posemodel.LoadRecordedChangeSetsIn(posemodel.NativeFiles(), root); len(sets) != 0 {
@@ -243,6 +251,7 @@ func TestMalformedReportHistoryCannotFabricateChangeSet(t *testing.T) {
 }
 
 func TestIndexWritesDeliveryIntegrityGraphAndReverseLookup(t *testing.T) {
+	t.Parallel()
 	root, _, _ := artifactGitFixture(t)
 	var out, errOut bytes.Buffer
 	if code := cmdIndex(root, nil, &out, &errOut); code != 0 {
@@ -258,6 +267,7 @@ func TestIndexWritesDeliveryIntegrityGraphAndReverseLookup(t *testing.T) {
 }
 
 func TestDeliverySpecBlockersPathAndRemediationDiagnostics(t *testing.T) {
+	t.Parallel()
 	root, _, _ := artifactGitFixture(t)
 	// Mutate spec to claim a missing file
 	path := filepath.Join(root, ".pose/specs/alpha/spec.md")
@@ -282,6 +292,7 @@ func TestDeliverySpecBlockersPathAndRemediationDiagnostics(t *testing.T) {
 }
 
 func TestArtifactCheckNoneActionClaimTolerance(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	artifactGit(t, root, "init", "-q")
 	artifactGit(t, root, "config", "user.email", "pose@example.invalid")
@@ -307,6 +318,7 @@ func TestArtifactCheckNoneActionClaimTolerance(t *testing.T) {
 }
 
 func TestArtifactCheckHonorsRecordedChangeSets(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	artifactGit(t, root, "init", "-q")
 	artifactGit(t, root, "config", "user.email", "pose@example.invalid")

@@ -9,6 +9,7 @@ import (
 // reason shared by two follow-ups, or one that only restates why it does not
 // block, is refused; a reason of its own is recorded.
 func TestAWaitReasonJudgesItsFollowUp(t *testing.T) {
+	t.Parallel()
 	f1 := `{"id":"F1","severity":"low","disposition":"follow-up","summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
 	f2 := `{"id":"F2","severity":"low","disposition":"follow-up","summary":"bound the read","action":"bound it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
 	root := batchInstance(t, "", f1, f2)
@@ -37,6 +38,7 @@ func TestAWaitReasonJudgesItsFollowUp(t *testing.T) {
 // Batch round 30, Wait12: a policy name is no dependency, and a scheduled
 // external event is a cause a wait can rest on.
 func TestAWaitReasonNamesARealCause(t *testing.T) {
+	t.Parallel()
 	for reason, concrete := range map[string]bool{
 		"not a blocker under pose-policy":                                 false,
 		"not a blocker, the vendor ships the patch Friday":                true,

@@ -61,6 +61,7 @@ func loadContractLines(t *testing.T) map[string]*regexp.Regexp {
 // What the renderer emits must satisfy the contract it inherits, in both
 // languages: these are the lines a restyle may not move.
 func TestRendererKeepsTheContractLines(t *testing.T) {
+	t.Parallel()
 	shapes := loadContractLines(t)
 	for locale, id := range map[string]string{cliout.LocaleEN: "verdict.en", cliout.LocalePtBR: "verdict.pt-BR"} {
 		out := &bytes.Buffer{}
@@ -83,6 +84,7 @@ func TestRendererKeepsTheContractLines(t *testing.T) {
 // legacy shapes stay in the contract even after `pose report` stopped needing
 // them.
 func TestLegacyValidationLogsStillParse(t *testing.T) {
+	t.Parallel()
 	shapes := loadContractLines(t)
 	log := "  -> go test -count=1 ./...\nResult: SUCCESS\n"
 	for _, line := range strings.Split(strings.TrimRight(log, "\n"), "\n") {
@@ -99,6 +101,7 @@ func TestLegacyValidationLogsStillParse(t *testing.T) {
 // The report records a run from the run itself. Nothing here parses printed
 // output, so restyling the terminal cannot change recorded evidence.
 func TestReportReadsTheRunNotItsProse(t *testing.T) {
+	t.Parallel()
 	shapes := loadContractLines(t)
 	exit := 1
 	run := validationRunResult{

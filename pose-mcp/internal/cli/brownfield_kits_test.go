@@ -90,6 +90,7 @@ func gitPorcelain(t *testing.T, repo string) []string {
 }
 
 func TestBrownfieldDirectAdoptionKit(t *testing.T) {
+	t.Parallel()
 	repo := brownfieldKitFixture(t, "direct-adoption")
 	original := map[string]string{}
 	for _, rel := range []string{"README.md", "service/go.mod", "service/main.go"} {
@@ -101,12 +102,12 @@ func TestBrownfieldDirectAdoptionKit(t *testing.T) {
 	}
 
 	// Stage 1 — visibility: doctor reports POSE is not installed yet.
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"doctor"}, &out, &errB); code != 1 {
+		if code := invocationIn(repo).Main([]string{"doctor"}, &out, &errB); code != 1 {
 			t.Fatalf("doctor on a brownfield repo before adoption should fail visibly, exit=%d", code)
 		}
-	})
+	}
 
 	// Stage 2 — adoption: install already runs check --strict as its own
 	// exit gate, so a successful install is already a passing blocking
@@ -123,29 +124,29 @@ func TestBrownfieldDirectAdoptionKit(t *testing.T) {
 		}
 	}
 
-	inDir(t, repo, func() {
+	{
 		// Stage 3 — register the detected Go module, visibility first
 		// (tolerant), then the blocking gate (strict).
 		var out, errB bytes.Buffer
-		if code := Main([]string{"init", "--wizard", "--yes"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"init", "--wizard", "--yes"}, &out, &errB); code != 0 {
 			t.Fatalf("init --wizard exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		out.Reset()
 		errB.Reset()
-		if code := Main([]string{"validate", "--tolerant"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"validate", "--tolerant"}, &out, &errB); code != 0 {
 			t.Fatalf("validate --tolerant (visibility) exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		out.Reset()
 		errB.Reset()
-		if code := Main([]string{"validate", "--strict"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"validate", "--strict"}, &out, &errB); code != 0 {
 			t.Fatalf("validate --strict (blocking gate) exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		out.Reset()
 		errB.Reset()
-		if code := Main([]string{"check", "--strict"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"check", "--strict"}, &out, &errB); code != 0 {
 			t.Fatalf("check --strict (blocking gate) exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
-	})
+	}
 
 	// Rollback safety: pre-existing tracked files show zero modification;
 	// everything POSE added is untracked, so `git clean -fdx` (or simply
@@ -160,6 +161,7 @@ func TestBrownfieldDirectAdoptionKit(t *testing.T) {
 }
 
 func TestBrownfieldSpecKitImportKit(t *testing.T) {
+	t.Parallel()
 	repo := brownfieldKitFixture(t, "spec-kit-import")
 	original := map[string]string{}
 	for _, rel := range []string{"README.md", "src/notify.py"} {
@@ -176,10 +178,10 @@ func TestBrownfieldSpecKitImportKit(t *testing.T) {
 	}
 
 	const slug = "user-notifications"
-	inDir(t, repo, func() {
+	{
 		// Stage 1 — visibility: dry-run writes nothing.
 		var out, errB bytes.Buffer
-		if code := Main([]string{"import", "spec-kit", ".specify/specs", "--dry-run"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"import", "spec-kit", ".specify/specs", "--dry-run"}, &out, &errB); code != 0 {
 			t.Fatalf("dry-run exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "dry_run=true") {
@@ -193,7 +195,7 @@ func TestBrownfieldSpecKitImportKit(t *testing.T) {
 		// (a realistic brownfield gap) must surface, not be silently eaten.
 		out.Reset()
 		errB.Reset()
-		if code := Main([]string{"import", "spec-kit", ".specify/specs"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"import", "spec-kit", ".specify/specs"}, &out, &errB); code != 0 {
 			t.Fatalf("import exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "warning=") || !strings.Contains(out.String(), "plan.md not found") {
@@ -204,7 +206,7 @@ func TestBrownfieldSpecKitImportKit(t *testing.T) {
 		// gate structurally, independent of open curation notes.
 		out.Reset()
 		errB.Reset()
-		if code := Main([]string{"lint-spec", slug, "--ready-check"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"lint-spec", slug, "--ready-check"}, &out, &errB); code != 0 {
 			t.Fatalf("generated spec is not ready: exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "spec.ready=true") {
@@ -214,13 +216,13 @@ func TestBrownfieldSpecKitImportKit(t *testing.T) {
 		// The curation warning is tracked as an open follow-up, not lost.
 		out.Reset()
 		errB.Reset()
-		if code := Main([]string{"followups", "--open"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"followups", "--open"}, &out, &errB); code != 0 {
 			t.Fatalf("followups --open exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), slug) {
 			t.Errorf("expected an open follow-up for %s: %s", slug, out.String())
 		}
-	})
+	}
 
 	for rel, want := range original {
 		got, err := os.ReadFile(filepath.Join(repo, rel))
@@ -243,6 +245,7 @@ func TestBrownfieldSpecKitImportKit(t *testing.T) {
 }
 
 func TestBrownfieldOpenSpecImportKit(t *testing.T) {
+	t.Parallel()
 	repo := brownfieldKitFixture(t, "openspec-import")
 	original := map[string]string{}
 	for _, rel := range []string{"README.md", "src/auth.py"} {
@@ -260,9 +263,9 @@ func TestBrownfieldOpenSpecImportKit(t *testing.T) {
 
 	change := filepath.Join("openspec", "changes", "add-notifications")
 
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"import", "openspec", change, "--dry-run"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"import", "openspec", change, "--dry-run"}, &out, &errB); code != 0 {
 			t.Fatalf("dry-run exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "dry_run=true") {
@@ -271,24 +274,24 @@ func TestBrownfieldOpenSpecImportKit(t *testing.T) {
 
 		out.Reset()
 		errB.Reset()
-		if code := Main([]string{"import", "openspec", change}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"import", "openspec", change}, &out, &errB); code != 0 {
 			t.Fatalf("import exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "warning=") || !strings.Contains(out.String(), "design.md not found") {
 			t.Errorf("expected the design.md curation warning to surface: %s", out.String())
 		}
-	})
+	}
 
 	const slug = "add-notifications-notifications"
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"lint-spec", slug, "--ready-check"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"lint-spec", slug, "--ready-check"}, &out, &errB); code != 0 {
 			t.Fatalf("generated spec is not ready: exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "spec.ready=true") {
 			t.Errorf("expected spec.ready=true: %s", out.String())
 		}
-	})
+	}
 
 	for rel, want := range original {
 		got, err := os.ReadFile(filepath.Join(repo, rel))

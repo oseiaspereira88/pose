@@ -21,25 +21,25 @@ func TestStorageReadOnlyCLI(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "alice-secret"), []byte("hidden"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	inDir(t, root, func() {
-		for _, tc := range []struct {
-			args string
-			code int
-		}{
-			{"storage status", 1}, {"storage analyze --json", 1}, {"storage status --limit 7", 2}, {"storage analyze --limit 0", 2}, {"storage analyze --compare --help-me", 2}, {"storage status --unexpected", 2}, {"storage --help", 0},
-		} {
-			var out, diag bytes.Buffer
-			if code := Main(strings.Fields(tc.args), &out, &diag); code != tc.code {
-				t.Errorf("%s: %d %s", tc.args, code, diag.String())
-			}
-			if strings.Contains(out.String()+diag.String(), "alice-secret") {
-				t.Fatal("private name")
-			}
-			if strings.HasSuffix(tc.args, "--json") && (!json.Valid(out.Bytes()) || !strings.Contains(out.String(), `"complete":false`)) {
-				t.Fatal(out.String())
-			}
+
+	for _, tc := range []struct {
+		args string
+		code int
+	}{
+		{"storage status", 1}, {"storage analyze --json", 1}, {"storage status --limit 7", 2}, {"storage analyze --limit 0", 2}, {"storage analyze --compare --help-me", 2}, {"storage status --unexpected", 2}, {"storage --help", 0},
+	} {
+		var out, diag bytes.Buffer
+		if code := invocationIn(root).Main(strings.Fields(tc.args), &out, &diag); code != tc.code {
+			t.Errorf("%s: %d %s", tc.args, code, diag.String())
 		}
-	})
+		if strings.Contains(out.String()+diag.String(), "alice-secret") {
+			t.Fatal("private name")
+		}
+		if strings.HasSuffix(tc.args, "--json") && (!json.Valid(out.Bytes()) || !strings.Contains(out.String(), `"complete":false`)) {
+			t.Fatal(out.String())
+		}
+	}
+
 	for _, d := range []string{usage, filepath.Join(root, ".pose")} {
 		entries, err := os.ReadDir(d)
 		if err != nil || len(entries) > 0 && (d == usage || len(entries) != 1 || entries[0].Name() != "review-private") {
@@ -49,6 +49,7 @@ func TestStorageReadOnlyCLI(t *testing.T) {
 }
 
 func TestStorageDisposition(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	source := ".pose/investigations/example/2026-10-01-findings.md"
 	dest := ".pose/reports/example.md"
@@ -74,6 +75,7 @@ func TestStorageDisposition(t *testing.T) {
 }
 
 func TestValidationScratchIsolated(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	a, b := publishValidationRecord(root), publishValidationRecord(root)
 	if a == nil || b == nil || a.name == b.name {
@@ -98,6 +100,7 @@ func TestValidationScratchIsolated(t *testing.T) {
 }
 
 func TestValidationScratchRotation(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	for _, failed := range []bool{false, true} {
 		v := publishValidationRecord(root)
@@ -179,6 +182,7 @@ func TestValidationScratchReplacedDuringRotation(t *testing.T) {
 }
 
 func TestValidationScratchPrivateUntilFinish(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	v := publishValidationRecord(root)
 	if v == nil {
@@ -196,6 +200,7 @@ func TestValidationScratchPrivateUntilFinish(t *testing.T) {
 }
 
 func TestStorageAutomaticOutputs(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	writeArtifactTestFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"results_path":".pose/results/custom.json"}`)
 	outputs := closeoutOutputs(root)
@@ -209,6 +214,7 @@ func TestStorageAutomaticOutputs(t *testing.T) {
 }
 
 func TestStorageAutomaticOutputsBatch(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	artifactGit(t, root, "-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "--allow-empty", "-qm", "baseline")
 	head := artifactGit(t, root, "rev-parse", "HEAD")

@@ -50,7 +50,7 @@ type markdownSection struct {
 	body  string
 }
 
-func cmdImport(args []string, stdout, stderr io.Writer) int {
+func (inv Invocation) cmdImport(args []string, stdout, stderr io.Writer) int {
 	opts, err := parseImportOptions(args)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose import: %v\n", err)
@@ -58,12 +58,12 @@ func cmdImport(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	root, err := projectRoot()
+	root, err := inv.projectRoot()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose import: resolve project root: %v\n", err)
 		return 1
 	}
-	units, err := loadImportUnits(opts)
+	units, err := loadImportUnits(opts, inv.path(opts.source))
 	if err != nil {
 		fmt.Fprintf(stderr, "pose import: %v\n", err)
 		return 1
@@ -134,8 +134,8 @@ func parseImportOptions(args []string) (importOptions, error) {
 	return opts, nil
 }
 
-func loadImportUnits(opts importOptions) ([]importUnit, error) {
-	source, err := filepath.Abs(opts.source)
+func loadImportUnits(opts importOptions, path string) ([]importUnit, error) {
+	source, err := filepath.Abs(path)
 	if err != nil {
 		return nil, fmt.Errorf("resolve source: %w", err)
 	}

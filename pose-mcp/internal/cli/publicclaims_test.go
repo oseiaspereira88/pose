@@ -59,6 +59,7 @@ func runClaims(t *testing.T, root string, args ...string) (int, string) {
 }
 
 func TestPublicClaimsPassesOnCompliantSurfaces(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"README.md","version_claims":"current-only"},
 	 {"path":"docs.md","version_claims":"none"}`)
@@ -78,6 +79,7 @@ func TestPublicClaimsPassesOnCompliantSurfaces(t *testing.T) {
 }
 
 func TestPublicClaimsFailsOnStaleVersion(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"README.md","version_claims":"current-only"}`)
 	// The exact defect found in README.pt-BR.md: an install block pinning a
@@ -94,6 +96,7 @@ func TestPublicClaimsFailsOnStaleVersion(t *testing.T) {
 }
 
 func TestPublicClaimsFailsWhenEvergreenSurfaceGainsAVersion(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"landing.md","version_claims":"none"}`)
 	// Even the *current* version is a failure here. The point of declaring a
@@ -111,6 +114,7 @@ func TestPublicClaimsFailsWhenEvergreenSurfaceGainsAVersion(t *testing.T) {
 }
 
 func TestPublicClaimsFailsOnSchemaOrgVersionAndNonCanonicalDocs(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"landing.md","version_claims":"none"}`)
 	// Both real defects from the audit in one surface: a hardcoded
@@ -133,6 +137,7 @@ func TestPublicClaimsFailsOnSchemaOrgVersionAndNonCanonicalDocs(t *testing.T) {
 }
 
 func TestPublicClaimsAcceptsReleaseLineButNotAnotherPatch(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"a.md","version_claims":"current-only"}`)
 	// "POSE v1.7" names the release line and is satisfied by 1.7.10; dropping
@@ -149,6 +154,7 @@ func TestPublicClaimsAcceptsReleaseLineButNotAnotherPatch(t *testing.T) {
 }
 
 func TestPublicClaimsTolerantModeReportsWithoutFailing(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"a.md","version_claims":"none"}`)
 	writeSurface(t, root, "a.md", "POSE 1.4.3\n")
@@ -163,6 +169,7 @@ func TestPublicClaimsTolerantModeReportsWithoutFailing(t *testing.T) {
 }
 
 func TestPublicClaimsJSONOutputIsMachineReadable(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"a.md","version_claims":"none"}`)
 	writeSurface(t, root, "a.md", "POSE 1.4.3\n")
@@ -192,6 +199,7 @@ func TestPublicClaimsJSONOutputIsMachineReadable(t *testing.T) {
 }
 
 func TestPublicClaimsFailsOnMissingSurfaceAndUnknownMode(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"gone.md","version_claims":"none"},
 	 {"path":"b.md","version_claims":"whatever"}`)
@@ -215,6 +223,7 @@ func TestPublicClaimsFailsOnMissingSurfaceAndUnknownMode(t *testing.T) {
 // are absent — a gate that silently succeeds without a contract is worse than
 // no gate.
 func TestPublicClaimsFailsWithoutContractOrVersionSource(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if code, _ := runClaims(t, root, "--strict"); code != 2 {
 		t.Errorf("missing contract should exit 2, got %d", code)
@@ -232,6 +241,7 @@ func TestPublicClaimsFailsWithoutContractOrVersionSource(t *testing.T) {
 }
 
 func TestPublicClaimsExplainsAnAbsentContract(t *testing.T) {
+	t.Parallel()
 	// The command is listed in `pose help` among the deterministic gates and no
 	// scaffold creates its contract, so the first thing most operators see is
 	// this path. It must say what is missing, that it is opt-in, and how to
@@ -262,6 +272,7 @@ func TestPublicClaimsExplainsAnAbsentContract(t *testing.T) {
 // not exist, which is precisely what every other test in this file misses,
 // since writeClaimsFixture creates that directory itself.
 func TestPublicClaimsStartCommandWorksOnAFreshInstance(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	template, err := fs.ReadFile(scaffold.Dist(), ".pose/templates/public-claims.json")
 	if err != nil {
@@ -302,6 +313,7 @@ func TestPublicClaimsStartCommandWorksOnAFreshInstance(t *testing.T) {
 }
 
 func TestPublicClaimsFailsOnAStaleReleaseTagLink(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"README.md","version_claims":"current-only"}`)
 	writeSurface(t, root, "README.md", "The latest release is [v0.0.1](https://github.com/o/p/releases/tag/v0.0.1).\n")
@@ -315,6 +327,7 @@ func TestPublicClaimsFailsOnAStaleReleaseTagLink(t *testing.T) {
 }
 
 func TestPublicClaimsFailsOnEveryShapeOfAStaleRelease(t *testing.T) {
+	t.Parallel()
 	for _, body := range []string{
 		"The latest published release is [v0.0.1](https://github.com/o/p/releases/latest).\n",
 		"The latest published release is v0.0.1.\n",
@@ -342,6 +355,7 @@ func TestPublicClaimsFailsOnEveryShapeOfAStaleRelease(t *testing.T) {
 }
 
 func TestACurrentBadgeWithItsColorPasses(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"README.md","version_claims":"current-only"}`)
 	writeSurface(t, root, "README.md", "![Release](https://img.shields.io/badge/release-v1.7.10-blue)\n")
@@ -351,6 +365,7 @@ func TestACurrentBadgeWithItsColorPasses(t *testing.T) {
 }
 
 func TestOnlyTheReleaseHistoryBlockHoldsPastReleases(t *testing.T) {
+	t.Parallel()
 	const history = "<!-- release-history -->\n| Release | Change |\n|---|---|\n| [0.0.1](https://github.com/o/p/releases/tag/v0.0.1) | First. |\n<!-- /release-history -->\n"
 	for body, passes := range map[string]bool{
 		history: true,
@@ -369,6 +384,7 @@ func TestOnlyTheReleaseHistoryBlockHoldsPastReleases(t *testing.T) {
 }
 
 func TestAHistoryBlockCountsOnlyOnADeclaredSurface(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"README.md","version_claims":"current-only"}`)
 	writeSurface(t, root, "README.md", "<!-- release-history -->\nLatest: v0.0.1\n<!-- /release-history -->\n")
@@ -387,6 +403,7 @@ func repositoryFile(t *testing.T, rel string) string {
 }
 
 func TestReadmeHoldsNoPerReleaseText(t *testing.T) {
+	t.Parallel()
 	// The install block pins a version on purpose; everything else is prose.
 	stale := regexp.MustCompile(`(?m)^[^$\x60\n]*\bv\d+\.\d+\.\d+\b|\b\d+ (POSE governance tools|ferramentas de governança)|\b(Eleven|Twelve|Onze|Doze) |\b(for three|para três)\b|Editorial review|Revisão editorial`)
 	for _, rel := range []string{"README.md", "README.pt-BR.md"} {
@@ -397,6 +414,7 @@ func TestReadmeHoldsNoPerReleaseText(t *testing.T) {
 }
 
 func TestQuickstartClaimsNoCurrentBudget(t *testing.T) {
+	t.Parallel()
 	body := repositoryFile(t, "docs-site/docs/quickstart.md")
 	i := strings.Index(body, "**Time budget.**")
 	if i < 0 {

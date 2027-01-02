@@ -9,6 +9,7 @@ import (
 
 // Spec pose-progressive-spec-surface.
 func TestMinimalSurfaceKeepsGovernanceAndDropsRitual(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	tmpl, err := os.ReadFile(repoInstancePath("templates", "spec.md"))
 	if err != nil {
@@ -40,6 +41,7 @@ func TestMinimalSurfaceKeepsGovernanceAndDropsRitual(t *testing.T) {
 }
 
 func TestLintAppliesTheSurfaceButNotToLifecycleGates(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	body := "---\nslug: small\nstatus: done\ncreated_at: 2026-10-04\ncompleted_at: 2026-10-04\nsurface: minimal\n---\n\n# Spec: small\n\n## 1. Intent\nFix a typo.\n\n## 2. Requirements\n- R1: The word is spelled right.\n\n## 3. Technical Plan\n### Artifacts\n- modified: README.md\n\n## 6. Validation\n### Requirement trace\n- R1 [satisfied] check:spelling\n\n## 7. Final Report\nDone.\n"
 	path := filepath.Join(root, ".pose/specs/2026-10-04-small.md")

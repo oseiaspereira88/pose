@@ -35,6 +35,7 @@ import (
 )
 
 func TestPreviousReleaseReadsThisEnginesReviewPolicy(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("builds the previous release from source")
 	}

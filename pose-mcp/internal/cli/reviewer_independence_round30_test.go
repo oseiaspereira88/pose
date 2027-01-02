@@ -18,6 +18,7 @@ import (
 // error even where no reviewer adapter is configured: never a missing agent
 // that would open a maintainer request.
 func TestAWeakerIndependenceIsRefusedBeforeAvailability(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	os.MkdirAll(instPath(root, "policy"), 0o755)
 	_, _, _, code, err := routeDelegateAgent(context.Background(), posemodel.ProjectRead{Root: root}, "review", "spec:x", "", delegateFlags{independence: settingapi.ReviewerLevelSession}, time.Now())
@@ -54,6 +55,7 @@ func TestRetiringDelegatedReviewRemovesTheFloor(t *testing.T) {
 }
 
 func TestCanceledRoutingSkipsPolicyAndProbes(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	_, _, _, code, err := routeDelegateAgent(ctx, posemodel.ProjectRead{Root: t.TempDir()}, "review", "spec:a", "", delegateFlags{}, time.Now())

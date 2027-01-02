@@ -38,6 +38,7 @@ func installedInstance(t *testing.T) (string, string) {
 }
 
 func TestGovernedCapabilitiesAreAdoptedByAFreshInstall(t *testing.T) {
+	t.Parallel()
 	repo, log := installedInstance(t)
 	today := time.Now().UTC().Format(time.DateOnly)
 	doc := readInstanceReviewPolicy(t, repo)
@@ -62,6 +63,7 @@ func TestGovernedCapabilitiesAreAdoptedByAFreshInstall(t *testing.T) {
 }
 
 func TestGovernedCapabilitiesAreNeverAdoptedOverAnExistingPolicy(t *testing.T) {
+	t.Parallel()
 	repo, _ := installedInstance(t)
 	path := instPath(repo, "policy/review.json")
 	doc := readInstanceReviewPolicy(t, repo)
@@ -101,6 +103,7 @@ func TestGovernedCapabilitiesAreNeverAdoptedOverAnExistingPolicy(t *testing.T) {
 }
 
 func TestAdoptTogglesACapabilityThroughTheReader(t *testing.T) {
+	t.Parallel()
 	repo, _ := installedInstance(t)
 	path := instPath(repo, "policy/review.json")
 	doc := readInstanceReviewPolicy(t, repo)
@@ -149,6 +152,7 @@ func TestAdoptTogglesACapabilityThroughTheReader(t *testing.T) {
 }
 
 func TestDoctorWarnsWhenAgencyReadinessHasNoPrincipal(t *testing.T) {
+	t.Parallel()
 	repo, _ := installedInstance(t)
 	finding, found := findDoctorFinding(runDoctorJSON(t, repo), "actions.roles")
 	if !found || finding.Level != "next" || !strings.Contains(finding.Message, "no principal holds a role") {
@@ -164,6 +168,7 @@ func TestDoctorWarnsWhenAgencyReadinessHasNoPrincipal(t *testing.T) {
 }
 
 func TestAdoptIsDocumented(t *testing.T) {
+	t.Parallel()
 	for _, rel := range []string{"../../../POSE.md", "../../../locales/pt-BR/POSE.md", "../scaffold/dist/POSE.md", "../scaffold/dist/locales/pt-BR/POSE.md"} {
 		raw, err := os.ReadFile(filepath.FromSlash(rel))
 		if err != nil {

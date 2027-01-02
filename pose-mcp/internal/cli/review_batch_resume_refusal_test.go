@@ -11,6 +11,7 @@ import (
 // Batch round 27, N45: a resume refused because the attempt's continuation
 // budget is spent seals the member again instead of stopping the batch.
 func TestASpentContinuationBudgetResealsTheMember(t *testing.T) {
+	t.Parallel()
 	spent := &posemodel.DelegationRefusal{Code: posemodel.DelegationReasonBudgetExhausted, Err: errors.New("resume budget exhausted")}
 	if !resumeRefusalReseals(fmt.Errorf("plan: %w", spent)) {
 		t.Fatal("N45: a spent continuation budget stops the batch")
@@ -24,6 +25,7 @@ func TestASpentContinuationBudgetResealsTheMember(t *testing.T) {
 // the rejected run as sent back, so the resealed group never recovers it,
 // and the bound on fresh sessions applies.
 func TestARefusedNudgeChargesAFreshSession(t *testing.T) {
+	t.Parallel()
 	s := &reviewBatchScope{Slug: "x", Run: "rrn-1", Nudge: true}
 	if !s.chargeRefusedNudge("budget") || !s.unengaged("rrn-1") || s.Nudge {
 		t.Fatalf("N52: the refused nudge was not charged: %+v", s)

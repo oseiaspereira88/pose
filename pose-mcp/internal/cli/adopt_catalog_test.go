@@ -19,6 +19,7 @@ func runAdopt(t *testing.T, repo string, args ...string) (int, string, string) {
 }
 
 func TestAdoptCatalogTogglesEveryCapabilityKind(t *testing.T) {
+	t.Parallel()
 	repo, _ := installedInstance(t)
 	store := posemodel.Store{Root: repo}
 	for _, id := range []string{"qualified-artifact-refs", "spec-authority-transfer", "overlay:engineering-judgment"} {
@@ -49,6 +50,7 @@ func TestAdoptCatalogTogglesEveryCapabilityKind(t *testing.T) {
 }
 
 func TestAdoptCatalogRecordsDeclineAndDeferAndAdoptClearsThem(t *testing.T) {
+	t.Parallel()
 	repo, _ := installedInstance(t)
 	if code, _, errB := runAdopt(t, repo, "overlay:high-criticality-review", "--decline", "--apply"); code == 0 || !strings.Contains(errB, "--decline needs --reason") {
 		t.Fatalf("a decline without a reason was accepted: code=%d err=%s", code, errB)

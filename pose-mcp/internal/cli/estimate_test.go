@@ -12,6 +12,7 @@ import (
 )
 
 func TestEstimatePrevious(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{{"--previous-json", "null"}, {"--previous-json", "{"}, {"project", "other"}} {
 		if cmdEstimate(t.TempDir(), args, io.Discard, io.Discard) != 2 {
 			t.Fatal(args)
@@ -20,6 +21,7 @@ func TestEstimatePrevious(t *testing.T) {
 }
 
 func TestEstimateCalibrateFlag(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	mustWrite(t, filepath.Join(root, ".pose/specs/2026-01-01-work.md"), "---\nslug: work\nstatus: in-progress\n---\n# Spec: work\n")
 	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}, {"-c", "user.name=F", "-c", "user.email=f@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "work"}} {

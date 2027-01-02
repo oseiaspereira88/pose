@@ -13,6 +13,7 @@ import (
 // the repository's top at the same head and mode: its relative check ids
 // name other files.
 func TestAKeptRunIsBoundToTheProjectPath(t *testing.T) {
+	t.Parallel()
 	top := t.TempDir()
 	carryCacheGit(t, top, "init", "-q", "-b", "main")
 	sub := filepath.Join(top, "sub")

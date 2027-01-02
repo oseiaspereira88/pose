@@ -29,6 +29,7 @@ import (
 )
 
 func TestMCPServerRunsTheCLIAfterTheBinaryIsUpdated(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("builds two binaries")
 	}

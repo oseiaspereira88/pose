@@ -12,6 +12,7 @@ import (
 // Batch round 34, operator Output7: a failed build or validation step's
 // diagnostics lose URL credentials and terminal controls before they show.
 func TestAFailedPublishStepHidesURLCredentials(t *testing.T) {
+	t.Parallel()
 	got := publishFailureText("validate", 1, "ok\nfatal: https://user:s3cret@example.invalid/x.git\x1b[2J\n")
 	if strings.Contains(got, "s3cret") || strings.ContainsRune(got, '\x1b') || !strings.Contains(got, "https://***@example.invalid") {
 		t.Fatalf("Output7: the step diagnostic is not sanitized: %q", got)
@@ -21,6 +22,7 @@ func TestAFailedPublishStepHidesURLCredentials(t *testing.T) {
 // Batch round 34, operator Hook7: what a rejecting hook prints loses URL
 // credentials before a triage or close reports it.
 func TestARejectingHookHidesURLCredentials(t *testing.T) {
+	t.Parallel()
 	out, err := closeGitOutput(exec.Command("sh", "-c", `printf 'rejected: https://user:s3cret@example.invalid/x.git\033[2J\n'; exit 1`))
 	if err == nil {
 		t.Fatal("the failure was lost")
@@ -33,6 +35,7 @@ func TestARejectingHookHidesURLCredentials(t *testing.T) {
 // Batch round 34, operator Ignored7: a triage record Git ignores, present
 // before the triage writes, is refused rather than overwritten and removed.
 func TestAnIgnoredTriageRecordIsRefused(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	writeCloseoutCLIFile(t, root, ".gitignore", "records/\n")
 	groupGit(t, root, "add", ".gitignore")
@@ -53,6 +56,7 @@ func TestAnIgnoredTriageRecordIsRefused(t *testing.T) {
 // triage record is adopted, and its decision replaces an older one this
 // copy of the batch holds.
 func TestOnlyTheCommittedTriageIsAdoptedAndItIsAuthoritative(t *testing.T) {
+	t.Parallel()
 	wt := newGitRepo(t)
 	rel := triageRecordRel(wt, "s", "rrn-1")
 	path := filepath.Join(wt, filepath.FromSlash(rel))
@@ -197,6 +201,7 @@ func TestANestedProjectCommitsItsIndex(t *testing.T) {
 // Batch round 34, operator Lane7: a lane of a project below its
 // repository's top publishes that project in the publishing checkout.
 func TestALaneOfANestedProjectPublishesTheProject(t *testing.T) {
+	t.Parallel()
 	top := t.TempDir()
 	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "base"}} {
 		if out, err := exec.Command("git", append([]string{"-C", top}, args...)...).CombinedOutput(); err != nil {
@@ -219,6 +224,7 @@ func TestALaneOfANestedProjectPublishesTheProject(t *testing.T) {
 // Batch round 34, operator Claim7: below the repository's top, a project
 // file HEAD holds is modified, not created.
 func TestANestedProjectFileIsClaimedAsModified(t *testing.T) {
+	t.Parallel()
 	top := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(top, "proj", "lib"), 0o755); err != nil {
 		t.Fatal(err)

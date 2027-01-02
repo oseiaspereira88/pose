@@ -40,7 +40,7 @@ func TestSerialGroupCommitsBeforeFirstClose(t *testing.T) {
 		}
 		return "held by fixture"
 	}
-	t.Cleanup(func() { batchCloseHeld = nil; reviewBatchParallel = 0 })
+	t.Cleanup(func() { batchCloseHeld = nil })
 	_, _, out = runBatch(t, root, "run", "--agent", "approver", "--parallel", "1")
 	if len(attempts) < 2 {
 		t.Fatal(out)
@@ -48,6 +48,7 @@ func TestSerialGroupCommitsBeforeFirstClose(t *testing.T) {
 }
 
 func TestTruncatedGroupUsesItsLedger(t *testing.T) {
+	t.Parallel()
 	b := &reviewBatch{Scopes: []reviewBatchScope{{Slug: "a", Bundle: "one"}, {Slug: "b"}}}
 	ledger := []posemodel.ReviewRun{{Scope: "spec:a", Group: "g", BundleID: "one", RunID: "first"}, {Scope: "spec:b", Group: "other", RunID: "second"}}
 	pending := []string{"a", "b"}
@@ -62,6 +63,7 @@ func TestTruncatedGroupUsesItsLedger(t *testing.T) {
 }
 
 func TestHeldApprovalNamesDependencyFix(t *testing.T) {
+	t.Parallel()
 	b := &reviewBatch{State: "open", Scopes: []reviewBatchScope{{Slug: "alpha", State: batchChangesRequested, Blockers: []string{"wrong size"}}, {Slug: "beta", State: batchApproved, Reason: "approved; the close waits for its dependencies: spec:alpha; a later run closes it once they are done"}}}
 	if got := batchNextAction(b); !strings.Contains(got, "alpha") || !strings.Contains(got, "wrong size") || strings.Contains(got, "batch run") {
 		t.Fatal(got)

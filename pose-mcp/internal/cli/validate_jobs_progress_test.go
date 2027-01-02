@@ -9,6 +9,7 @@ import (
 )
 
 func TestValidationConcurrentOutputLimits(t *testing.T) {
+	t.Parallel()
 	var matrix validationMatrix
 	matrix.Defaults.MaxOutputBytes = 128
 	var buf bytes.Buffer

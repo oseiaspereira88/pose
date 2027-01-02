@@ -13,6 +13,7 @@ import (
 // validation cache and the batch records stay in it, not in a sibling with
 // the trimmed name (batch round 33, Common5).
 func TestACommonDirectoryEndingInASpaceIsKept(t *testing.T) {
+	t.Parallel()
 	base := t.TempDir()
 	work := filepath.Join(base, "work")
 	gitDir := filepath.Join(base, "repo.git ")

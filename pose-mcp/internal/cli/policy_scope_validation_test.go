@@ -8,6 +8,7 @@ import (
 )
 
 func TestPolicyScopeCLIRefusesInvalidConfiguration(t *testing.T) {
+	t.Parallel()
 	for _, jsonMode := range []bool{false, true} {
 		root := t.TempDir()
 		mustWrite(t, filepath.Join(root, ".pose/policy/review.json"), `{"schema_version":2,"enabled":true,"identity_assurance":{"spce":"declared"}}`)
@@ -17,7 +18,7 @@ func TestPolicyScopeCLIRefusesInvalidConfiguration(t *testing.T) {
 		}
 		var out, errOut bytes.Buffer
 		code := 0
-		inDir(t, root, func() { code = Main(args, &out, &errOut) })
+		code = invocationIn(root).Main(args, &out, &errOut)
 		if code == 0 || !strings.Contains(errOut.String(), `identity_assurance["spce"]`) {
 			t.Fatalf("invalid policy not diagnosed: code=%d out=%s err=%s", code, out.String(), errOut.String())
 		}

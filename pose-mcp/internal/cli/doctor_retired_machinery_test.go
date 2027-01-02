@@ -25,6 +25,7 @@ func writeMachineryManifest(t *testing.T, root string, paths ...string) {
 }
 
 func TestDoctorWarnsWhenRetiredMachineryStillOnDisk(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	writeMachineryManifest(t, root, ".pose/rules/backend-go.md", ".pose/rules/security.md")
 	writeArtifactTestFile(t, root, filepath.Join(".pose", "rules", "backend-go.md"), "# Rule: Backend Go\n")
@@ -49,6 +50,7 @@ func TestDoctorWarnsWhenRetiredMachineryStillOnDisk(t *testing.T) {
 }
 
 func TestDoctorSilentWhenInstanceAlreadyRemovedTheRetiredFile(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	// Manifest remembers backend-go.md was once delivered, but the instance
 	// deleted it on its own — deliverMachinery's own "instance-deleted paths
@@ -65,6 +67,7 @@ func TestDoctorSilentWhenInstanceAlreadyRemovedTheRetiredFile(t *testing.T) {
 }
 
 func TestDoctorSilentWhenNoMachineryManifestExists(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	// No .pose/state/machinery-manifest.json at all (pre-pose-instance-
 	// engine-version-tracking instance, or never updated) — nothing to

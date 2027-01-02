@@ -14,6 +14,7 @@ import (
 // limit it cites — and tells whoever reads it, in text and in JSON, to judge each on
 // its merit and fix now the ones clearly worth it.
 func TestConclusionListsFollowUpsWithTheMeritGuidance(t *testing.T) {
+	t.Parallel()
 	draft := posemodel.ReviewDraft{Schema: posemodel.ReviewDraftSchema, Decision: "approved", Findings: []posemodel.ReviewDraftFinding{
 		{ID: "F1", Severity: "low", Disposition: "follow-up", File: "a.go", Line: 3, Summary: "name the bound", Action: "x", Owner: "@o", ReviewBy: "2027-01-31"},
 		{ID: "F2", Severity: "medium", Disposition: "blocker", Summary: "fixed already"},
@@ -52,6 +53,7 @@ func TestConclusionListsFollowUpsWithTheMeritGuidance(t *testing.T) {
 // completed review's delegate --json document carries its follow-ups and the
 // guidance; another purpose's does not.
 func TestTheDelegateDocumentListsTheFollowUps(t *testing.T) {
+	t.Parallel()
 	draft := posemodel.ReviewDraft{Schema: posemodel.ReviewDraftSchema, Decision: "approved", Findings: []posemodel.ReviewDraftFinding{
 		{ID: "F1", Severity: "low", Disposition: "follow-up", File: "a.go", Line: 3, Summary: "name the bound", Action: "x", Owner: "@o", ReviewBy: "2027-01-31"},
 	}}
@@ -92,6 +94,7 @@ func TestTheDelegateDocumentListsTheFollowUps(t *testing.T) {
 // Batch round 14, finding-text-controls: a reviewer's text cannot add lines
 // or send terminal controls through the follow-up list.
 func TestFollowUpTextIsEscaped(t *testing.T) {
+	t.Parallel()
 	draft := posemodel.ReviewDraft{Schema: posemodel.ReviewDraftSchema, Decision: "approved", Findings: []posemodel.ReviewDraftFinding{
 		{ID: "F1", Severity: "low", Disposition: "follow-up", File: "a.go", Summary: "first\nsecond \x1b[31mred", Action: "x", Owner: "@o", ReviewBy: "2027-01-31"},
 	}}
@@ -106,6 +109,7 @@ func TestFollowUpTextIsEscaped(t *testing.T) {
 // draft unverified, so its follow-ups are labelled so and the merit guidance
 // is not given; a recorded one lists them with the guidance.
 func TestARefusedConclusionListsUnverifiedFollowUps(t *testing.T) {
+	t.Parallel()
 	draft := posemodel.ReviewDraft{Schema: posemodel.ReviewDraftSchema, Decision: "approved", Findings: []posemodel.ReviewDraftFinding{
 		{ID: "F1", Severity: "low", Disposition: "follow-up", File: "a.go", Summary: "name the bound", Action: "x", Owner: "@o", ReviewBy: "2027-01-31"},
 	}}

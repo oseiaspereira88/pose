@@ -63,6 +63,7 @@ func extractDocumentedCommands(t *testing.T, path string) []string {
 }
 
 func TestDocumentedCommandsAreRecognizedByTheCLI(t *testing.T) {
+	t.Parallel()
 	repoRoot, err := repoRootForTest()
 	if err != nil {
 		t.Skipf("cannot locate repo root: %v", err)
@@ -109,6 +110,7 @@ func TestDocumentedCommandsAreRecognizedByTheCLI(t *testing.T) {
 var docTypeRE = regexp.MustCompile(`\*\*Doc type:\*\* (Tutorial|How-to|Reference|Explanation) .+\*\*Applies to:\*\* POSE`)
 
 func TestDocsAreDiataxisClassifiedWithVersionApplicability(t *testing.T) {
+	t.Parallel()
 	repoRoot, err := repoRootForTest()
 	if err != nil {
 		t.Skipf("cannot locate repo root: %v", err)
@@ -150,6 +152,7 @@ var sudoInExampleRE = regexp.MustCompile(`\bsudo\b`)
 // docs are prose an author can paste an unsafe example into just as
 // easily as a skill file.
 func TestDocsHaveNoUnsafeOrSecretShapedExamples(t *testing.T) {
+	t.Parallel()
 	repoRoot, err := repoRootForTest()
 	if err != nil {
 		t.Skipf("cannot locate repo root: %v", err)
@@ -191,6 +194,7 @@ func TestDocsHaveNoUnsafeOrSecretShapedExamples(t *testing.T) {
 }
 
 func TestInstallFallsBackToEnglishWhenLocaleUnsupported(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := cmdInstall([]string{repo, "--skip-mcp", "--locale", "xx-ZZ"}, &out, &errB); code != 0 {
@@ -221,6 +225,7 @@ func TestInstallFallsBackToEnglishWhenLocaleUnsupported(t *testing.T) {
 // This is also what pose update --force exercises, since its force branch
 // delegates entirely to cmdInstall.
 func TestInstallReinstallDetectsExistingLocaleWithoutFlag(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := cmdInstall([]string{repo, "--skip-mcp", "--locale", "pt-BR"}, &out, &errB); code != 0 {
@@ -253,6 +258,7 @@ func TestInstallReinstallDetectsExistingLocaleWithoutFlag(t *testing.T) {
 // no pre-existing POSE.md has nothing to detect a locale from, so it must
 // keep defaulting to English when --locale is omitted.
 func TestInstallFreshWithoutLocaleStillDefaultsToEnglish(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := cmdInstall([]string{repo, "--skip-mcp"}, &out, &errB); code != 0 {
@@ -281,6 +287,7 @@ func TestInstallFreshWithoutLocaleStillDefaultsToEnglish(t *testing.T) {
 // the assertion to what this fix actually controls: which locale's content
 // deliverMachinery/the docs step reads from.
 func TestInstallExplicitLocaleOverridesDetection(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := cmdInstall([]string{repo, "--skip-mcp", "--locale", "pt-BR"}, &out, &errB); code != 0 {

@@ -21,6 +21,7 @@ func dispositionPlan() posemodel.ReviewPlan {
 // the closeout blocked. `auto-attest` can record not-applicable; a human
 // reviewer should not have fewer options than the automated path.
 func TestAttestRecordsNotApplicableWithARationale(t *testing.T) {
+	t.Parallel()
 	criteria, err := reviewCriterionDispositions(dispositionPlan(), []string{"unit:api/go/test"},
 		[]string{"frontend-accessibility|not-applicable||the change has no user-visible surface"})
 	if err != nil {
@@ -46,6 +47,7 @@ func TestAttestRecordsNotApplicableWithARationale(t *testing.T) {
 // The builder decodes; it does not judge. A malformed flag is still the
 // command's to refuse, because nothing can be built from it.
 func TestAttestRefusesOnlyMalformedCriterionFlags(t *testing.T) {
+	t.Parallel()
 	for _, arg := range []string{"correctness", "correctness|passed", "Not A Slug|passed||", "correctness|passed|a|b|c"} {
 		if _, err := reviewCriterionDispositions(dispositionPlan(), []string{"unit:api/go/test"}, []string{arg}); err == nil || !strings.Contains(err.Error(), "must be ID|disposition|evidence|rationale") {
 			t.Fatalf("%q: err = %v", arg, err)
@@ -59,6 +61,7 @@ func TestAttestRefusesOnlyMalformedCriterionFlags(t *testing.T) {
 // pose-review-approval-domain-preflight R7). The verdicts themselves are
 // exercised through the command in TestReviewDomainPreflightCLISemanticRefusalsComeFromTheDomain.
 func TestAttestPassesEveryAnswerToTheDomain(t *testing.T) {
+	t.Parallel()
 	criteria, err := reviewCriterionDispositions(dispositionPlan(), []string{"unit:api/go/test"}, []string{
 		"correctness|finding|f-nope|",
 		"correctness|passed|unit:api/go/test|",
@@ -80,6 +83,7 @@ func TestAttestPassesEveryAnswerToTheDomain(t *testing.T) {
 // A finding criterion names the finding the attestation records; the builder
 // keeps both, and the domain ties them together.
 func TestAttestTiesAFindingCriterionToARecordedFinding(t *testing.T) {
+	t.Parallel()
 	criteria, err := reviewCriterionDispositions(dispositionPlan(), []string{"unit:api/go/test"},
 		[]string{"correctness|finding|f-1|the race is filed and fixed"})
 	if err != nil {

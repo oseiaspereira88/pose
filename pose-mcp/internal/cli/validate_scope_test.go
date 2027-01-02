@@ -49,6 +49,7 @@ func scopeFixture(t *testing.T, withDeps bool) string {
 }
 
 func TestChangedScopeSelectsAffectedModule(t *testing.T) {
+	t.Parallel()
 	root := scopeFixture(t, false)
 	if err := os.WriteFile(filepath.Join(root, "a", "changed.go"), []byte("package a\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -79,6 +80,7 @@ func TestChangedScopeSelectsAffectedModule(t *testing.T) {
 }
 
 func TestChangedScopeDependencyWidening(t *testing.T) {
+	t.Parallel()
 	root := scopeFixture(t, true)
 	if err := os.WriteFile(filepath.Join(root, "a", "changed.go"), []byte("package a\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -90,6 +92,7 @@ func TestChangedScopeDependencyWidening(t *testing.T) {
 }
 
 func TestChangedScopeRootChangeRunsEverything(t *testing.T) {
+	t.Parallel()
 	root := scopeFixture(t, false)
 	if err := os.WriteFile(filepath.Join(root, "root.txt"), []byte("edited\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -103,6 +106,7 @@ func TestChangedScopeRootChangeRunsEverything(t *testing.T) {
 }
 
 func TestChangedScopeNoChangesSkipsAllWithReasons(t *testing.T) {
+	t.Parallel()
 	root := scopeFixture(t, false)
 	code, _ := runValidate(t, root, "--changed-from", "HEAD", "--json", "result.json")
 	if code != 0 {
@@ -119,6 +123,7 @@ func TestChangedScopeNoChangesSkipsAllWithReasons(t *testing.T) {
 }
 
 func TestChangedScopeRejectsUnsafeRevision(t *testing.T) {
+	t.Parallel()
 	root := scopeFixture(t, false)
 	code, out := runValidate(t, root, "--changed-from", "-rev^{}")
 	if code != 2 || !strings.Contains(out, "unsafe git revision") {

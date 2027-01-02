@@ -387,6 +387,7 @@ func TestUpdateDryRunToleratesUnreadableFiles(t *testing.T) {
 // Retain the legacy numeric comparison contract (including its tolerant
 // malformed-part interpretation), and distinguish missing/unreadable stamps.
 func TestStaleInstanceEngineVersionContracts(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ name, raw, want string }{
 		{"missing-version", `{}`, ""},
 		{"malformed-json", `{broken`, ""},

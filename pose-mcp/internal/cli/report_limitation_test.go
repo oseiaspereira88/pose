@@ -8,6 +8,7 @@ import (
 )
 
 func TestReportLimitationUsesStandardUpstreamLabels(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{
 		"limitation": "enhancement",
 		"suggestion": "enhancement",

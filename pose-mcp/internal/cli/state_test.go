@@ -54,6 +54,7 @@ func runState(t *testing.T, root string, args ...string) (int, string, string) {
 }
 
 func TestCmdState_ValidateWithoutArtifactIsAdditive(t *testing.T) {
+	t.Parallel()
 	root := stateTestRoot(t)
 	code, out, _ := runState(t, root)
 	if code != 0 || !strings.Contains(out, "not initialized") {
@@ -62,6 +63,7 @@ func TestCmdState_ValidateWithoutArtifactIsAdditive(t *testing.T) {
 }
 
 func TestCmdState_InitRefuseReinit(t *testing.T) {
+	t.Parallel()
 	root := stateTestRoot(t)
 	if code, out, _ := runState(t, root, "init"); code != 0 || !strings.Contains(out, "initialized") {
 		t.Fatalf("init failed: code=%d out=%q", code, out)
@@ -72,6 +74,7 @@ func TestCmdState_InitRefuseReinit(t *testing.T) {
 }
 
 func TestCmdState_RefreshWithoutInitFails(t *testing.T) {
+	t.Parallel()
 	root := stateTestRoot(t)
 	if code, _, errOut := runState(t, root, "refresh"); code == 0 || !strings.Contains(errOut, "init") {
 		t.Fatalf("refresh without init must fail nominally: code=%d stderr=%q", code, errOut)
@@ -79,6 +82,7 @@ func TestCmdState_RefreshWithoutInitFails(t *testing.T) {
 }
 
 func TestCmdState_InitContentReflectsRepo(t *testing.T) {
+	t.Parallel()
 	root := stateTestRoot(t)
 	if code, _, errOut := runState(t, root, "init"); code != 0 {
 		t.Fatalf("init: %v", errOut)
@@ -106,6 +110,7 @@ func TestCmdState_InitContentReflectsRepo(t *testing.T) {
 }
 
 func TestCmdState_RefreshPreservesCuratedEditsAndUpdatesDerived(t *testing.T) {
+	t.Parallel()
 	root := stateTestRoot(t)
 	if code, _, errOut := runState(t, root, "init"); code != 0 {
 		t.Fatalf("init: %v", errOut)
@@ -136,6 +141,7 @@ func TestCmdState_RefreshPreservesCuratedEditsAndUpdatesDerived(t *testing.T) {
 }
 
 func TestCmdState_RefreshTwiceWithNoRepoChangeIsContentStable(t *testing.T) {
+	t.Parallel()
 	root := stateTestRoot(t)
 	if code, _, errOut := runState(t, root, "init"); code != 0 {
 		t.Fatalf("init: %v", errOut)
@@ -174,6 +180,7 @@ func readHistoryForTest(t *testing.T, root string) []stateHistoryEntry {
 }
 
 func TestCmdState_ValidateDetectsTamperedSection(t *testing.T) {
+	t.Parallel()
 	root := stateTestRoot(t)
 	if code, _, errOut := runState(t, root, "init"); code != 0 {
 		t.Fatalf("init: %v", errOut)
@@ -191,6 +198,7 @@ func TestCmdState_ValidateDetectsTamperedSection(t *testing.T) {
 }
 
 func TestCmdState_DiffNeedsTwoRefreshes(t *testing.T) {
+	t.Parallel()
 	root := stateTestRoot(t)
 	if code, _, errOut := runState(t, root, "init"); code != 0 {
 		t.Fatalf("init: %v", errOut)
@@ -212,6 +220,7 @@ func TestCmdState_DiffNeedsTwoRefreshes(t *testing.T) {
 }
 
 func TestProvideCapabilities_AbsentIsHonest(t *testing.T) {
+	t.Parallel()
 	root := stateTestRoot(t)
 	if got := provideCapabilities(pose.Capabilities(pose.Store{Root: root})); !strings.Contains(got, "ausente") {
 		t.Errorf("provideCapabilities without an assessment = %q, want it to say ausente", got)
@@ -224,6 +233,7 @@ func TestProvideCapabilities_AbsentIsHonest(t *testing.T) {
 // ahead of recently dated reports, because "R"/"w" sort after the digit
 // "2" in "2026-...". Recency must come from modification time.
 func TestNewestReportsFirst_IgnoresFilenamePrefix(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	reports := filepath.Join(root, ".pose", "reports")
 	if err := os.MkdirAll(reports, 0o755); err != nil {
@@ -253,6 +263,7 @@ func TestNewestReportsFirst_IgnoresFilenamePrefix(t *testing.T) {
 }
 
 func TestProvideArchitecture_AlwaysUnavailable(t *testing.T) {
+	t.Parallel()
 	if got := provideArchitecture(); !strings.Contains(got, "indisponível") {
 		t.Errorf("provideArchitecture = %q, want it to say indisponível", got)
 	}

@@ -17,7 +17,7 @@ func TestLintAllReadsTheTestCatalogueOnce(t *testing.T) {
 		calls.Add(1)
 		return nil, nil
 	}
-	end := beginLintCatalogMemo()
+	end := beginLintCatalogMemo("/r")
 	for range 3 {
 		lintCatalogFor("/r").worktreeTests()
 	}

@@ -30,8 +30,9 @@ import (
 
 const delegateHandoffUsage = "pose delegate handoff <run> --to <agent|auto> [--detach] [--dry-run] [--json]"
 
-func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) int {
+func (inv Invocation) cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) int {
 	f, problem := parseDelegateFlags(args, "--to", "--detach")
+	inv.placeDelegateFiles(&f)
 	if problem == "" && (len(f.positional) != 1 || f.to == "") {
 		problem = tr("name the run and the agent to hand it to", "nomeie o run e o agente que o recebe")
 	}
@@ -393,9 +394,9 @@ func offerDelegateChoices(root string, run posemodel.ReviewRun, stdout, stderr i
 	fields := strings.Fields(chosen.Command)[2:]
 	switch fields[0] {
 	case "resume":
-		return cmdDelegateResume(root, fields[1:], stdout, stderr), true
+		return processInvocation().cmdDelegateResume(root, fields[1:], stdout, stderr), true
 	case "handoff":
-		return cmdDelegateHandoff(root, fields[1:], stdout, stderr), true
+		return processInvocation().cmdDelegateHandoff(root, fields[1:], stdout, stderr), true
 	}
 	return 0, false
 }

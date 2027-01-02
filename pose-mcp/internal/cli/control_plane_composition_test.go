@@ -31,9 +31,9 @@ func TestOpenCoreCompletesLocalWorkflowsWithoutHarne8(t *testing.T) {
 		t.Fatalf("install exit=%d out=%s err=%s", code, installOut.String(), installErr.String())
 	}
 
-	inDir(t, root, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"new-spec", "local-only-feature"}, &out, &errB); code != 0 {
+		if code := invocationIn(root).Main([]string{"new-spec", "local-only-feature"}, &out, &errB); code != 0 {
 			t.Fatalf("new-spec exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		// Lint-spec on a freshly-scaffolded, still-placeholder spec is
@@ -42,7 +42,7 @@ func TestOpenCoreCompletesLocalWorkflowsWithoutHarne8(t *testing.T) {
 		// exercised separately from the "must succeed" step list below.
 		out.Reset()
 		errB.Reset()
-		_ = Main([]string{"lint-spec", "local-only-feature"}, &out, &errB)
+		_ = invocationIn(root).Main([]string{"lint-spec", "local-only-feature"}, &out, &errB)
 
 		steps := [][]string{
 			{"check", "--strict"},
@@ -54,9 +54,9 @@ func TestOpenCoreCompletesLocalWorkflowsWithoutHarne8(t *testing.T) {
 		for _, step := range steps {
 			out.Reset()
 			errB.Reset()
-			if code := Main(step, &out, &errB); code != 0 {
+			if code := invocationIn(root).Main(step, &out, &errB); code != 0 {
 				t.Fatalf("%v exit=%d out=%s err=%s (open core must complete every local workflow without Harne8)", step, code, out.String(), errB.String())
 			}
 		}
-	})
+	}
 }

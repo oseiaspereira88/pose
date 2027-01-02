@@ -536,6 +536,7 @@ func TestUpdatePreviewDoesNotCallLostEvaluationNoChange(t *testing.T) {
 // Preserve the scanner's submodule-local ignore, Android and curated-root-alias
 // behavior while projecting the governance index that discovery updates.
 func TestUpdatePreviewDiscoversSubmodulesAndroidAndCuratedMetadata(t *testing.T) {
+	t.Parallel()
 	root := submoduleWithIgnoredCache(t)
 	var out bytes.Buffer
 	if code := cmdInstall([]string{root, "--skip-mcp"}, &out, &out); code != 0 {

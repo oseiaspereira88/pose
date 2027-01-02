@@ -22,6 +22,7 @@ func unstablePlan(done bool, freshness string) posemodel.CloseoutPlan {
 }
 
 func TestAStopOnAnUnknownViewOfADoneScopeLeavesNoCheckpoint(t *testing.T) {
+	t.Parallel()
 	verify := posemodel.CloseoutPlanStep{ID: posemodel.CloseoutStepVerify, State: posemodel.CloseoutStateBlocked}
 	if !closeoutStopLeavesNoCheckpoint(unstablePlan(true, posemodel.ReadViewFreshnessUnknown), verify) {
 		t.Fatal("the verification of a done scope stopped on an unknown read view must leave no checkpoint")
@@ -29,6 +30,7 @@ func TestAStopOnAnUnknownViewOfADoneScopeLeavesNoCheckpoint(t *testing.T) {
 }
 
 func TestEveryOtherStopStillRecordsItsCheckpoint(t *testing.T) {
+	t.Parallel()
 	blocked := func(id string) posemodel.CloseoutPlanStep {
 		return posemodel.CloseoutPlanStep{ID: id, State: posemodel.CloseoutStateBlocked}
 	}
@@ -52,6 +54,7 @@ func TestEveryOtherStopStillRecordsItsCheckpoint(t *testing.T) {
 // R4, on the path both modes share: a call that ends at the stop clears a checkpoint an
 // earlier stop left and says where the state is.
 func TestTheStopOnUnstableInputsClearsAnOlderCheckpointAndSaysWhereTheStateIs(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	store := posemodel.Store{Root: root}
 	checkpoint := filepath.Join(root, ".pose/closeout-plans/spec-bundle.json")
@@ -72,6 +75,7 @@ func TestTheStopOnUnstableInputsClearsAnOlderCheckpointAndSaysWhereTheStateIs(t 
 }
 
 func TestAStopWhoseCheckpointCannotBeRemovedSaysSo(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	store := posemodel.Store{Root: root}
 	// A directory where the checkpoint file would be: it cannot be removed as a file.
@@ -85,6 +89,7 @@ func TestAStopWhoseCheckpointCannotBeRemovedSaysSo(t *testing.T) {
 }
 
 func TestStorageResidueUnstableStopPreservesSharedRecord(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	store := posemodel.Store{Root: root}
 	checkpoint := filepath.Join(root, ".pose/closeout-plans/spec-bundle.json")

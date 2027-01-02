@@ -248,6 +248,7 @@ func TestDelegatedReviewCapabilityAdoptPreviewAndOff(t *testing.T) {
 }
 
 func TestDelegatedReviewCapabilityUpdateOnlySuggests(t *testing.T) {
+	t.Parallel()
 	root, _ := installedInstance(t)
 	var out bytes.Buffer
 	suggestDelegationUpdate(posemodel.NativeFiles(), root, &out)
@@ -261,6 +262,7 @@ func TestDelegatedReviewCapabilityUpdateOnlySuggests(t *testing.T) {
 }
 
 func TestDelegatedReviewCapabilityUnavailableAgentEscalatesWithoutSpawn(t *testing.T) {
+	t.Parallel()
 	root, _, _ := cliProvenanceInstance(t, func(root, _ string) {
 		writeCloseoutCLIFile(t, root, ".pose/policy/actions.json", `{"schema_version":1,"roles":{"maintainer":["human:ada"]}}`)
 		var p posemodel.ReviewersPolicy
@@ -312,6 +314,7 @@ func TestDelegatedReviewCapabilityUnavailableAgentEscalatesWithoutSpawn(t *testi
 }
 
 func TestDelegatedReviewCapabilityPersonAndSameModelEscalate(t *testing.T) {
+	t.Parallel()
 	for _, person := range []bool{false, true} {
 		t.Run(map[bool]string{false: "same model", true: "human required"}[person], func(t *testing.T) {
 			root, _, _ := cliProvenanceInstance(t, func(root, _ string) {
@@ -347,6 +350,7 @@ func TestDelegatedReviewCapabilityPersonAndSameModelEscalate(t *testing.T) {
 }
 
 func TestDelegatedReviewCapabilityRoutesPastASameModelAgent(t *testing.T) {
+	t.Parallel()
 	root, _, _ := cliProvenanceInstance(t, func(root, _ string) {
 		s := posemodel.ProjectRead{Root: root}
 		p, _, _, err := (posemodel.DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
@@ -378,6 +382,7 @@ func TestDelegatedReviewCapabilityRoutesPastASameModelAgent(t *testing.T) {
 }
 
 func TestDelegatedReviewCapabilityEscalatesThroughMCP(t *testing.T) {
+	t.Parallel()
 	for _, person := range []bool{false, true} {
 		t.Run(map[bool]string{false: "unavailable", true: "person required"}[person], func(t *testing.T) {
 			root, _, _ := cliProvenanceInstance(t, func(root, _ string) {
@@ -433,6 +438,7 @@ func TestDelegatedReviewCapabilityEscalatesThroughMCP(t *testing.T) {
 // trusted local command may return a canned complete draft without reading
 // the code. Its proof must remain an executor declaration in every disclosure.
 func TestDelegatedReviewCapabilityCannedApprovalDisclosesItsLimits(t *testing.T) {
+	t.Parallel()
 	root, draft, bundle := cliProvenanceInstance(t, func(root, _ string) {
 		s := posemodel.ProjectRead{Root: root}
 		p, _, _, err := (posemodel.DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
@@ -464,6 +470,7 @@ func TestDelegatedReviewCapabilityCannedApprovalDisclosesItsLimits(t *testing.T)
 }
 
 func TestDelegatedReviewCapabilityDisablingChangeStillConcludes(t *testing.T) {
+	t.Parallel()
 	root, draft, _ := cliProvenanceInstance(t, func(root, _ string) {
 		writeCloseoutCLIFile(t, root, ".pose/project.json", `{"schema_version":1,"project_id":"proj.fixture","name":"fixture"}`)
 		raw, _ := os.ReadFile(instPath(root, "policy/review.json"))
@@ -529,6 +536,7 @@ func TestDelegatedReviewCapabilityDisablingChangeStillConcludes(t *testing.T) {
 }
 
 func TestDelegatedReviewCapabilityOffClosesWithDisclosure(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstanceWith(t, func(root string, git func(...string) string) {
 		path := instPath(root, "policy/review.json")
 		raw, err := os.ReadFile(path)
@@ -577,6 +585,7 @@ func TestDelegatedReviewCapabilityOffClosesWithDisclosure(t *testing.T) {
 // close. The fake agent decides from the sealed source, not from a test-side
 // switch, so changing only the draft cannot make the seeded defect disappear.
 func TestDelegatedReviewCapabilityRejectFixApproveAndClose(t *testing.T) {
+	t.Parallel()
 	rejected := filepath.Join(t.TempDir(), "rejected.txt")
 	root, approved, first := cliProvenanceInstance(t, func(root, draft string) {
 		writeCloseoutCLIFile(t, root, "pose-mcp/lib.go", "package posemcp\nfunc Twice(n int) int { return n } // seeded-defect\n")

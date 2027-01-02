@@ -12,6 +12,7 @@ import (
 // Batch round 40, runs N151: a dispatcher whose PID a dead, unconfirmed
 // shim's record still names is refused, and that record stands.
 func TestADispatcherIsNotRegisteredOverADeadShimsHold(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	shim := true
 	raw, _ := json.Marshal(batchChildRecord{PID: 4242, Start: "S1", Parent: 7, Shim: &shim})
@@ -32,6 +33,7 @@ func TestADispatcherIsNotRegisteredOverADeadShimsHold(t *testing.T) {
 // Batch round 40, runs N153: a killed child with a large tree keeps a
 // record the next listing reads, and removes once its tree ended.
 func TestALargeTreesRecordIsReadBack(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	rec := batchChildRecord{PID: 4242, Start: "gone"}
 	for i := 0; i < 600; i++ {
@@ -52,6 +54,7 @@ func TestALargeTreesRecordIsReadBack(t *testing.T) {
 // Batch round 40, runs N157: the signal's error claims the children
 // stopped only when the stop confirmed it.
 func TestOnlyAConfirmedStopSaysTheChildrenStopped(t *testing.T) {
+	t.Parallel()
 	if strings.Contains(errBatchSignalled.Error(), "were stopped") {
 		t.Fatalf("N157: the bare signal error claims the children stopped: %v", errBatchSignalled)
 	}
@@ -63,6 +66,7 @@ func TestOnlyAConfirmedStopSaysTheChildrenStopped(t *testing.T) {
 // Batch round 40, runs N159: an ended review process whose record cannot
 // be removed keeps its dispatch's slot unresolved, said.
 func TestARecordThatCannotGoKeepsTheSlotUnresolved(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root removes from a read-only directory")
 	}
@@ -85,6 +89,7 @@ func TestARecordThatCannotGoKeepsTheSlotUnresolved(t *testing.T) {
 // Batch round 41, runs N167: a record under another PID's name never
 // retires, by its embedded PID, the record that PID's name holds.
 func TestAMisnamedRecordRetiresNoOtherHold(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	shim, plain := true, false
 	hold, _ := json.Marshal(batchChildRecord{PID: 999999, Start: "gone", Parent: 4242, Shim: &shim})

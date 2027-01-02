@@ -62,6 +62,7 @@ func buildMaliciousTarGz(t *testing.T, name string, typeflag byte, linkname stri
 }
 
 func TestExtractExtensionTarballExtractsRealPackage(t *testing.T) {
+	t.Parallel()
 	data := buildTarGz(t, "pose-rule-x", map[string]string{
 		"extension.json":         `{"id":"pose-rule-x"}`,
 		"files/.pose/rules/x.md": "rule content",
@@ -87,6 +88,7 @@ func TestExtractExtensionTarballExtractsRealPackage(t *testing.T) {
 }
 
 func TestExtractExtensionTarballRejectsPathTraversal(t *testing.T) {
+	t.Parallel()
 	data := buildMaliciousTarGz(t, "pose-rule-x/../../../etc/passwd", tar.TypeReg, "")
 	dest := t.TempDir()
 	if err := extractExtensionTarball(data, dest); err == nil {
@@ -95,6 +97,7 @@ func TestExtractExtensionTarballRejectsPathTraversal(t *testing.T) {
 }
 
 func TestExtractExtensionTarballRejectsSymlinks(t *testing.T) {
+	t.Parallel()
 	data := buildMaliciousTarGz(t, "pose-rule-x/files/evil", tar.TypeSymlink, "/etc/passwd")
 	dest := t.TempDir()
 	if err := extractExtensionTarball(data, dest); err == nil {

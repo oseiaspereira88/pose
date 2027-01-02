@@ -23,6 +23,7 @@ func reviewHistoryWithinBudget(elapsed time.Duration, calls int) bool {
 }
 
 func TestReviewCheckHistoryLimits(t *testing.T) {
+	t.Parallel()
 	if !reviewHistoryWithinBudget(reviewHistoryTimeout, reviewHistoryGitLimit) ||
 		reviewHistoryWithinBudget(reviewHistoryTimeout+1, 1) ||
 		reviewHistoryWithinBudget(0, 0) || reviewHistoryWithinBudget(0, reviewHistoryGitLimit+1) {

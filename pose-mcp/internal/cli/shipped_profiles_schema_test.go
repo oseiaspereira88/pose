@@ -23,6 +23,7 @@ import (
 )
 
 func TestEveryShippedReviewProfileIsAtTheCurrentSchema(t *testing.T) {
+	t.Parallel()
 	entries, err := fs.ReadDir(scaffold.Dist(), ".pose/review-profiles")
 	if err != nil {
 		t.Fatalf("reading the shipped review profiles: %v", err)
@@ -59,6 +60,7 @@ func TestEveryShippedReviewProfileIsAtTheCurrentSchema(t *testing.T) {
 // deliver: a shipped profile that is not current takes the explicit-rewrite
 // branch instead of the copy-and-log one.
 func TestTheMigrationOnlyClaimsACopyThatMigrates(t *testing.T) {
+	t.Parallel()
 	current := []byte(`{"schema_version":2,"id":"x"}`)
 	stale := []byte(`{"schema_version":1,"id":"x"}`)
 	if !shippedProfileIsCurrentSchema(current) {

@@ -9,6 +9,7 @@ import (
 // Batch round 27, N805: a path under a review ledger is a record only with
 // a name its producer writes.
 func TestOnlyProducerNamedPathsAreReviewRecords(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for path, want := range map[string]bool{
 		".pose/review-runs/rrn-0123456789abcdef.json":                                                                            true,
@@ -30,6 +31,7 @@ func TestOnlyProducerNamedPathsAreReviewRecords(t *testing.T) {
 // only when the file meets the record contract: regular, not empty, one JSON
 // object, holding the identifier its name gives.
 func TestARecordFileMeetsTheRecordContract(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	rel := ".pose/review-bundles/rvb-0123456789abcdef.json"
 	write := func(content string) {
@@ -61,6 +63,7 @@ func TestARecordFileMeetsTheRecordContract(t *testing.T) {
 // the run produced: an empty one is a record, and so is one past 64 MiB
 // within the dispatch's transcript bound; past that bound it is not.
 func TestARunsCaptureIsARecordAtAnySizeTheDispatchWrites(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, rel := range []string{".pose/review-runs/rrn-0123456789abcdef.transcript", ".pose/review-runs/rrn-0123456789abcdef.events.ndjson"} {
 		writeCloseoutCLIFile(t, root, rel, "")

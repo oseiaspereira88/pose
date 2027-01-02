@@ -121,7 +121,7 @@ func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 		t.Helper()
 		for _, cmd := range []string{"index", "check"} {
 			var stdout, stderr bytes.Buffer
-			inDir(t, root, func() { Main([]string{cmd, "--no-reuse", "--json"}, &stdout, &stderr) })
+			invocationIn(root).Main([]string{cmd, "--no-reuse", "--json"}, &stdout, &stderr)
 			data := stdout.Bytes()
 			var record struct {
 				Findings []struct{ Severity, Code, Path, Message string }

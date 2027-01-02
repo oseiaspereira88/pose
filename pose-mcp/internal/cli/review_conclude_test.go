@@ -15,6 +15,7 @@ import (
 // and keeps why; concluding it again returns its record; with the capability
 // off, a delegated review records no conclusion on its own.
 func TestReviewConcludeRefusesAndReplays(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(approvingAgent))
 	code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--agent", "ok", "--json")

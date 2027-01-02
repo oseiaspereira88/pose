@@ -11,6 +11,7 @@ import (
 // decision in one pass, one commit per scope, and closes the approval it
 // settles; a file with one invalid line records nothing.
 func TestATriageFileRecordsEveryDecisionOrNone(t *testing.T) {
+	t.Parallel()
 	f1 := `{"id":"F1","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":1,"summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
 	f2 := `{"id":"F2","severity":"low","disposition":"follow-up","summary":"bound the read","action":"bound it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
 	root := batchInstance(t, "", f1, f2)

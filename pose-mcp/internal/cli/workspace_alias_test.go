@@ -40,10 +40,11 @@ func workspaceAliasFixture(t *testing.T) string {
 }
 
 func TestValidateRootOnlySelectsRootModule(t *testing.T) {
+	t.Parallel()
 	repo := workspaceAliasFixture(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"validate", "--root-only"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"validate", "--root-only"}, &out, &errB); code != 0 {
 			t.Fatalf("validate --root-only exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		// A module header is progress, so it is read from stderr
@@ -54,54 +55,58 @@ func TestValidateRootOnlySelectsRootModule(t *testing.T) {
 		if strings.Contains(errB.String(), "[module] web") || strings.Contains(errB.String(), "[module] worker") {
 			t.Errorf("--root-only ran a non-root module: %s", errB.String())
 		}
-	})
+	}
 }
 
 func TestValidateWorkspaceResolvesNodePackageName(t *testing.T) {
+	t.Parallel()
 	repo := workspaceAliasFixture(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"validate", "--workspace", "my-web-app"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"validate", "--workspace", "my-web-app"}, &out, &errB); code != 0 {
 			t.Fatalf("validate --workspace exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(errB.String(), "[module] web") {
 			t.Errorf("expected the web module to run, got: %s", errB.String())
 		}
-	})
+	}
 }
 
 func TestValidateWorkspaceResolvesCargoPackageName(t *testing.T) {
+	t.Parallel()
 	repo := workspaceAliasFixture(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"validate", "--workspace", "my-worker"}, &out, &errB); code != 0 {
+		if code := invocationIn(repo).Main([]string{"validate", "--workspace", "my-worker"}, &out, &errB); code != 0 {
 			t.Fatalf("validate --workspace exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(errB.String(), "[module] worker") {
 			t.Errorf("expected the worker module to run, got: %s", errB.String())
 		}
-	})
+	}
 }
 
 func TestValidateWorkspaceUnknownNameFails(t *testing.T) {
+	t.Parallel()
 	repo := workspaceAliasFixture(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"validate", "--workspace", "does-not-exist"}, &out, &errB); code != 2 {
+		if code := invocationIn(repo).Main([]string{"validate", "--workspace", "does-not-exist"}, &out, &errB); code != 2 {
 			t.Fatalf("validate --workspace <unknown> exit=%d, want 2; err=%s", code, errB.String())
 		}
 		if !strings.Contains(errB.String(), "does-not-exist") {
 			t.Errorf("error does not name the unresolved workspace: %s", errB.String())
 		}
-	})
+	}
 }
 
 func TestValidateRootOnlyAndModuleAreMutuallyExclusive(t *testing.T) {
+	t.Parallel()
 	repo := workspaceAliasFixture(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"validate", "--root-only", "--module", "web"}, &out, &errB); code != 2 {
+		if code := invocationIn(repo).Main([]string{"validate", "--root-only", "--module", "web"}, &out, &errB); code != 2 {
 			t.Fatalf("exit=%d, want 2", code)
 		}
-	})
+	}
 }

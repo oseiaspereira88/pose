@@ -13,6 +13,7 @@ import (
 // their layout-1 names, which are then barrier files: a review is dispatched,
 // says how it may continue, is resumed and is handed off there as on layout 1.
 func TestReviewDispatchResumesAndHandsOffOnLayout2(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstanceWith(t, func(root string, git func(args ...string) string) {
 		for _, name := range []string{"policy", "review-profiles", "specs"} {
 			to := filepath.Join(root, filepath.FromSlash(posemodel.InstanceSpellings(name)[1]))

@@ -17,6 +17,7 @@ import (
 )
 
 func TestDoctorReportsAReviewProfileBelowTheCurrentSchema(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "review-profiles", "legacy.json"),
 		`{"schema_version":1,"id":"legacy","version":1,"scope":"spec","criteria":[{"id":"c","description":"d"}]}`)
@@ -46,6 +47,7 @@ func TestDoctorReportsAReviewProfileBelowTheCurrentSchema(t *testing.T) {
 // An instance whose profiles are all current gets the ok, so the check is known
 // to be reading them rather than reporting on nothing.
 func TestDoctorAcceptsProfilesAtTheCurrentSchema(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose", "review-profiles", "current.json"),
 		`{"schema_version":2,"id":"current","version":1,"scope":"spec","criteria":[{"id":"c","description":"d"}]}`)
@@ -60,6 +62,7 @@ func TestDoctorAcceptsProfilesAtTheCurrentSchema(t *testing.T) {
 // behind, and saying so on every fresh repository is how a check is learned to
 // be ignored.
 func TestDoctorSaysNothingWhenThereAreNoProfiles(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	if f, ok := findDoctorFinding(runDoctorJSON(t, root), "review.profile-schema"); ok {
 		t.Errorf("reported on an instance with no review profiles: %+v", f)

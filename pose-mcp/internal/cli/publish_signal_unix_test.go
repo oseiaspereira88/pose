@@ -15,6 +15,7 @@ import (
 // running a step reaches the step, which runs its own handler and ends,
 // instead of outliving its parent.
 func TestAStepGetsTheTerminationItsParentGot(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	ready := dir + "/ready"
 	go func() {

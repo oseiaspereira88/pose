@@ -14,6 +14,7 @@ import (
 // Batch round 14, N6: a verdict is judged at a clock, recorded with it, and
 // not reused by a run whose clock reads earlier.
 func TestAVerdictFromALaterClockIsVerifiedAgain(t *testing.T) {
+	t.Parallel()
 	c := &closeoutVerdictCache{Scopes: map[string]closeoutVerdictScope{}, index: map[string]int{}}
 	c.record("spec:a", pose.ReadClosure{}, time.Now())
 	if c.Scopes["spec:a"].JudgedAt.IsZero() {
@@ -45,6 +46,7 @@ func TestAVerdictFromALaterClockIsVerifiedAgain(t *testing.T) {
 // Batch round 14, N13, N19 and N24: --timings can say why nothing was
 // reused and why no record was kept.
 func TestTheVerdictCacheSaysWhyItReusedOrKeptNothing(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if c := loadCloseoutVerdictCache(root, ""); c.miss == "" {
 		t.Fatal("N19: an empty context gave no reason")
@@ -62,6 +64,7 @@ func TestTheVerdictCacheSaysWhyItReusedOrKeptNothing(t *testing.T) {
 // Batch round 15, ClockInterval: the verdict carries the clock its
 // verification began at, not one read after it.
 func TestAVerdictKeepsTheClockItsVerificationBeganAt(t *testing.T) {
+	t.Parallel()
 	c := &closeoutVerdictCache{Scopes: map[string]closeoutVerdictScope{}, index: map[string]int{}}
 	began := time.Now().Add(-time.Minute).UTC()
 	c.record("spec:a", pose.ReadClosure{}, began)
@@ -73,6 +76,7 @@ func TestAVerdictKeepsTheClockItsVerificationBeganAt(t *testing.T) {
 // Batch round 19, N1001: a verification whose pinned clock is later than the
 // clock it ended at records no verdict.
 func TestAVerdictIsNotRecordedBeforeAClockItPinned(t *testing.T) {
+	t.Parallel()
 	if !verdictRecordable(time.Unix(100, 0), time.Unix(200, 0), pose.ReadClosure{JudgedAt: time.Unix(150, 0)}) {
 		t.Fatal("an ordinary verification was not recordable")
 	}

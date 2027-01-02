@@ -16,14 +16,14 @@ func TestUsageRecordsKnownCLICommandAndExcludesQuery(t *testing.T) {
 	t.Setenv("POSE_USAGE_DIR", usageDir)
 	t.Setenv("POSE_USAGE_DISABLED", "")
 
-	inDir(t, repo, func() {
+	{
 		var out, errOut bytes.Buffer
-		if code := Main([]string{"new-spec"}, &out, &errOut); code != 2 {
+		if code := invocationIn(repo).Main([]string{"new-spec"}, &out, &errOut); code != 2 {
 			t.Fatalf("new-spec without slug exit=%d stderr=%s", code, errOut.String())
 		}
 		out.Reset()
 		errOut.Reset()
-		if code := Main([]string{"usage", "--since-days", "0", "--json"}, &out, &errOut); code != 0 {
+		if code := invocationIn(repo).Main([]string{"usage", "--since-days", "0", "--json"}, &out, &errOut); code != 0 {
 			t.Fatalf("usage exit=%d stderr=%s", code, errOut.String())
 		}
 		var report usagepkg.Report
@@ -33,7 +33,7 @@ func TestUsageRecordsKnownCLICommandAndExcludesQuery(t *testing.T) {
 		if len(report.Rows) != 1 || report.Rows[0].Tool != "new-spec" || report.Rows[0].Invalid != 1 {
 			t.Fatalf("unexpected usage rows: %+v", report.Rows)
 		}
-	})
+	}
 }
 
 func TestUsageRecordingFailureNeverChangesCommandResult(t *testing.T) {
@@ -45,24 +45,24 @@ func TestUsageRecordingFailureNeverChangesCommandResult(t *testing.T) {
 	t.Setenv("POSE_USAGE_DIR", blocked)
 	t.Setenv("POSE_USAGE_DISABLED", "")
 
-	inDir(t, repo, func() {
+	{
 		var out, errOut bytes.Buffer
-		code := Main([]string{"new-spec"}, &out, &errOut)
+		code := invocationIn(repo).Main([]string{"new-spec"}, &out, &errOut)
 		if code != 2 {
 			t.Fatalf("command result changed by usage storage failure: exit=%d stderr=%s", code, errOut.String())
 		}
-	})
+	}
 }
 
 func TestUsageRejectsPartiallyParsedSinceDays(t *testing.T) {
 	repo := newGitRepo(t)
 	t.Setenv("POSE_USAGE_DIR", t.TempDir())
-	inDir(t, repo, func() {
+	{
 		var out, errOut bytes.Buffer
-		if code := Main([]string{"usage", "--since-days", "7days", "--json"}, &out, &errOut); code != 2 {
+		if code := invocationIn(repo).Main([]string{"usage", "--since-days", "7days", "--json"}, &out, &errOut); code != 2 {
 			t.Fatalf("usage exit=%d, want 2", code)
 		}
-	})
+	}
 }
 
 func TestUsageAdjudicateRecordsAndReportsSeparately(t *testing.T) {
@@ -71,15 +71,15 @@ func TestUsageAdjudicateRecordsAndReportsSeparately(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("POSE_USAGE_DIR", t.TempDir())
-	inDir(t, repo, func() {
+	{
 		var out, errOut bytes.Buffer
 		args := []string{"usage", "adjudicate", "--tool", "validate", "--finding", "check-a", "--verdict", "false-positive", "--reason", "Rule is noisy", "--by", "reviewer"}
-		if code := Main(args, &out, &errOut); code != 0 {
+		if code := invocationIn(repo).Main(args, &out, &errOut); code != 0 {
 			t.Fatalf("adjudicate exit=%d stderr=%s", code, errOut.String())
 		}
 		out.Reset()
 		errOut.Reset()
-		if code := Main([]string{"usage", "--json"}, &out, &errOut); code != 0 {
+		if code := invocationIn(repo).Main([]string{"usage", "--json"}, &out, &errOut); code != 0 {
 			t.Fatalf("usage exit=%d stderr=%s", code, errOut.String())
 		}
 		var report usagepkg.Report
@@ -91,18 +91,19 @@ func TestUsageAdjudicateRecordsAndReportsSeparately(t *testing.T) {
 		}
 		out.Reset()
 		errOut.Reset()
-		if code := Main([]string{"usage"}, &out, &errOut); code != 0 || !bytes.Contains(out.Bytes(), []byte("UNMATCHED")) {
+		if code := invocationIn(repo).Main([]string{"usage"}, &out, &errOut); code != 0 || !bytes.Contains(out.Bytes(), []byte("UNMATCHED")) {
 			t.Fatalf("human projection exit=%d stdout=%s stderr=%s", code, out.String(), errOut.String())
 		}
 		out.Reset()
 		errOut.Reset()
-		if code := Main([]string{"usage", "adjudicate", "--tool", "validate", "--finding", "/home/private.go", "--verdict", "valid", "--reason", "Bad", "--by", "reviewer"}, &out, &errOut); code != 2 {
+		if code := invocationIn(repo).Main([]string{"usage", "adjudicate", "--tool", "validate", "--finding", "/home/private.go", "--verdict", "valid", "--reason", "Bad", "--by", "reviewer"}, &out, &errOut); code != 2 {
 			t.Fatalf("unsafe identity exit=%d", code)
 		}
-	})
+	}
 }
 
 func TestInvalidGateInvocationIsNotASemanticFailure(t *testing.T) {
+	t.Parallel()
 	result := defaultCommandUsage("validate", 2)
 	if result.SemanticOutcome != "unknown" || result.FindingCount != 0 {
 		t.Fatalf("invalid invocation summary = %+v", result)
@@ -113,9 +114,9 @@ func TestValidateUsageUsesStructuredCheckFindings(t *testing.T) {
 	root := resultFixture(t)
 	t.Setenv("POSE_USAGE_DIR", t.TempDir())
 	t.Setenv("POSE_USAGE_DISABLED", "")
-	inDir(t, root, func() {
+	{
 		var out, errOut bytes.Buffer
-		if code := Main([]string{"validate", "--json", "result.json"}, &out, &errOut); code != 0 {
+		if code := invocationIn(root).Main([]string{"validate", "--json", "result.json"}, &out, &errOut); code != 0 {
 			t.Fatalf("validate exit=%d output=%s%s", code, out.String(), errOut.String())
 		}
 		report, err := usagepkg.Aggregate(root, usagepkg.Query{SinceDays: 0, Tool: "validate", Surface: "cli"})
@@ -136,10 +137,11 @@ func TestValidateUsageUsesStructuredCheckFindings(t *testing.T) {
 		if err != nil || len(adjudicated.Adjudications) != 1 || adjudicated.Adjudications[0].Valid != 1 || adjudicated.Adjudications[0].Unmatched != 0 {
 			t.Fatalf("real validation finding did not join: %+v err=%v", adjudicated.Adjudications, err)
 		}
-	})
+	}
 }
 
 func TestReviewBundleUsageDistinguishesOperationsAndSignals(t *testing.T) {
+	t.Parallel()
 	if got := commandUsageTool([]string{"review", "bundle", "spec:demo"}); got != "review.bundle.prepare" {
 		t.Fatalf("prepare tool = %q", got)
 	}

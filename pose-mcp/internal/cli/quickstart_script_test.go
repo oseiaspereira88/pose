@@ -9,6 +9,7 @@ import (
 // Spec pose-quickstart-real-lifecycle R4: the quickstart page is executed as
 // written, every chapter, so the validation matrix carries its evidence.
 func TestQuickstartScriptRunsEveryChapter(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("the quickstart builds the binary and walks a full delivery")
 	}

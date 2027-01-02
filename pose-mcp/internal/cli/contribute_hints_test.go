@@ -7,6 +7,7 @@ import (
 )
 
 func TestContributorModeHints(t *testing.T) {
+	t.Parallel()
 	temp := t.TempDir()
 
 	// Initially inactive
@@ -67,6 +68,7 @@ func TestContributorModeHints(t *testing.T) {
 }
 
 func TestReportLimitationStagesContributionWhenActive(t *testing.T) {
+	t.Parallel()
 	temp := t.TempDir()
 
 	// Enable contributor mode
@@ -96,6 +98,7 @@ func TestReportLimitationStagesContributionWhenActive(t *testing.T) {
 }
 
 func TestMergeManagedDocPreservesContributorMode(t *testing.T) {
+	t.Parallel()
 	canonical := `# POSE.md — Project Operating Standard
 
 ## Project context

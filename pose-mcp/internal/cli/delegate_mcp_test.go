@@ -79,6 +79,7 @@ func delegateMCP(t *testing.T, root string) func(tool string, args map[string]an
 // without a reason is refused with the CLI's reason code; no result carries a
 // transcript, a session or an environment value.
 func TestDelegateToolsOverMCPMatchTheCLI(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	hold, release := testGate(t)
 	slow := `"slow": {"vendor": "test", "model": "slow-1", "timeout": "30s",
@@ -206,6 +207,7 @@ func mustJSON(v any) []byte {
 // R4: over MCP a stopped run is resumed, or handed off to another agent,
 // detached, as the CLI does.
 func TestDelegateToolsOverMCPContinueStoppedRuns(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(limitingAgent, continuingAgent))
 	call := delegateMCP(t, root)
@@ -245,6 +247,7 @@ func TestDelegateToolsOverMCPContinueStoppedRuns(t *testing.T) {
 // no agent, keep their reason codes (B03, B04); timeout_seconds is bounded
 // (F04).
 func TestDelegateToolsOverMCPHoldAgainstTheFirstReview(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	hold, release := testGate(t)
 	chatty := `"chatty": {"vendor": "test", "model": "chatty-1", "timeout": "30s", "events": "codex-jsonl",
@@ -319,6 +322,7 @@ func TestDelegateToolsOverMCPHoldAgainstTheFirstReview(t *testing.T) {
 // document with nested objects — keeps its reason code over MCP, and
 // carries no log.
 func TestDelegateToolsOverMCPKeepADetachedRoutingRefusal(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(limitingAgent))
 	call := delegateMCP(t, root)
@@ -340,6 +344,7 @@ func TestDelegateToolsOverMCPKeepADetachedRoutingRefusal(t *testing.T) {
 // whose continuation exists returns that continuation detached, over MCP,
 // as the foreground CLI does, and runs no agent again.
 func TestDelegateToolsOverMCPReturnAnExistingContinuation(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(limitingAgent, continuingAgent))
 	call := delegateMCP(t, root)
@@ -420,6 +425,7 @@ func TestDelegateToolsOverMCPReturnAnExistingTaskContinuation(t *testing.T) {
 // Review round 4, F08: a run that started hands its attempt back once; the
 // file the caller consumed is not written again when the run ends.
 func TestDetachedRunHandsBackOnce(t *testing.T) {
+	t.Parallel()
 	root := dispatchInstance(t)
 	writeDelegation(t, root, delegationPolicy(`"slow": {"vendor": "test", "model": "s-1", "commands": {"read": ["sh", "-c", "cat >/dev/null; sleep 1; echo decision: approved"]}}`))
 	call := delegateMCP(t, root)

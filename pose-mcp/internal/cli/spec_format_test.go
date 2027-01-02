@@ -13,6 +13,7 @@ import (
 )
 
 func TestSpecFormatMigrate_SingleAndAll(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeSpecsFixture(t, root, ".pose/specs/auth/spec.md", "---\nslug: auth\nstatus: done\ncreated_at: 2026-06-01\n---\n# Auth\n")
 	writeSpecsFixture(t, root, ".pose/specs/billing.md", "---\nslug: billing\nstatus: in-progress\ncreated_at: 2026-07-15\n---\n# Billing\n")
@@ -59,6 +60,7 @@ func TestSpecFormatMigrate_SingleAndAll(t *testing.T) {
 }
 
 func TestSpecFormatMigrate_AmendmentsPreserved(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeSpecsFixture(t, root, ".pose/specs/feature-x/spec.md", "---\nslug: feature-x\nstatus: done\ncreated_at: 2026-05-10\n---\n# Feature X\n")
 	writeSpecsFixture(t, root, ".pose/specs/feature-x/amendments.jsonl", `{"event":"created"}`+"\n")
@@ -81,6 +83,7 @@ func TestSpecFormatMigrate_AmendmentsPreserved(t *testing.T) {
 }
 
 func TestSpecFormatMigrate_DryRun(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeSpecsFixture(t, root, ".pose/specs/preview-demo/spec.md", "---\nslug: preview-demo\nstatus: draft\ncreated_at: 2026-08-10\n---\n# Demo\n")
 
@@ -105,6 +108,7 @@ func TestSpecFormatMigrate_DryRun(t *testing.T) {
 }
 
 func TestSpecFormatMigrate_DateDerivation(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	// Spec with only completed_at
 	writeSpecsFixture(t, root, ".pose/specs/completed-only/spec.md", "---\nslug: completed-only\nstatus: done\ncompleted_at: 2026-04-12\n---\n# Completed\n")
@@ -121,6 +125,7 @@ func TestSpecFormatMigrate_DateDerivation(t *testing.T) {
 }
 
 func TestSpecFormat_Help(t *testing.T) {
+	t.Parallel()
 	var stdout, stderr bytes.Buffer
 	code := Main([]string{"spec-format", "--help"}, &stdout, &stderr)
 	if code != 0 {
@@ -135,6 +140,7 @@ func TestSpecFormat_Help(t *testing.T) {
 // artifact-moves-unrecorded: a spec moved by spec-format is in the shared
 // relocation journal, so a path recorded before the move is followed.
 func TestSpecFormatMigrateRecordsItsMoves(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeSpecsFixture(t, root, ".pose/specs/billing.md", "---\nslug: billing\nstatus: in-progress\ncreated_at: 2026-07-15\n---\n# Billing\n")
 	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}, {"-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "base"}} {

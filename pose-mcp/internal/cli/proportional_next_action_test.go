@@ -8,6 +8,7 @@ import (
 )
 
 func TestProportionalNextActionCLI(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	if code, out := runPose(t, root, append(openArgs, "--apply")...); code != 0 {
 		t.Fatal(out)
@@ -26,6 +27,7 @@ func TestProportionalNextActionCLI(t *testing.T) {
 }
 
 func TestProportionalNextActionCLIResume(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	for _, kind := range []string{pose.ActionInput, pose.ActionExternalOperation} {
 		code, out := runPose(t, root, "action", "open", "--origin", "spec:storage", "--target", "self", "--effect", "review:block", "--requested-by", "agent:impl", "--recipient-role", "maintainer", "--kind", kind, "--question", kind+"?", "--apply", "--json")

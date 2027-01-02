@@ -23,6 +23,7 @@ func writeDocsSyncManifest(t *testing.T, root string) {
 }
 
 func TestDocsSyncExport_WritesBundleToStdout(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeDocsSyncManifest(t, root)
 	var stdout, stderr bytes.Buffer
@@ -39,6 +40,7 @@ func TestDocsSyncExport_WritesBundleToStdout(t *testing.T) {
 }
 
 func TestDocsSyncExport_NoManifestErrors(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var stdout, stderr bytes.Buffer
 	if code := docsSyncExport(root, nil, &stdout, &stderr, localeEN); code != 1 {
@@ -47,6 +49,7 @@ func TestDocsSyncExport_NoManifestErrors(t *testing.T) {
 }
 
 func TestDocsSyncExport_WritesToFile(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeDocsSyncManifest(t, root)
 	out := filepath.Join(root, "bundle.json")
@@ -60,6 +63,7 @@ func TestDocsSyncExport_WritesToFile(t *testing.T) {
 }
 
 func TestDocsSyncPush_PutsBundleToConductorEndpoint(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeDocsSyncManifest(t, root)
 
@@ -99,6 +103,7 @@ func TestDocsSyncPush_PutsBundleToConductorEndpoint(t *testing.T) {
 }
 
 func TestDocsSyncPush_FailureIsVisibleInRefreshLog(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeDocsSyncManifest(t, root)
 
@@ -123,6 +128,7 @@ func TestDocsSyncPush_FailureIsVisibleInRefreshLog(t *testing.T) {
 }
 
 func TestDocsSyncPush_RequiresURLAndProject(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	var stdout, stderr bytes.Buffer
 	if code := docsSyncPush(root, nil, &stdout, &stderr, localeEN); code != 2 {

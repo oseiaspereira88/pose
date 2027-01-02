@@ -53,6 +53,7 @@ func batchItem(t *testing.T, b cleanupBatchJSON, selection string) cleanupItemRe
 }
 
 func TestStorageCleanupBatchPlansEveryProvider(t *testing.T) {
+	t.Parallel()
 	root, run := batchFixture(t)
 	writeArtifactTestFile(t, root, ".pose/reports/archive/2020-01-02-only-here.md", "never committed")
 	code, plan, diag := run()
@@ -159,6 +160,7 @@ func TestStorageCleanupBatchStopsAtTheFirstUnconfirmedItem(t *testing.T) {
 }
 
 func TestStorageCleanupRemovalKeepsWhatItCannotProve(t *testing.T) {
+	t.Parallel()
 	root, run := batchFixture(t)
 	reason := func() string {
 		_, plan, _ := run()

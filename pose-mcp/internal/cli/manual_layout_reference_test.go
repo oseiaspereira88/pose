@@ -12,6 +12,7 @@ import (
 // cites a layout-1 path names a barrier file; pose check reports it with the
 // path the layout keeps it at.
 func TestCheckFlagsALayoutOneReferenceInALayoutTwoManual(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := Main([]string{"install", repo, "--skip-mcp"}, &out, &errB); code != 0 {
@@ -28,7 +29,7 @@ func TestCheckFlagsALayoutOneReferenceInALayoutTwoManual(t *testing.T) {
 	out.Reset()
 	errB.Reset()
 	code := 0
-	inDir(t, repo, func() { code = Main([]string{"check", "--strict"}, &out, &errB) })
+	code = invocationIn(repo).Main([]string{"check", "--strict"}, &out, &errB)
 	text := out.String() + errB.String()
 	if code == 0 || !strings.Contains(text, `".pose/specs" is at ".pose/project/specs"`) {
 		t.Fatalf("check exit=%d did not flag the layout-1 reference:\n%s", code, text)

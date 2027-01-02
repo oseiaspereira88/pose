@@ -37,14 +37,8 @@ func batchInstance(t *testing.T, limitFile string, findings ...string) string {
 	t.Helper()
 	root := groupInstance(t)
 	withCommitIdentity(t, root)
-	t.Setenv("CODEX_THREAD_ID", "implementing-thread")
-	t.Setenv("POSE_ISSUER_HOME", filepath.Join(t.TempDir(), "issuers"))
-	key, err := posemodel.CreateIssuerKey("", "fixture-executor", time.Now())
-	if err != nil {
-		t.Fatal(err)
-	}
 	writeCloseoutCLIFile(t, root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"stacks":{"go":{"checks":[{"name":"ok","program":"true","severity":"required"}]}}}`)
-	policy := map[string]any{"schema_version": 2, "enabled": true, "adopted_at": "2026-08-02", "profiles": map[string]string{"spec": "spec-closeout@1"}, "review_bundles": true, "review_bundles_adopted_at": "2026-08-14", "delegated_review": true, "reviewer_independence": map[string]string{"spec": "different-actor"}, "authority_project": "proj.fixture", "authority_audience": "fixture-audience", "trusted_attestation_issuers": []string{key.Pin()}, "accepted_risk_severities": []string{"low"}}
+	policy := map[string]any{"schema_version": 2, "enabled": true, "adopted_at": "2026-08-02", "profiles": map[string]string{"spec": "spec-closeout@1"}, "review_bundles": true, "review_bundles_adopted_at": "2026-08-14", "delegated_review": true, "reviewer_independence": map[string]string{"spec": "different-actor"}, "authority_project": "proj.fixture", "authority_audience": "fixture-audience", "trusted_attestation_issuers": []string{fixtureIssuerKey.Pin()}, "accepted_risk_severities": []string{"low"}}
 	raw, _ := json.Marshal(policy)
 	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", string(raw))
 	writeDelegation(t, root, strings.Replace(delegationPolicy(approvingBatchAgent("approver", limitFile, findings...)), `"purposes"`, `"provenance": {"trust": "executor-attested"}, "conclusions": {"issuer": "fixture-executor"}, "purposes"`, 1))
@@ -69,6 +63,7 @@ func batchLog(t *testing.T, dir string, n int) []string {
 // order, the approval closed at once, and the batch brought back without
 // rewriting anything.
 func TestTheEngineRunsAReviewBatch(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	base := groupGit(t, root, "rev-parse", "HEAD")
 	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
@@ -144,6 +139,7 @@ func TestTheEngineRunsAReviewBatch(t *testing.T) {
 // batch with the reset; the next run resumes the interrupted run in its
 // session before anything else, and --now does so before the reset.
 func TestABatchStopsAtTheLimitAndResumesFirst(t *testing.T) {
+	t.Parallel()
 	limit := filepath.Join(t.TempDir(), "limited")
 	if err := os.WriteFile(limit, nil, 0o644); err != nil {
 		t.Fatal(err)
@@ -212,6 +208,7 @@ func approvingBatchScript(limitFile string, findings ...string) string {
 
 // R3: the batch lists each conclusion's follow-ups, to be judged on merit.
 func TestABatchListsTheFollowUps(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "", `{"id":"F1","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":1,"summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`)
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatalf("prepare: %s", out)
@@ -234,6 +231,7 @@ func TestABatchListsTheFollowUps(t *testing.T) {
 // prepare refuses while one can still resume, and seals it anew only when
 // told to (batch round 14).
 func TestAPrepareKeepsAResumableRunUnlessToldOtherwise(t *testing.T) {
+	t.Parallel()
 	limit := filepath.Join(t.TempDir(), "limited")
 	if err := os.WriteFile(limit, nil, 0o644); err != nil {
 		t.Fatal(err)
@@ -307,6 +305,7 @@ func TestAPrepareKeepsAResumableRunUnlessToldOtherwise(t *testing.T) {
 
 // Batch round 14, F01/F02: one batch writer at a time per repository.
 func TestABatchWriterHoldsTheBatchLock(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	release, err := lockBatches(root)
 	if err != nil {
@@ -327,6 +326,7 @@ func TestABatchWriterHoldsTheBatchLock(t *testing.T) {
 // refused with nothing committed, and a step does not start over changes
 // no step produced.
 func TestABatchStepCommitsOnlyItsOutputs(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	outputs := batchStepOutputs(root, ".pose/results/x.json", "indexes/")
 	writeCloseoutCLIFile(t, root, ".pose/results/x.json", "{}")
@@ -356,6 +356,7 @@ func TestABatchStepCommitsOnlyItsOutputs(t *testing.T) {
 // recorded batch (prepares F09); a malformed trailer is refused before any
 // effect (prepares F10).
 func TestABatchNamesGroupsTheDelegateAccepts(t *testing.T) {
+	t.Parallel()
 	long := "pose-check-strict-remaining-cost-measured-and-then-some"
 	name := batchGroupName("resealed", "20261208T000559-2da296b3", long)
 	if err := posemodel.ValidateReviewGroupName(name); err != nil || name != batchGroupName("resealed", "20261208T000559-2da296b3", long) {
@@ -378,6 +379,7 @@ func TestABatchNamesGroupsTheDelegateAccepts(t *testing.T) {
 // recorded under the batch's trailer and never edits the spec (R2); a
 // follow-up chosen to fix sends the scope back for the next round (R3, R4).
 func TestABatchAsksADecisionPerFollowUp(t *testing.T) {
+	t.Parallel()
 	f1 := `{"id":"F1","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":1,"summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
 	f2 := `{"id":"F2","severity":"low","disposition":"follow-up","summary":"bound the read","action":"bound it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
 	for _, tc := range []struct {
@@ -455,6 +457,7 @@ func TestABatchAsksADecisionPerFollowUp(t *testing.T) {
 // run's own; one that stops before any run is recorded keeps the resume's
 // exit and message in the scope's reason (runReviewBatch).
 func TestABatchKeepsWhatAFailedResumeSaid(t *testing.T) {
+	t.Parallel()
 	limit := filepath.Join(t.TempDir(), "limited")
 	if err := os.WriteFile(limit, nil, 0o644); err != nil {
 		t.Fatal(err)
@@ -495,6 +498,7 @@ func TestABatchKeepsWhatAFailedResumeSaid(t *testing.T) {
 // worktree, then stopped before deleting the branch and recording the
 // batch, is completed by the next finish.
 func TestAFinishStoppedAfterTheWorktreeCompletes(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
 	if code != 0 {
@@ -518,6 +522,7 @@ func TestAFinishStoppedAfterTheWorktreeCompletes(t *testing.T) {
 // Batch round 14, prepares F04: a current approval is closed before the
 // batch's validation supersedes the results it was given on.
 func TestAPrepareClosesACurrentApprovalFirst(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	// A first batch approves beta, and its close is refused by a hook, so
 	// the approval reaches the origin unclosed.
@@ -558,6 +563,7 @@ func TestAPrepareClosesACurrentApprovalFirst(t *testing.T) {
 // Batch round 23, N501: a prepare does not close an approval whose
 // follow-ups no batch decided.
 func TestAPrepareDoesNotCloseAnApprovalWithUndecidedFollowUps(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "", `{"id":"F1","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":1,"summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`)
 	// A first batch approves beta, and its close is refused by a hook, so
 	// the approval reaches the origin unclosed.
@@ -607,6 +613,7 @@ func TestAPrepareDoesNotCloseAnApprovalWithUndecidedFollowUps(t *testing.T) {
 // Batch round 23, N501: an approval whose follow-ups an earlier batch
 // decided to wait is closed by the next prepare.
 func TestAPrepareClosesAnApprovalAnEarlierBatchTriaged(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "", `{"id":"F1","severity":"low","disposition":"follow-up","file":"pose-mcp/beta.go","line":1,"summary":"name the package after its role","action":"rename it","owner":"@pose-maintainers","review_by":"2027-01-31"}`)
 	// A first batch approves beta, and its close is refused by a hook, so
 	// the approval reaches the origin unclosed.
@@ -646,6 +653,7 @@ func TestAPrepareClosesAnApprovalAnEarlierBatchTriaged(t *testing.T) {
 
 // A refused batch validation names the steps that failed.
 func TestARefusedBatchValidationNamesItsSteps(t *testing.T) {
+	t.Parallel()
 	got := failedSteps("ok\n  test-engine-go: failed: --- FAIL: TestX (0.1s)\n244 step(s)")
 	if !strings.Contains(got, "test-engine-go: failed: --- FAIL: TestX") {
 		t.Fatalf("the failing step is not named: %q", got)
@@ -658,6 +666,7 @@ func TestARefusedBatchValidationNamesItsSteps(t *testing.T) {
 // A reset already past is not announced as a limit (batch round 15: the
 // next action said "limited until 12:46" at 13:30).
 func TestABatchPastItsResetIsNotLimited(t *testing.T) {
+	t.Parallel()
 	b := &reviewBatch{State: "open", Scopes: []reviewBatchScope{{Slug: "a", State: batchInterrupted, Run: "rrn-1", ResetAt: time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)}}}
 	if got := batchNextAction(b); strings.Contains(got, "limited until") || !strings.Contains(got, "`pose review batch run`") {
 		t.Fatalf("a past reset still limits: %q", got)
@@ -671,6 +680,7 @@ func TestABatchPastItsResetIsNotLimited(t *testing.T) {
 // A member whose run was abandoned before it was recorded goes back to its
 // group; a member whose run really failed stays failed (batch round 15).
 func TestAnAbandonedRunReturnsItsMemberToTheGroup(t *testing.T) {
+	t.Parallel()
 	b := &reviewBatch{
 		Scopes: []reviewBatchScope{{Slug: "a", State: batchFailed, Group: "g"}, {Slug: "b", State: batchFailed, Group: "g"}},
 		Groups: []reviewBatchGroup{{Name: "g", Members: []string{"a", "b"}, Done: true}},
@@ -691,6 +701,7 @@ func TestAnAbandonedRunReturnsItsMemberToTheGroup(t *testing.T) {
 // Batch round 15, triage F03 and F09: a stale copy of the batch keeps the
 // decisions already committed, and triage writes only on the batch branch.
 func TestATriageKeepsCommittedDecisionsAndItsBranch(t *testing.T) {
+	t.Parallel()
 	f1 := `{"id":"F1","severity":"low","disposition":"follow-up","summary":"one","action":"a","owner":"@pose-maintainers","review_by":"2027-01-31"}`
 	f2 := `{"id":"F2","severity":"low","disposition":"follow-up","summary":"two","action":"b","owner":"@pose-maintainers","review_by":"2027-01-31"}`
 	f3 := `{"id":"F3","severity":"low","disposition":"follow-up","summary":"three","action":"c","owner":"@pose-maintainers","review_by":"2027-01-31"}`
@@ -730,6 +741,7 @@ func TestATriageKeepsCommittedDecisionsAndItsBranch(t *testing.T) {
 // Batch round 15, triage F01 and F02: the correction list carries the
 // blockers, and follow-ups recorded before triage are not settled.
 func TestTheCorrectionListNamesTheBlockers(t *testing.T) {
+	t.Parallel()
 	b := &reviewBatch{Scopes: []reviewBatchScope{{Slug: "a", State: batchChangesRequested, Blockers: []string{"N1 high — the read escapes"}}}}
 	if got := fixList(b); len(got) != 1 || !strings.Contains(got[0], "N1 high — the read escapes") {
 		t.Fatalf("F01: %v", got)
@@ -743,6 +755,7 @@ func TestTheCorrectionListNamesTheBlockers(t *testing.T) {
 // Batch round 16: a scope sealed again is its new group's member only, and
 // sealing it again reuses that group instead of adding one per seal.
 func TestAResealedScopeHasOneGroup(t *testing.T) {
+	t.Parallel()
 	b := &reviewBatch{Groups: []reviewBatchGroup{{Name: "g", Members: []string{"a"}, Done: true}}}
 	s := &reviewBatchScope{Slug: "a"}
 	if !memberOfGroup(s, "g") {
@@ -763,6 +776,7 @@ func TestAResealedScopeHasOneGroup(t *testing.T) {
 // Batch round 16, BatchLedgerRecovery: a ledger the batch cannot read whole
 // dispatches nothing.
 func TestABatchDispatchesNothingOverAnUnreadableLedger(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatalf("prepare: %s", out)
@@ -788,6 +802,7 @@ func TestABatchDispatchesNothingOverAnUnreadableLedger(t *testing.T) {
 // Batch round 16, NonresumableUsageLimit: a usage limit with no session to
 // resume stops the batch, and the member waits for the reset.
 func TestAUsageLimitWithoutASessionStopsTheBatch(t *testing.T) {
+	t.Parallel()
 	limit := filepath.Join(t.TempDir(), "limited")
 	if err := os.WriteFile(limit, nil, 0o644); err != nil {
 		t.Fatal(err)
@@ -831,6 +846,7 @@ func TestAUsageLimitWithoutASessionStopsTheBatch(t *testing.T) {
 // planned for a reason other than a superseded bundle keeps the interrupted
 // run and stops the batch with the reason; nothing is sealed again.
 func TestAnUnplannableResumeIsReportedNotResealed(t *testing.T) {
+	t.Parallel()
 	limit := filepath.Join(t.TempDir(), "limited")
 	if err := os.WriteFile(limit, nil, 0o644); err != nil {
 		t.Fatal(err)
@@ -874,6 +890,7 @@ func TestAnUnplannableResumeIsReportedNotResealed(t *testing.T) {
 // settled by the run the dispatch reported, and a member without one keeps
 // what the dispatch said about it.
 func TestAGroupMemberIsBoundToItsReportedRun(t *testing.T) {
+	t.Parallel()
 	doc := parseGroupDispatch(`{"schema":"pose.delegate.group/v1","members":[{"scope":"spec:a","exit":1,"status":"not-started","reason":"the batch-head preflight failed","error":"bundle stale"},{"scope":"spec:b","exit":0,"result":{"run":"rrn-0000000000000001"}}]}`)
 	if got := doc.member("spec:a").diagnostic("group note"); !strings.Contains(got, "the batch-head preflight failed") || !strings.Contains(got, "bundle stale") || !strings.Contains(got, "exit 1") {
 		t.Fatalf("GroupDiagnostics: the member's own diagnostic was lost: %q", got)
@@ -899,6 +916,7 @@ func TestAGroupMemberIsBoundToItsReportedRun(t *testing.T) {
 // Batch round 16, PendingCloseFinish: an approval whose close stopped is
 // named by the next action and holds a plain finish.
 func TestAPendingCloseHoldsTheFinish(t *testing.T) {
+	t.Parallel()
 	b := &reviewBatch{State: "open", Scopes: []reviewBatchScope{{Slug: "a", State: batchApproved}}, Groups: []reviewBatchGroup{{Name: "g", Members: []string{"a"}, Done: true}}}
 	if action := batchNextAction(b); !strings.Contains(action, "closes the approved a") {
 		t.Fatalf("the next action does not name the pending close: %q", action)
@@ -908,6 +926,7 @@ func TestAPendingCloseHoldsTheFinish(t *testing.T) {
 // Batch round 16, RecordedDecision: a recorded approval the gate does not
 // accept is reported with the gate's reason, not as changes requested.
 func TestARecordedApprovalTheGateRefusesSaysWhy(t *testing.T) {
+	t.Parallel()
 	v := posemodel.ReviewBundleVerification{State: "stale", Blockers: []string{"the bundle is superseded"}}
 	if state, reason := unapprovedState("approved", v); state != batchFailed || !strings.Contains(reason, "superseded") {
 		t.Fatalf("a recorded approval was reported as %s: %q", state, reason)
@@ -920,6 +939,7 @@ func TestARecordedApprovalTheGateRefusesSaysWhy(t *testing.T) {
 // Batch round 16, CloseCommitRecovery: a close that transitioned the spec
 // but whose commit failed is committed by the next run, not left approved.
 func TestAStoppedCloseCommitIsRecovered(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	hook := filepath.Join(root, ".git", "hooks", "commit-msg")
 	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
@@ -950,6 +970,7 @@ func TestAStoppedCloseCommitIsRecovered(t *testing.T) {
 // Batch round 19, J07: two runs that leave the batch open with different
 // members advanced are told apart.
 func TestBatchActivityStateFollowsTheMembers(t *testing.T) {
+	t.Parallel()
 	a := &reviewBatch{ID: "b", State: "open", Scopes: []reviewBatchScope{{Slug: "x", State: batchSealed}, {Slug: "y", State: batchSealed}}}
 	b := &reviewBatch{ID: "b", State: "open", Scopes: []reviewBatchScope{{Slug: "x", State: batchChangesRequested, Run: "rrn-1"}, {Slug: "y", State: batchSealed}}}
 	if batchActivityState(a) == batchActivityState(b) {
@@ -961,6 +982,7 @@ func TestBatchActivityStateFollowsTheMembers(t *testing.T) {
 // its marker says HEAD has not moved; without the marker the changes are no
 // step's, and the run refuses to close over them.
 func TestAStoppedCloseWithoutItsMarkerIsNotCommitted(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	hook := filepath.Join(root, ".git", "hooks", "commit-msg")
 	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
@@ -994,6 +1016,7 @@ func TestAStoppedCloseWithoutItsMarkerIsNotCommitted(t *testing.T) {
 // complete leaves a preparing batch; run and a plain finish refuse it, and
 // finish --abandon removes it.
 func TestAStoppedPrepareIsNotRun(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatalf("prepare: %s", out)
@@ -1025,6 +1048,7 @@ func TestAStoppedPrepareIsNotRun(t *testing.T) {
 // Batch round 20: a close that stopped leaves its checkpoint; the next step
 // starts over it and never commits it.
 func TestACloseCheckpointIsNoStepsChange(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	writeOwnCheckpoint(t, root, "beta")
 	if err := requireCleanStep(root, "a step"); err != nil {
@@ -1047,6 +1071,7 @@ func TestACloseCheckpointIsNoStepsChange(t *testing.T) {
 // recovery of a stopped close commits only what a close writes; a change
 // anywhere else commits nothing and leaves the scope approved.
 func TestAStoppedCloseRecoveryCommitsOnlyTheClosesOutputs(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	hook := filepath.Join(root, ".git", "hooks", "commit-msg")
 	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
@@ -1091,13 +1116,14 @@ func TestAStoppedCloseRecoveryCommitsOnlyTheClosesOutputs(t *testing.T) {
 		t.Fatalf("a change no close writes was committed: %s", beta.Reason)
 	}
 	if beta.State == batchClosed || !strings.Contains(beta.Reason, "no close writes") {
-		t.Fatalf("the foreign change was not named and the scope left approved: %+v", beta)
+		t.Fatalf("the foreign change was not named and the scope left approved: %+v\n%s", beta, out)
 	}
 }
 
 // Batch round 26, F06 and F04: a --parallel above the ceiling is refused
 // before the run closes anything, and a serial run records one at a time.
 func TestAParallelismAboveTheCeilingIsRefusedBeforeAnyStep(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	hook := filepath.Join(root, ".git", "hooks", "commit-msg")
 	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
@@ -1117,7 +1143,6 @@ func TestAParallelismAboveTheCeilingIsRefusedBeforeAnyStep(t *testing.T) {
 		t.Fatalf("F04: a serial run did not record its parallelism: %d", doc.Batch.Parallel)
 	}
 	os.Remove(hook)
-	t.Cleanup(func() { reviewBatchParallel = 0 })
 	// Batch round 26, N38: an unknown level is refused before any step.
 	if code, _, out := runPoseSplit(t, root, "review", "batch", "run", "--agent", "approver", "--independence", "vendr"); code == 0 || !strings.Contains(out, "takes vendor, model or session") {
 		t.Fatalf("N38: an unknown --independence was accepted: %d %s", code, out)
@@ -1152,6 +1177,7 @@ func TestAParallelismAboveTheCeilingIsRefusedBeforeAnyStep(t *testing.T) {
 // the batch; the next prepare neither closes the approval nor tells to
 // record it as a follow-up.
 func TestAFixDecisionOutlivesItsBatch(t *testing.T) {
+	t.Parallel()
 	f1 := `{"id":"F1","severity":"low","disposition":"follow-up","summary":"bound the read","action":"bound it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
 	root := batchInstance(t, "", f1)
 	if code, _, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model"); code != 0 {
@@ -1179,6 +1205,7 @@ func TestAFixDecisionOutlivesItsBatch(t *testing.T) {
 // Batch round 26, FinishCheckpointAdmission5: a finish refused by its
 // preflight leaves the batch worktree as it found it.
 func TestARefusedFinishKeepsTheCloseCheckpoint(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
 	if code != 0 {
@@ -1207,6 +1234,7 @@ func TestARefusedFinishKeepsTheCloseCheckpoint(t *testing.T) {
 // Batch round 27, N602: with another change in the worktree, or a staged
 // checkpoint, a finish removes nothing.
 func TestAFinishOverOtherChangesKeepsTheCheckpoints(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
 	if code != 0 {
@@ -1286,6 +1314,7 @@ func TestAFinishOverOtherChangesKeepsTheCheckpoints(t *testing.T) {
 // to fix: status and triage account for it, and the approval still does not
 // close (batch round 28, Triage10MixedFix).
 func TestAFixDecisionCarriesItsUndecidedSiblings(t *testing.T) {
+	t.Parallel()
 	f1 := `{"id":"F1","severity":"low","disposition":"follow-up","summary":"bound the read","action":"bound it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
 	f2 := `{"id":"F2","severity":"low","disposition":"follow-up","summary":"name the file","action":"name it","owner":"@pose-maintainers","review_by":"2027-01-31"}`
 	root := batchInstance(t, "", f1, f2)

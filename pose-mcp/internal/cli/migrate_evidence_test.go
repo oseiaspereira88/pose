@@ -15,6 +15,7 @@ import (
 // previews and applies by digest, refuses a malformed call, needs layout 2,
 // and lists and leaves a record whose bundle is not known.
 func TestMigrateEvidencePreviewsAppliesAndLeavesTheUnplaced(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, args := range [][]string{
 		{"migrate", "evidence"},
@@ -142,6 +143,7 @@ func TestMigrateEvidencePreviewsAppliesAndLeavesTheUnplaced(t *testing.T) {
 // layout is applied, the apply names that step when there are records to
 // move.
 func TestTheLayoutApplyNamesTheEvidenceStep(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	sealCLIBundle(t, root)
 	for _, args := range [][]string{{"add", "-A"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "sealed"}} {

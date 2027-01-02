@@ -11,6 +11,7 @@ import (
 // at a parent directory cannot carry the write outside (batch round 15,
 // triage F06).
 func TestATriageRecordIsNotWrittenThroughALink(t *testing.T) {
+	t.Parallel()
 	outside := t.TempDir()
 	victim := filepath.Join(outside, "victim")
 	if err := os.WriteFile(victim, []byte("keep"), 0o644); err != nil {
@@ -49,6 +50,7 @@ func TestATriageRecordIsNotWrittenThroughALink(t *testing.T) {
 // --reason followed by another option takes no reason (batch round 15,
 // triage F04).
 func TestATriageReasonIsNotTheNextOption(t *testing.T) {
+	t.Parallel()
 	var out, errOut strings.Builder
 	if code := cmdReviewBatchTriage(t.TempDir(), []string{"a", "N1", "wait", "--reason", "--json"}, &out, &errOut); code != 2 {
 		t.Fatalf("--reason --json was accepted: %d %s %s", code, out.String(), errOut.String())

@@ -15,6 +15,7 @@ import (
 // descendants, after it ends: a later run sees the record while any of
 // them runs, and the record goes only once they have ended.
 func TestAKilledChildsRecordStandsWhileADescendantRuns(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if out, err := exec.Command("git", "-C", root, "init", "-q").CombinedOutput(); err != nil {
 		t.Fatal(err, string(out))

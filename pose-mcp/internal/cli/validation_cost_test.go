@@ -68,6 +68,7 @@ func TestAPrepareValidatesWithTheEngineOfTheBatchHead(t *testing.T) {
 // N1: on Windows the scratch engine is pose.exe, which os/exec can start;
 // elsewhere it is pose.
 func TestTheEngineIsBuiltToANameWindowsCanStart(t *testing.T) {
+	t.Parallel()
 	if got := engineBinaryName("windows"); got != "pose.exe" {
 		t.Fatalf("N1: the Windows engine is %q", got)
 	}
@@ -107,6 +108,7 @@ func TestTheBatchEngineIsNamedAbsolutelyUnderARelativeTMPDIR(t *testing.T) {
 // TestPublishNamesItsEngineAbsolutely covers batch round 55, cost N8: the
 // path publish builds to is absolute under a relative scratch.
 func TestPublishNamesItsEngineAbsolutely(t *testing.T) {
+	t.Parallel()
 	bin, err := engineBinaryPath("rel-scratch")
 	if err != nil || !filepath.IsAbs(bin) {
 		t.Fatalf("N8: %q %v", bin, err)
@@ -117,6 +119,7 @@ func TestPublishNamesItsEngineAbsolutely(t *testing.T) {
 // pose-operator-flow-gaps-of-2026-12-15 R2: a failing check is named by its
 // full ID after the counts, in the last lines a publish failure shows.
 func TestValidateNamesItsFailedChecksLast(t *testing.T) {
+	t.Parallel()
 	f := newCarryFixture(t, "")
 	f.write("a/fail", "x\n")
 	f.commit("fail a")
@@ -145,6 +148,7 @@ func TestValidateNamesItsFailedChecksLast(t *testing.T) {
 // TestFailedTestsInBoundsItsList covers R5: the names are unique and at most
 // five, then +N, and a panic is named.
 func TestFailedTestsInBoundsItsList(t *testing.T) {
+	t.Parallel()
 	out := ""
 	for _, n := range []string{"T1", "T2", "T1", "T3", "T4", "T5", "T6", "T7"} {
 		out += "--- FAIL: " + n + " (0.00s)\n"
@@ -164,6 +168,7 @@ func TestFailedTestsInBoundsItsList(t *testing.T) {
 // that failed shows each failure with the lines it printed, not the
 // package's closing lines.
 func TestAFailedCheckShowsItsFailuresNotItsLastLines(t *testing.T) {
+	t.Parallel()
 	out := "=== RUN   TestA\n    a_test.go:9: boom\n--- FAIL: TestA (0.00s)\n    a_test.go:10: why\n=== RUN   TestB\n--- PASS: TestB (0.00s)\nFAIL\nFAIL\tm/a\t0.01s\nok  \tm/b\t0.01s\nFAIL\n"
 	if got := failureExcerpt(out); got != "--- FAIL: TestA (0.00s)\n    a_test.go:10: why" {
 		t.Fatalf("R5: %q", got)
@@ -183,6 +188,7 @@ func TestAFailedCheckShowsItsFailuresNotItsLastLines(t *testing.T) {
 // in the summary, and the excerpt shows the lines that preceded its result;
 // a package whose tests failed is named by its tests only.
 func TestAPackageThatFailedWithNoTestIsNamed(t *testing.T) {
+	t.Parallel()
 	output := strings.Join([]string{
 		"ok  \tgithub.com/x/a\t0.1s",
 		"some setup noise",

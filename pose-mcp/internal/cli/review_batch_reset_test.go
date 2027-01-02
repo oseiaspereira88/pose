@@ -13,6 +13,7 @@ import (
 // resume is not sealed again and dispatched before its recorded reset; only
 // --now does that.
 func TestAnUnresumableMemberWaitsForItsReset(t *testing.T) {
+	t.Parallel()
 	limit := filepath.Join(t.TempDir(), "limited")
 	os.WriteFile(limit, nil, 0o644)
 	root := batchInstance(t, limit)
@@ -51,6 +52,7 @@ func TestAnUnresumableMemberWaitsForItsReset(t *testing.T) {
 // worktree keeps the preparing record, so the next prepare is refused; a
 // clean rollback removes the record.
 func TestAFailedCleanupKeepsThePreparingRecord(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	d, err := batchGitDir(root)
 	if err != nil {

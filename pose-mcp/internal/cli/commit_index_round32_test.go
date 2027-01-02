@@ -29,9 +29,7 @@ func TestARejectedCommitRestoresTheIndexEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 	var code int
-	inDir(t, root, func() {
-		code, _ = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: x", "lib/a.go", "lib/new.go")
-	})
+	code, _ = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: x", "lib/a.go", "lib/new.go")
 	if code == 0 {
 		t.Fatal("fixture: the hook did not reject the commit")
 	}

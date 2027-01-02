@@ -16,6 +16,7 @@ import (
 )
 
 func TestPublicClaimsReadsAMajorReleaseLine(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeClaimsFixture(t, root, `{"path":"page.md","version_claims":"current-only"},
 	 {"path":"home.md","version_claims":"none"}`)
@@ -48,6 +49,7 @@ func TestPublicClaimsReadsAMajorReleaseLine(t *testing.T) {
 // A page that states which release it applies to is a version claim, so the
 // contract has to check it; otherwise the next major repeats the drift.
 func TestEveryDocsPageThatNamesAReleaseLineIsADeclaredSurface(t *testing.T) {
+	t.Parallel()
 	root, err := repoRootForTest()
 	if err != nil {
 		t.Skip(err)

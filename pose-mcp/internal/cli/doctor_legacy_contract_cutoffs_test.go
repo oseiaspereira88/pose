@@ -10,6 +10,7 @@ import (
 // contract's adoption comes from, and no longer reports the two 6.0.0 legacy
 // keys as unknown policy keys.
 func TestDoctorReportsLegacyContractCutoffSources(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose/policy/review.json"), `{"schema_version":2,"explicit_judgment_adopted_at":"2026-09-20","structural_causality_adopted_at":"","contract_adoptions":{"component-aware":"2026-08-13"},"review_bundles_adopted_at":"2026-08-14"}`)
 	findings := runDoctorJSON(t, root)
@@ -35,6 +36,7 @@ func TestDoctorReportsLegacyContractCutoffSources(t *testing.T) {
 }
 
 func TestDoctorReportsAShadowedLegacyCutoff(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	mustWrite(t, filepath.Join(root, ".pose/policy/review.json"), `{"schema_version":2,"explicit_judgment_adopted_at":"2026-09-20","contract_adoptions":{"explicit-judgment":"2026-09-21"}}`)
 	finding, _ := findDoctorFinding(runDoctorJSON(t, root), "review.adoption-source")

@@ -52,6 +52,7 @@ func TestAnUndoThatFailsKeepsTheEntry(t *testing.T) {
 // Batch round 39, knowledge Recovery9: an undo that finds both the source
 // and the recovery name taken says both.
 func TestAnUndoNamesBothTakenNames(t *testing.T) {
+	t.Parallel()
 	if os.Geteuid() == 0 {
 		t.Skip("root writes a read-only directory")
 	}

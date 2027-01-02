@@ -54,6 +54,7 @@ func staleIndexRepo(t *testing.T) (string, []byte) {
 // check and report make leave a stale index byte-identical, and still answer
 // that nothing changed.
 func TestValidationReadsLeaveTheIndexAlone(t *testing.T) {
+	t.Parallel()
 	root, before := staleIndexRepo(t)
 	if !validationCheckout(root).Clean() {
 		t.Fatal("a stat-only change made the work tree dirty")
@@ -80,6 +81,7 @@ func TestValidationReadsLeaveTheIndexAlone(t *testing.T) {
 // Spec pose-validate-reads-leave-the-index-alone R3: while those reads run
 // concurrently, a reader watching .git/index never sees it change.
 func TestConcurrentValidationReadsNeverChangeTheIndex(t *testing.T) {
+	t.Parallel()
 	root, before := staleIndexRepo(t)
 	stop := make(chan struct{})
 	var wg sync.WaitGroup
@@ -129,6 +131,7 @@ func TestConcurrentValidationReadsNeverChangeTheIndex(t *testing.T) {
 // Review round 2, N11: without an index file the reads still answer: the
 // untracked spec is a ready-transition candidate and the report lists it.
 func TestValidationReadsAnswerWithoutAnIndex(t *testing.T) {
+	t.Parallel()
 	root, _ := staleIndexRepo(t)
 	if err := os.Remove(filepath.Join(root, ".git", "index")); err != nil {
 		t.Fatal(err)
@@ -156,6 +159,7 @@ func TestValidationReadsAnswerWithoutAnIndex(t *testing.T) {
 // Spec pose-validate-read-only-index-followups R2: a failed index read is
 // reported with its cause by the check, scope selection and the report.
 func TestAFailedIndexReadIsReported(t *testing.T) {
+	t.Parallel()
 	root, _ := staleIndexRepo(t)
 	index := filepath.Join(root, ".git", "index")
 	if err := os.Remove(index); err != nil {
@@ -183,6 +187,7 @@ func TestAFailedIndexReadIsReported(t *testing.T) {
 // corrupt index, which git itself refuses, is reported as an index failure
 // with what git said, not as an unknown revision.
 func TestACorruptIndexIsReportedWithItsCause(t *testing.T) {
+	t.Parallel()
 	root, _ := staleIndexRepo(t)
 	if err := os.WriteFile(filepath.Join(root, ".git", "index"), []byte("not an index at all"), 0o644); err != nil {
 		t.Fatal(err)
@@ -240,6 +245,7 @@ func TestIndexFailuresAreNamedInAnyLocale(t *testing.T) {
 // revision, whatever Git says first, and an unknown revision is found by
 // resolving it.
 func TestScopeSelectionTellsRevisionsFromIndexFailures(t *testing.T) {
+	t.Parallel()
 	root, _ := staleIndexRepo(t)
 	cmd := exec.Command("git", "-C", root, "config", "diff.dirstat", "bogus")
 	if out, err := cmd.CombinedOutput(); err != nil {
@@ -274,6 +280,7 @@ func TestScopeSelectionTellsRevisionsFromIndexFailures(t *testing.T) {
 // revisions the diff accepts keep their answer, a repository failure keeps
 // Git's cause, healthy ranges select, and the report keeps relative names.
 func TestScopeSelectionKeepsWhatTheDiffAccepts(t *testing.T) {
+	t.Parallel()
 	root, _ := staleIndexRepo(t)
 	git := func(args ...string) string {
 		t.Helper()

@@ -87,6 +87,7 @@ func TestAssessLeavesTheSealedCheckoutUnchanged(t *testing.T) {
 // R1: --no-persist prints the result and writes nothing anywhere; without it
 // and outside a sealed checkout the records are written as before.
 func TestAssessNoPersistWritesNothing(t *testing.T) {
+	t.Parallel()
 	root := assessSealedRoot(t)
 	before := treeDigest(t, root)
 	for _, sub := range []string{"discover", "integrate", "tech-debt"} {

@@ -10,6 +10,7 @@ import (
 // requirement trace is incomplete is not sealed for review, and the batch
 // says what to declare.
 func TestABatchDoesNotSealASpecWithoutItsTrace(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	writeCloseoutCLIFile(t, root, ".pose/specs/beta/spec.md", "---\nslug: beta\nstatus: in-progress\ncreated_at: 2026-08-02\ncompleted_at:\n---\n\n# Spec: beta\n\n## 2. Requirements\n- R1: works\n\n## 6. Validation\n")
 	groupGit(t, root, "add", "-A")
@@ -49,6 +50,7 @@ func TestABatchDoesNotSealASpecWithoutItsTrace(t *testing.T) {
 
 // Batch round 27, N1: the blockers in a reason are escaped, cut and capped.
 func TestTraceBlockersAreBounded(t *testing.T) {
+	t.Parallel()
 	many := []string{"R1\x1b[31m red", strings.Repeat("x", 500)}
 	for i := 0; i < 20; i++ {
 		many = append(many, "R")

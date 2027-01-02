@@ -44,13 +44,14 @@ func runCheckVerdict(t *testing.T, root string, args ...string) (string, int) {
 	t.Helper()
 	var out, errOut bytes.Buffer
 	code := 0
-	inDir(t, root, func() {
-		code = Main(append([]string{"check"}, args...), &out, &errOut)
-	})
+
+	code = invocationIn(root).Main(append([]string{"check"}, args...), &out, &errOut)
+
 	return out.String() + errOut.String(), code
 }
 
 func TestCheckVerdictModeNamesTheRunItWas(t *testing.T) {
+	t.Parallel()
 	root := checkVerdictFixture(t)
 	for _, tc := range []struct {
 		name string
@@ -82,6 +83,7 @@ func TestCheckVerdictModeNamesTheRunItWas(t *testing.T) {
 // into an error, and a warning-only run still exits 0 in every mode. Without this
 // the label fix could quietly become a gate change.
 func TestCheckVerdictModeKeepsEscalation(t *testing.T) {
+	t.Parallel()
 	root := checkVerdictFixture(t)
 	for _, args := range [][]string{{"--strict"}, {"--tolerant"}, nil} {
 		text, code := runCheckVerdict(t, root, args...)

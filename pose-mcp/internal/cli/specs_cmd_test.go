@@ -24,6 +24,7 @@ func writeSpecsFixture(t *testing.T, root, rel, content string) {
 }
 
 func TestSpecsCommand_RecentAndFilters(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeSpecsFixture(t, root, ".pose/specs/2026-08-20-auth/spec.md", "---\nslug: auth\nstatus: done\ncreated_at: 2026-08-20\n---\n# Auth\n")
 	writeSpecsFixture(t, root, ".pose/specs/2026-08-21-billing.md", "---\nslug: billing\nstatus: in-progress\ncreated_at: 2026-08-21\ncomponents: finance\n---\n# Billing\n")
@@ -85,6 +86,7 @@ func TestSpecsCommand_RecentAndFilters(t *testing.T) {
 }
 
 func TestNewSpec_DatePrefixScaffold(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeSpecsFixture(t, root, ".pose/templates/spec.md", "---\nslug: <feature-slug>\nstatus: draft\ncreated_at: <created_at>\n---\n# Spec: <feature-slug>\n")
 
@@ -145,6 +147,7 @@ func TestNewSpec_DatePrefixScaffold(t *testing.T) {
 }
 
 func TestSpecsDiscoveryV2(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, state := range []string{"draft", "in-progress", "blocked", "done", "abandoned", "superseded"} {
 		writeSpecsFixture(t, root, ".pose/specs/"+state+".md", "---\nslug: "+state+"\nstatus: "+state+"\ncreated_at: 2026-01-01\n---\n")

@@ -14,18 +14,19 @@ import (
 // event, is withdrawn, with a reason; pose check then no longer judges it,
 // and a withdrawn cut that is tagged afterwards is an error.
 func TestAPassedCutCanBeWithdrawnOnce(t *testing.T) {
+	t.Parallel()
 	root := versionSourceProject(t, versionSourceTextPolicy, "VERSION", "0.2.0\n")
 	releaseGit(t, root, "init", "-q")
 	releaseGit(t, root, "add", "-A")
 	releaseGit(t, root, "commit", "-qm", "base")
-	if out, code := runReleaseMain("prepare", "--version", "v0.2.0", "--apply"); code != 0 {
+	if out, code := runReleaseMain(root, "prepare", "--version", "v0.2.0", "--apply"); code != 0 {
 		t.Fatalf("prepare: %d %s", code, out)
 	}
-	if out, code := runReleaseMain("withdraw", "--version", "v0.2.0", "--reason", "never shipped"); code == 0 || !strings.Contains(out, "has not passed it") {
+	if out, code := runReleaseMain(root, "withdraw", "--version", "v0.2.0", "--reason", "never shipped"); code == 0 || !strings.Contains(out, "has not passed it") {
 		t.Fatalf("R5: a cut that can still be tagged was withdrawn: %d %s", code, out)
 	}
 	writeReleaseFixture(t, root, "VERSION", "0.3.0\n")
-	if out, code := runReleaseMain("withdraw", "--version", "v0.2.0"); code == 0 {
+	if out, code := runReleaseMain(root, "withdraw", "--version", "v0.2.0"); code == 0 {
 		t.Fatalf("R5: a withdrawal with no reason was taken: %s", out)
 	}
 	if text, _ := runCheckVerdict(t, root); !strings.Contains(text, "release: v0.2.0 is a prepared cut") {
@@ -35,7 +36,7 @@ func TestAPassedCutCanBeWithdrawnOnce(t *testing.T) {
 	if skip, _ := checks.WithdrawalIssue("v0.2.0"); skip {
 		t.Fatal("R5: a cut not withdrawn was skipped")
 	}
-	if out, code := runReleaseMain("withdraw", "--version", "v0.2.0", "--reason", "v0.3.0 shipped its specs"); code != 0 || !strings.Contains(out, "release.withdrawn=v0.2.0") {
+	if out, code := runReleaseMain(root, "withdraw", "--version", "v0.2.0", "--reason", "v0.3.0 shipped its specs"); code != 0 || !strings.Contains(out, "release.withdrawn=v0.2.0") {
 		t.Fatalf("R5: withdraw: %d %s", code, out)
 	}
 	if _, err := os.Stat(filepath.Join(root, ".pose/releases/v0.2.0/manifest.json")); err != nil {
@@ -47,7 +48,7 @@ func TestAPassedCutCanBeWithdrawnOnce(t *testing.T) {
 	if text, _ := runCheckVerdict(t, root); strings.Contains(text, "release: v0.2.0") {
 		t.Fatalf("R5: the check still judges the withdrawn cut:\n%s", text)
 	}
-	if out, code := runReleaseMain("withdraw", "--version", "v0.2.0", "--reason", "again"); code == 0 || !strings.Contains(out, "already withdrawn") {
+	if out, code := runReleaseMain(root, "withdraw", "--version", "v0.2.0", "--reason", "again"); code == 0 || !strings.Contains(out, "already withdrawn") {
 		t.Fatalf("R5: a second withdrawal: %d %s", code, out)
 	}
 	releaseGit(t, root, "add", "-A")
@@ -65,6 +66,7 @@ func TestAPassedCutCanBeWithdrawnOnce(t *testing.T) {
 // TestAWithdrawalIsReadToItsEnd covers R5: a record with trailing data or an
 // unknown field is no withdrawal.
 func TestAWithdrawalIsReadToItsEnd(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	good := `{"schema_version":1,"version":"v0.2.0","withdrawn_at":"2026-12-16T00:00:00Z","reason":"passed"}`
 	for name, body := range map[string]string{"trailing": good + "{}", "unknown": strings.Replace(good, `"reason"`, `"other":1,"reason"`, 1)} {

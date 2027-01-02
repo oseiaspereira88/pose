@@ -51,6 +51,7 @@ func TestASpecFormatRenameNeverReplaces(t *testing.T) {
 // step, a file move is that step: the source is never linked at the
 // destination and then removed by name.
 func TestAFileMoveIsOneStepWhereThePlatformHasIt(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	project, err := os.OpenRoot(dir)
 	if err != nil {

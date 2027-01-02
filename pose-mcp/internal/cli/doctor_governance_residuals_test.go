@@ -9,6 +9,7 @@ import (
 )
 
 func TestDoctorReportsConflictingAdoptionDates(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		mapped, legacy string
 		want           bool
@@ -26,6 +27,7 @@ func TestDoctorReportsConflictingAdoptionDates(t *testing.T) {
 }
 
 func TestDoctorCountsLegacySealedBundleFields(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	if _, found := findDoctorFinding(runDoctorJSON(t, root), "review.legacy-bundles"); found {
 		t.Fatal("empty repository reported as legacy")
@@ -39,6 +41,7 @@ func TestDoctorCountsLegacySealedBundleFields(t *testing.T) {
 }
 
 func TestDoctorNamesStaleProfileDeclarationWithoutRewriting(t *testing.T) {
+	t.Parallel()
 	root := doctorTrailerFixture(t)
 	path := filepath.Join(root, ".pose/review-profiles/legacy.json")
 	body := `{"schema_version":1,"id":"legacy","version":1,"scope":"spec","criteria":[{"id":"c","evidence_classes":["invented-class"]}]}`

@@ -20,6 +20,7 @@ import (
 // still running leaves a run that completes, with that command ended before
 // the cleanup and named in the run record.
 func TestDispatchEndsWhatTheReviewerLeftRunning(t *testing.T) {
+	t.Parallel()
 	if _, err := exec.LookPath("setsid"); err != nil {
 		t.Skip("setsid is not available")
 	}

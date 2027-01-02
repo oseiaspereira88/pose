@@ -58,6 +58,7 @@ func TestConsecutivePrunesFollowThePublicationOrder(t *testing.T) {
 // in a file only its owner reads, and a run too large for the reader is
 // not kept.
 func TestTheCarryCacheKeepsNoOutput(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	carryCacheGit(t, root, "init", "-q", "-b", "main")
 	run := round36KeptRun(0, "2026-12-13T00:00:00Z")
@@ -124,6 +125,7 @@ func TestANestedProjectKeepsItsOwnOrder(t *testing.T) {
 // Batch round 37, prepare N902: a cache file an earlier engine kept with
 // check output is read without it.
 func TestALegacyCacheFileIsReadWithoutOutput(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	carryCacheGit(t, root, "init", "-q", "-b", "main")
 	run := round36KeptRun(0, "2026-12-13T00:00:00Z")

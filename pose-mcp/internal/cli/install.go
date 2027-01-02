@@ -805,18 +805,6 @@ func filePerm(path string) os.FileMode {
 	return 0o644
 }
 
-func inTarget(dir string, fn func() int) int {
-	old, err := os.Getwd()
-	if err != nil {
-		return 1
-	}
-	if err := os.Chdir(dir); err != nil {
-		return 1
-	}
-	defer func() { _ = os.Chdir(old) }()
-	return fn()
-}
-
 // recordHistoryBaseline writes HEAD as the artifact policy's history baseline
 // when the repository has a commit and the policy names none.
 func recordHistoryBaseline(files posemodel.Files, root string) (string, bool) {

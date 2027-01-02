@@ -18,6 +18,7 @@ import (
 // pipe, so the colour path was alive only in tests. A character device seen
 // through a wrapper must still be recognised.
 func TestTerminalDetectionSeesThroughTheUsageWrapper(t *testing.T) {
+	t.Parallel()
 	device, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
 	if err != nil {
 		t.Skipf("no character device to test with: %v", err)
@@ -38,6 +39,7 @@ func TestTerminalDetectionSeesThroughTheUsageWrapper(t *testing.T) {
 // sequence like any other, and R6 lists them. The same facts still arrive, one
 // line per event.
 func TestNoColourMeansNoRepainting(t *testing.T) {
+	t.Parallel()
 	errOut := &bytes.Buffer{}
 	profile := cliout.Plain()
 	profile.TTY = true // a terminal, but colour was declined
@@ -56,6 +58,7 @@ func TestNoColourMeansNoRepainting(t *testing.T) {
 
 // --quiet is the verdict alone, so a contributor hint does not follow it.
 func TestQuietCheckPrintsTheVerdictAlone(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, ".pose", "state"), 0o755); err != nil {
 		t.Fatal(err)

@@ -14,6 +14,7 @@ import (
 // lint-spec fails on a requirement the current bundle's adjudication says
 // does not hold.
 func TestAdjudicationVerdictFailsLintSpec(t *testing.T) {
+	t.Parallel()
 	root, draftPath, _ := cliProvenanceInstance(t)
 	if _, out := runPose(t, root, "lint-spec", "alpha"); strings.Contains(out, "adjudicat") {
 		t.Fatalf("lint-spec before: %s", out)

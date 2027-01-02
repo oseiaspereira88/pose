@@ -7,6 +7,7 @@ import (
 )
 
 func TestUniversalHelpFlagsAllCommands(t *testing.T) {
+	t.Parallel()
 	commands := []string{
 		"init", "version", "doctor", "validate", "check", "lint-spec",
 		"new-spec", "new-spec-qualified", "new-roadmap", "new-adr", "new-knowledge",
@@ -38,6 +39,7 @@ func TestUniversalHelpFlagsAllCommands(t *testing.T) {
 }
 
 func TestHierarchicalHelpCommand(t *testing.T) {
+	t.Parallel()
 	testCases := []struct {
 		args        []string
 		wantSnippet string
@@ -65,6 +67,7 @@ func TestHierarchicalHelpCommand(t *testing.T) {
 }
 
 func TestHelpCatalogCompleteness(t *testing.T) {
+	t.Parallel()
 	if len(commandHelpCatalog) < 30 {
 		t.Fatalf("expected at least 30 commands cataloged, got %d", len(commandHelpCatalog))
 	}
@@ -79,6 +82,7 @@ func TestHelpCatalogCompleteness(t *testing.T) {
 }
 
 func TestBilingualHelpParity(t *testing.T) {
+	t.Parallel()
 	// English output
 	var stdoutEN bytes.Buffer
 	dispatchCommandHelp("validate", nil, &stdoutEN, "en")
@@ -98,6 +102,7 @@ func TestBilingualHelpParity(t *testing.T) {
 // of its sixteen flags were documented, and `--validate-output` — which decides
 // the report's derived outcome — was in no help, no manual and no reference.
 func TestReportHelpNamesEveryFlag(t *testing.T) {
+	t.Parallel()
 	var stdout, stderr bytes.Buffer
 	if code := Main([]string{"report", "--help"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("pose report --help exit=%d stderr=%s", code, stderr.String())

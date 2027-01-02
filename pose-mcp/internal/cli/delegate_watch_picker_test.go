@@ -71,6 +71,7 @@ func TestTheStateGlyphIsOneCellAndEveryStateHasOne(t *testing.T) {
 // "glyph state" in cells, so no state shifts the columns after it; the id leads and is
 // hidden; the layout is reversed with a border and a header over the same columns.
 func TestThePickerRowsAlignEveryStateAndTheArgumentsHideTheID(t *testing.T) {
+	t.Parallel()
 	candidates := []posemodel.DelegationAttempt{
 		{AttemptID: "a1", State: "completed", Agent: "x", Label: "one"},
 		{AttemptID: "a2", State: "interrupted", Agent: "y", Label: "two"},

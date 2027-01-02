@@ -14,6 +14,7 @@ import (
 // cites the convergence rule only where the project adopted one, and a
 // verdict without a blocker is called inconsistent with a rule only then.
 func TestTheNextActionRechecksBlockersByTheAdoptedRule(t *testing.T) {
+	t.Parallel()
 	root, _ := installedInstance(t)
 	doc := readInstanceReviewPolicy(t, root)
 	delete(doc, "convergence")
@@ -47,6 +48,7 @@ func TestTheNextActionRechecksBlockersByTheAdoptedRule(t *testing.T) {
 // for its decision, the triage advice cites the rule only where it is
 // adopted, and there a verdict that named no blocker is said too.
 func TestTheTriageAdviceFollowsTheAdoption(t *testing.T) {
+	t.Parallel()
 	root, _ := installedInstance(t)
 	doc := readInstanceReviewPolicy(t, root)
 	write := func() {
@@ -97,6 +99,7 @@ func TestTheTriageAdviceFollowsTheAdoption(t *testing.T) {
 // each locale's manuals and skills say: the severities each case needs, the
 // condition on which a medium blocks, and the merit guidance for the rest.
 func TestTheRuleCasesHoldInTheEngineAndInEveryLocale(t *testing.T) {
+	t.Parallel()
 	type ruleCase struct {
 		blocks       string
 		confirmation int

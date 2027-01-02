@@ -9,6 +9,7 @@ import (
 // Validation records a material binding only when the working copy equals the
 // committed material (spec pose-validation-evidence-material-binding R1, R3).
 func TestMaterialWorktreeCleanSeesUncommittedMaterial(t *testing.T) {
+	t.Parallel()
 	repo := newMaterialRepo(t)
 	repo.write("a.go", "package a\n")
 	repo.write(".pose/indexes/validation-matrix.json", "{}\n")
@@ -38,6 +39,7 @@ func TestMaterialWorktreeCleanSeesUncommittedMaterial(t *testing.T) {
 }
 
 func TestMaterialWorktreeCleanSeesAnEditedAdministrativeSymlink(t *testing.T) {
+	t.Parallel()
 	repo := newMaterialRepo(t)
 	repo.write("a.go", "package a\n")
 	if err := os.MkdirAll(filepath.Join(repo.root, ".pose", "results"), 0o755); err != nil {
@@ -61,6 +63,7 @@ func TestMaterialWorktreeCleanSeesAnEditedAdministrativeSymlink(t *testing.T) {
 }
 
 func TestMaterialTrackedUnchangedIgnoresUntrackedBuildProducts(t *testing.T) {
+	t.Parallel()
 	repo := newMaterialRepo(t)
 	repo.write("a.go", "package a\n")
 	repo.commit("base")
@@ -75,6 +78,7 @@ func TestMaterialTrackedUnchangedIgnoresUntrackedBuildProducts(t *testing.T) {
 }
 
 func TestMaterialWorktreeCleanSeesALinkReplacingAnAdministrativeRecord(t *testing.T) {
+	t.Parallel()
 	repo := newMaterialRepo(t)
 	repo.write("a.go", "package a\n")
 	repo.write(".pose/results/x.json", "{}\n")

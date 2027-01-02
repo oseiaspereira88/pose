@@ -12,6 +12,7 @@ import (
 // a standalone close that transitioned and whose commit failed is committed
 // by the next --commit call.
 func TestAStaleDigestCommitsNoRecordsAndAFailedCloseCommitIsCompleted(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
 	record := filepath.Join(root, ".pose/review-run-proofs/rrn-0123456789abcdef/rrp-abababababababababababababababababababababababababababababababab.json")

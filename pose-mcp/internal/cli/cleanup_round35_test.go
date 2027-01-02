@@ -50,13 +50,13 @@ func TestAnUnreadableRetentionCollectsNothingByAge(t *testing.T) {
 		t.Fatal(err)
 	}
 	var report cleanupReport
-	inDir(t, root, func() {
+	{
 		var out, errB bytes.Buffer
-		cmdCleanup([]string{"--apply", "--json"}, &out, &errB)
+		invocationIn(root).cmdCleanup([]string{"--apply", "--json"}, &out, &errB)
 		if err := json.Unmarshal(out.Bytes(), &report); err != nil {
 			t.Fatalf("%v: %s %s", err, out.String(), errB.String())
 		}
-	})
+	}
 	if _, err := os.Lstat(old); err != nil || report.Removed != 0 {
 		t.Fatalf("J7: an unreadable retention collected by age: removed=%d note=%q %v", report.Removed, report.Note, err)
 	}
@@ -65,6 +65,7 @@ func TestAnUnreadableRetentionCollectsNothingByAge(t *testing.T) {
 // Batch round 35, reclaims J5: forgetting the batch worktree never removes a
 // clean checkout present at the path.
 func TestForgettingTheBatchWorktreeKeepsACleanCheckout(t *testing.T) {
+	t.Parallel()
 	root := committedRepo(t)
 	w := filepath.Join(t.TempDir(), "batch")
 	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", w).CombinedOutput(); err != nil {
@@ -79,6 +80,7 @@ func TestForgettingTheBatchWorktreeKeepsACleanCheckout(t *testing.T) {
 // Batch round 35, reclaims J17: with the worktree gone, its registration is
 // retired before the merged branch is deleted, which Git otherwise refuses.
 func TestTheRegistrationIsRetiredBeforeTheBranch(t *testing.T) {
+	t.Parallel()
 	root := committedRepo(t)
 	w := filepath.Join(t.TempDir(), "batch")
 	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "-b", "pose-batch/x", w).CombinedOutput(); err != nil {
@@ -94,6 +96,7 @@ func TestTheRegistrationIsRetiredBeforeTheBranch(t *testing.T) {
 // Batch round 35, reclaims J12: a registration the recovery cannot retire
 // is said, not passed over.
 func TestARegistrationThatCannotBeRetiredIsSaid(t *testing.T) {
+	t.Parallel()
 	root := committedRepo(t)
 	w := filepath.Join(t.TempDir(), "batch")
 	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "--detach", w).CombinedOutput(); err != nil {

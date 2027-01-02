@@ -15,6 +15,7 @@ import (
 // sections in layout 2 and changes nothing else; a layout-1 instance keeps
 // its text.
 func TestTheManualMergeRespellsTheInstanceSectionsInTheLayout(t *testing.T) {
+	t.Parallel()
 	local := "## 11) Feedback\n<!-- pose:instance-owned -->\n" +
 		"Reports go to `.pose/feedback/`. Fill .pose/indexes/module-metadata.json.\n" +
 		"Specs (.pose/specs/YYYY-MM-DD-<slug>.md) and `.pose/knowledge/notes.md` stay;\n" +
@@ -46,6 +47,7 @@ func TestTheManualMergeRespellsTheInstanceSectionsInTheLayout(t *testing.T) {
 // The update and an install over the instance run the respelling on the
 // manuals they merge.
 func TestUpdateAndReinstallRespellTheInstanceSections(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var out, errB bytes.Buffer
 	if code := Main([]string{"install", repo, "--skip-mcp"}, &out, &errB); code != 0 {
@@ -70,7 +72,7 @@ func TestUpdateAndReinstallRespellTheInstanceSections(t *testing.T) {
 		errB.Reset()
 		code := 0
 		if verb == "update" {
-			inDir(t, repo, func() { code = Main([]string{"update", "--no-self"}, &out, &errB) })
+			code = invocationIn(repo).Main([]string{"update", "--no-self"}, &out, &errB)
 		} else {
 			code = Main([]string{"install", repo, "--skip-mcp"}, &out, &errB)
 		}

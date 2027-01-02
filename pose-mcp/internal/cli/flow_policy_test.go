@@ -8,6 +8,7 @@ import (
 )
 
 func TestFlowPolicyQueue(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if err := os.MkdirAll(root+"/.pose/specs", 0755); err != nil {
 		t.Fatal(err)

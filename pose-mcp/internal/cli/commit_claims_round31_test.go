@@ -16,12 +16,12 @@ func TestASecondEditKeepsTheCreatedClaim(t *testing.T) {
 	os.WriteFile(filepath.Join(root, "lib/new.go"), []byte("package lib\n"), 0o644)
 	var code int
 	var said string
-	inDir(t, root, func() { code, said = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: new", "lib/new.go") })
+	code, said = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: new", "lib/new.go")
 	if code != 0 {
 		t.Fatalf("first commit: %d %s", code, said)
 	}
 	os.WriteFile(filepath.Join(root, "lib/new.go"), []byte("package lib\n\nconst X = 1\n"), 0o644)
-	inDir(t, root, func() { code, said = runPose(t, root, "commit", "--spec", "alpha", "-m", "fix: new", "lib/new.go") })
+	code, said = runPose(t, root, "commit", "--spec", "alpha", "-m", "fix: new", "lib/new.go")
 	after, _ := os.ReadFile(specPath)
 	if code != 0 {
 		t.Fatalf("N14: a second edit to a created file was refused: %d %s", code, said)

@@ -11,6 +11,7 @@ import (
 // Spec pose-engine-diagnoses-operating-pitfalls R3: the project variables
 // that point to another project are named; those that point here are not.
 func TestValidateNamesProjectVariablesOfAnotherProject(t *testing.T) {
+	t.Parallel()
 	root, other := t.TempDir(), t.TempDir()
 	env := func(vars map[string]string) func(string) string { return func(k string) string { return vars[k] } }
 	if got := foreignProjectEnv(root, env(map[string]string{"POSE_PROJECT_ROOT": root, "POSE_PROJECT_ROOTS": `{"here":"` + filepath.ToSlash(root) + `","there":"` + filepath.ToSlash(other) + `"}`, "POSE_DEFAULT_PROJECT_ID": "here"})); len(got) != 0 {
@@ -47,6 +48,7 @@ func TestValidateRunsChecksInTheCLocale(t *testing.T) {
 // results_path, or only as a report, are said not to be the closeout
 // evidence; results_path itself, or no recording, says nothing.
 func TestValidationResultsOutsideTheResultsPathAreNamed(t *testing.T) {
+	t.Parallel()
 	const rp = ".pose/results/delivery-validation.json"
 	for _, c := range []struct {
 		jsonOut string
@@ -66,6 +68,7 @@ func TestValidationResultsOutsideTheResultsPathAreNamed(t *testing.T) {
 // Batch round 30, N5: the suggested command takes results_path as one shell
 // operand, whatever it holds.
 func TestTheSuggestedValidateCommandQuotesItsPath(t *testing.T) {
+	t.Parallel()
 	for path, want := range map[string]string{
 		".pose/results/delivery-validation.json": "`pose validate --json-out .pose/results/delivery-validation.json`",
 		"my results/x.json":                      "`pose validate --json-out 'my results/x.json'`",
@@ -83,6 +86,7 @@ func TestTheSuggestedValidateCommandQuotesItsPath(t *testing.T) {
 // .pose/project.json without a roots map, and a map alias does not override
 // the declaration; the environment's values are quoted.
 func TestTheDefaultProjectIDIsComparedWithTheDeclaration(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	writeCloseoutCLIFile(t, root, ".pose/project.json", `{"schema_version":1,"project_id":"declared"}`+"\n")
 	if id, ok, err := posemodel.ReadProjectFile(root); err != nil || !ok || id != "declared" {
@@ -108,6 +112,7 @@ func TestTheDefaultProjectIDIsComparedWithTheDeclaration(t *testing.T) {
 // resolver checks them: this project's id mapped elsewhere, and this root
 // bound to another id than the declared one, or to more than one.
 func TestBothDirectionsOfTheBindingAreChecked(t *testing.T) {
+	t.Parallel()
 	root, other := t.TempDir(), t.TempDir()
 	writeCloseoutCLIFile(t, root, ".pose/project.json", `{"schema_version":1,"project_id":"local"}`+"\n")
 	env := func(vars map[string]string) func(string) string { return func(k string) string { return vars[k] } }

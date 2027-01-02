@@ -23,6 +23,7 @@ type journalFailureJSON struct {
 // V1/V8 — a journal with an interrupted tail is located, in JSON and for
 // people, by show and by list; its bytes stay as they were.
 func TestAJournalThatDoesNotReadIsLocatedInBothRenderers(t *testing.T) {
+	t.Parallel()
 	root := actionCLIFixture(t)
 	code, out := runPose(t, root, append(append([]string{}, openArgs...), "--apply", "--json")...)
 	var opened posemodel.ActionRequestView
@@ -66,6 +67,7 @@ type checkpointPlanJSON struct {
 // V2 — a checkpoint that does not read is shown by the plan and stops an
 // apply before any step runs; it is never removed by the engine.
 func TestACheckpointThatDoesNotReadStopsTheApplyBeforeAnyStep(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	path := filepath.Join(root, ".pose", "closeout-plans", "spec-bundle.json")
 	writeCloseoutCLIFile(t, root, ".pose/closeout-plans/spec-bundle.json", `{"schema_version":1,`)
@@ -98,6 +100,7 @@ func TestACheckpointThatDoesNotReadStopsTheApplyBeforeAnyStep(t *testing.T) {
 // is a conflict for --resume; --apply with the digest of the plan the caller
 // reviewed starts a new run and names the checkpoint it replaced.
 func TestACheckpointIsProgressNeverAReceipt(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	writeCloseoutCLIFile(t, root, ".pose/closeout-plans/spec-bundle.json", `{"schema_version":1,"scope":"spec:bundle","started_at":"2026-10-12T12:00:00Z","plan_digest":"sha256:earlier","completed":["context","trace","seal"]}`)
 	var resumed closeApplyJSON
@@ -131,6 +134,7 @@ func TestACheckpointIsProgressNeverAReceipt(t *testing.T) {
 // V5/V6/V9 — the start command reports a held lock with its owner's state and
 // recovers only the dead lock it names.
 func TestTheStartCommandReportsAndRecoversOnlyADeadLock(t *testing.T) {
+	t.Parallel()
 	root := startCLIFixture(t, true)
 	var plan posemodel.StartPlan
 	if code, _ := runPoseJSON(t, root, &plan, "start", "spec:work", "--json"); code != 0 {

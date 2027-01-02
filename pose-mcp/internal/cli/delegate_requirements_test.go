@@ -10,6 +10,7 @@ import (
 // Spec pose-claude-sandboxed-profile R4: `delegate agents` and `doctor` say which profile
 // is unavailable and how to install what it needs.
 func TestDelegateAgentsAndDoctorSayHowToInstallWhatAProfileNeeds(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	policy := `{"schema_version":2,"agents":{"a1":{"vendor":"v","model":"m","cli":"sh","commands":{"read":["sh"],"sandboxed":["sh"]},` +
 		`"requires":{"sandboxed":{"executables":["definitely-not-installed-xyz"],"install":"apt install xyz"}}}},"purposes":{}}`

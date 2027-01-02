@@ -76,6 +76,7 @@ func setOf(names []string) map[string]bool {
 
 // R1, R2: `pose help`, in each language, lists every command the binary dispatches.
 func TestPoseHelpListsEveryDispatchedCommand(t *testing.T) {
+	t.Parallel()
 	for name, help := range map[string]string{"en": helpTextEN, "pt-BR": helpTextPtBR} {
 		advertised := setOf(helpAdvertisedCommands(help))
 		var missing []string
@@ -92,6 +93,7 @@ func TestPoseHelpListsEveryDispatchedCommand(t *testing.T) {
 
 // R3: the two languages advertise the same commands, so a translation that lags is caught.
 func TestPoseHelpAdvertisesTheSameCommandsInEveryLanguage(t *testing.T) {
+	t.Parallel()
 	en, pt := setOf(helpAdvertisedCommands(helpTextEN)), setOf(helpAdvertisedCommands(helpTextPtBR))
 	for command := range en {
 		if !pt[command] {
@@ -107,6 +109,7 @@ func TestPoseHelpAdvertisesTheSameCommandsInEveryLanguage(t *testing.T) {
 
 // R4: everything the help advertises is dispatched, so the help does not promise what the binary lacks.
 func TestPoseHelpAdvertisesNothingTheBinaryDoesNotDispatch(t *testing.T) {
+	t.Parallel()
 	dispatched := setOf(mainSwitchCommands(t))
 	for _, command := range helpAdvertisedCommands(helpTextEN) {
 		if !dispatched[command] && command != "help" {
@@ -118,6 +121,7 @@ func TestPoseHelpAdvertisesNothingTheBinaryDoesNotDispatch(t *testing.T) {
 // R4: every copy of the manual documents every command the help advertises. The runtime gate
 // of `pose check` does the same for an instance; this holds the copies this repository ships.
 func TestTheManualsDocumentEveryCommandTheHelpAdvertises(t *testing.T) {
+	t.Parallel()
 	for _, path := range []string{
 		"../../../POSE.md", "../../../locales/pt-BR/POSE.md",
 		"../scaffold/dist/POSE.md", "../scaffold/dist/locales/pt-BR/POSE.md",
@@ -135,6 +139,7 @@ func TestTheManualsDocumentEveryCommandTheHelpAdvertises(t *testing.T) {
 // R5: a command is read from the margin of its group; the continuation of a description
 // that begins with a word is not a command.
 func TestTheHelpReaderIgnoresDescriptionContinuations(t *testing.T) {
+	t.Parallel()
 	help := "Group:\n  first <x>                           Does a thing and\n                                      sem continuation words here\n  second | third                      Others\n"
 	got := strings.Join(helpAdvertisedCommands(help), ",")
 	if got != "first,second,third" {

@@ -9,6 +9,7 @@ import (
 )
 
 func TestRemediationLineageCLI(t *testing.T) {
+	t.Parallel()
 	for _, ready := range []bool{false, true} {
 		for _, tc := range []struct {
 			links string
@@ -29,19 +30,19 @@ func TestRemediationLineageCLI(t *testing.T) {
 					t.Fatal(err)
 				}
 				writeCloseoutCLIFile(t, root, ".pose/specs/2026-09-01-original.md", "---\nslug: original\nstatus: done\n---\n# Original\n")
-				inDir(t, root, func() {
+				{
 					var out, errOut bytes.Buffer
 					args := []string{"lint-spec", "basis", "--strict"}
 					if ready {
 						args = append(args, "--ready-check")
 					}
-					if code := Main(args, &out, &errOut); code != tc.want {
+					if code := invocationIn(root).Main(args, &out, &errOut); code != tc.want {
 						t.Fatalf("exit=%d want=%d out=%s err=%s", code, tc.want, out.String(), errOut.String())
 					}
 					if tc.want != 0 && !strings.Contains(out.String()+errOut.String(), "remediation-lineage/") {
 						t.Fatalf("missing diagnostic: %s %s", out.String(), errOut.String())
 					}
-				})
+				}
 			})
 		}
 	}

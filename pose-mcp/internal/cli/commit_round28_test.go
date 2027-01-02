@@ -32,7 +32,7 @@ func TestPoseCommitRefusesBeforeItChangesAnything(t *testing.T) {
 	} {
 		var code int
 		var said string
-		inDir(t, root, func() { code, said = runPose(t, root, append([]string{"commit", "--spec", "alpha"}, args...)...) })
+		code, said = runPose(t, root, append([]string{"commit", "--spec", "alpha"}, args...)...)
 		if code == 0 {
 			t.Fatalf("%s was committed: %s", name, said)
 		}
@@ -53,9 +53,7 @@ func TestPoseCommitRefusesBeforeItChangesAnything(t *testing.T) {
 	var code int
 	var said string
 	headBefore := out("rev-parse", "HEAD")
-	inDir(t, root, func() {
-		code, said = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: literal", "lib/[ab].go")
-	})
+	code, said = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: literal", "lib/[ab].go")
 	if code == 0 || !strings.Contains(said, "would not read back") || out("rev-parse", "HEAD") != headBefore {
 		t.Fatalf("N11: a pattern-like name was committed with an unreadable claim: %d %s", code, said)
 	}
@@ -68,7 +66,7 @@ func TestPoseCommitRefusesBeforeItChangesAnything(t *testing.T) {
 	os.WriteFile(specPath, []byte(stripped), 0o644)
 	git("add", ".pose/specs/alpha.md")
 	git("commit", "-q", "-m", "no artifacts", "-m", "POSE-Spec: alpha")
-	inDir(t, root, func() { code, said = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: x", "lib/a.go") })
+	code, said = runPose(t, root, "commit", "--spec", "alpha", "-m", "feat: x", "lib/a.go")
 	if code == 0 || !strings.Contains(said, "no ### Artifacts section") {
 		t.Fatalf("F12: a spec with no Artifacts section was committed: %d %s", code, said)
 	}

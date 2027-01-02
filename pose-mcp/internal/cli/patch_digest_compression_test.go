@@ -105,7 +105,7 @@ func TestTheCommandsKeepABinarySetUnverified(t *testing.T) {
 	}
 	// The JSON of artifact-check stays one document: the warning is on stderr.
 	var stdout, stderr bytes.Buffer
-	inDir(t, root, func() { Main([]string{"artifact-check", "--spec", "alpha", "--json"}, &stdout, &stderr) })
+	invocationIn(root).Main([]string{"artifact-check", "--spec", "alpha", "--json"}, &stdout, &stderr)
 	if !json.Valid(stdout.Bytes()) || !strings.Contains(stderr.String(), "unverified") {
 		t.Errorf("artifact-check --json: %.300s / %.300s", stdout.String(), stderr.String())
 	}

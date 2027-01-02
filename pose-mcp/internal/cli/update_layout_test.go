@@ -13,6 +13,7 @@ import (
 // instance to layout 2 when the plan is unambiguous, stops with instructions
 // when .pose/ has uncommitted changes, and a dry run only reports the plan.
 func TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous(t *testing.T) {
+	t.Parallel()
 	if testing.Short() {
 		t.Skip("builds two pose binaries")
 	}
@@ -135,6 +136,7 @@ func TestUpdateMigratesTheInstanceLayoutWhenThePlanIsUnambiguous(t *testing.T) {
 // .gitignore, which the migration rewrites, blocks it like the instance
 // directory does.
 func TestAnUncommittedGitignoreBlocksTheLayoutMigration(t *testing.T) {
+	t.Parallel()
 	repo := t.TempDir()
 	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "init"}} {
 		cmd := exec.Command("git", args...)

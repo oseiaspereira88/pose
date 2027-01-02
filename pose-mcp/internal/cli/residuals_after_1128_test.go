@@ -43,6 +43,7 @@ func residualsGit(t *testing.T, dir string, args ...string) string {
 // An untracked file outside a root below the top selects the root, as a
 // tracked change there does (origin review round 3, N4).
 func TestAnUntrackedFileOutsideALowerRootIsListed(t *testing.T) {
+	t.Parallel()
 	top := residualsRepo(t, map[string]string{"a/b/x.txt": "x\n", "a/c/y.txt": "y\n"})
 	if err := os.WriteFile(filepath.Join(top, "a/c/new.txt"), []byte("n\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -56,6 +57,7 @@ func TestAnUntrackedFileOutsideALowerRootIsListed(t *testing.T) {
 // A changed spec whose file name has a space or a non-ASCII letter is a
 // ready-transition candidate (origin review round 4, N4).
 func TestASpecNamedWithASpaceOrAnAccentIsAReadyCandidate(t *testing.T) {
+	t.Parallel()
 	top := residualsRepo(t, map[string]string{".pose/specs/a b.md": "x\n", ".pose/specs/ação.md": "x\n"})
 	for _, name := range []string{"a b.md", "ação.md"} {
 		if err := os.WriteFile(filepath.Join(top, ".pose/specs", name), []byte("changed\n"), 0o644); err != nil {
@@ -81,6 +83,7 @@ func TestAFailedRootPrefixLookupFailsTheSelection(t *testing.T) {
 // Carry names its exclusions and its reads from the root (origin review
 // round 2, N2).
 func TestCarryReadsBelowTheTopFromTheRoot(t *testing.T) {
+	t.Parallel()
 	top := residualsRepo(t, map[string]string{"sub/f.txt": "f\n", "sub/.pose/state/s.json": "{}\n"})
 	base := residualsGit(t, top, "rev-parse", "HEAD")
 	if err := os.WriteFile(filepath.Join(top, "sub/.pose/state/s.json"), []byte("{\"x\":1}\n"), 0o644); err != nil {

@@ -27,6 +27,7 @@ func setHistoryBaseline(t *testing.T, root, baseline, approval string) {
 // or before the baseline changed is not judged; one changed after it is; a
 // commit without a trailer is attributed to no spec.
 func TestHistoryBaselineJudgesOnlyLaterChanges(t *testing.T) {
+	t.Parallel()
 	root, _, _ := artifactGitFixture(t)
 	writeArtifactTestFile(t, root, "internal/stray.go", "package internal\n")
 	artifactGit(t, root, "add", "--", "internal/stray.go")
@@ -69,6 +70,7 @@ func TestHistoryBaselineJudgesOnlyLaterChanges(t *testing.T) {
 // HEAD and moves forward only with an answered action request; moving it back
 // is allowed.
 func TestHistoryBaselineMovesForwardOnlyWithAnAnswer(t *testing.T) {
+	t.Parallel()
 	root, base, head := artifactGitFixture(t)
 	setHistoryBaseline(t, root, base, "")
 	artifactGit(t, root, "add", "--", ".pose/policy/artifacts.json")
@@ -105,6 +107,7 @@ func TestHistoryBaselineMovesForwardOnlyWithAnAnswer(t *testing.T) {
 // with history records its HEAD as the history baseline; an empty repository
 // records none.
 func TestInstallRecordsTheHistoryBaseline(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	writeArtifactTestFile(t, root, "README.md", "existing project\n")
 	artifactGit(t, root, "add", "README.md")
@@ -154,6 +157,7 @@ func TestUpdateOffersHistoryBaseline(t *testing.T) {
 }
 
 func TestHistoryBaselineDistAdoption(t *testing.T) {
+	t.Parallel()
 	root := "../../.."
 	policy, err := posemodel.LoadArtifactPolicyIn(posemodel.NativeFiles(), root)
 	if err != nil || policy.HistoryBaseline == "" {

@@ -12,6 +12,7 @@ import (
 // An invented test: ref blocks a spec that can still change and only warns on
 // a closed one (spec pose-trace-test-refs-resolve).
 func TestTraceTestRefsBlockAnOpenSpecAndWarnOnAClosedOne(t *testing.T) {
+	t.Parallel()
 	root := closeoutCLIFixture(t)
 	writeCloseoutCLIFile(t, root, "api/digest_test.go", "package api\n\nfunc TestDigestStable(t *testing.T) {}\n")
 	body := "# Spec: alpha\n\n## 2. Requirements\n- R1: works\n\n## 6. Validation\n\n### Requirement trace\n- R1 [satisfied] test:TestDigestStableForever\n"

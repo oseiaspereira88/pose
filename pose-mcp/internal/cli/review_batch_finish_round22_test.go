@@ -9,6 +9,7 @@ import (
 // refuses follow-ups that have no decision or that could not be read,
 // unless told to abandon them.
 func TestFinishHoldsTheTriageGate(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		gone   bool
@@ -62,6 +63,7 @@ func TestFinishHoldsTheTriageGate(t *testing.T) {
 // Batch round 23, N502: a member whose follow-ups could not be read is never
 // told every follow-up has a decision.
 func TestUnknownFollowUpsAreTheNextAction(t *testing.T) {
+	t.Parallel()
 	b := &reviewBatch{State: "open", Origin: "main", Groups: []reviewBatchGroup{{Name: "g", Done: true}}, Scopes: []reviewBatchScope{{Slug: "beta", State: batchFailed, FollowUpsUnknown: true}}}
 	got := batchNextAction(b)
 	if strings.Contains(got, "every follow-up has a decision") || !strings.Contains(got, "beta") || !strings.Contains(got, "--abandon") {
@@ -72,6 +74,7 @@ func TestUnknownFollowUpsAreTheNextAction(t *testing.T) {
 // Batch round 23, N406: the reindex after a close commits the index's
 // outputs only, never a path the close left uncommitted.
 func TestTheReindexAfterACloseCommitsOnlyTheIndex(t *testing.T) {
+	t.Parallel()
 	root := batchInstance(t, "")
 	before := groupGit(t, root, "rev-parse", "HEAD")
 	writeCloseoutCLIFile(t, root, "left-by-the-close.md", "left\n")

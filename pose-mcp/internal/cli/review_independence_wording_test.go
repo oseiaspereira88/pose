@@ -11,6 +11,7 @@ import (
 // Spec pose-review-assurance-disclosure R5: no manual, doc or help text says
 // "independent review" for a fact the engine cannot observe.
 func TestNoSurfaceClaimsAnIndependentReview(t *testing.T) {
+	t.Parallel()
 	phrase := regexp.MustCompile(`(?i)\bindependent(ly)?\s+review(ed|er|s)?\b|\breviewed\s+independently\b`)
 	root := filepath.Join("..", "..", "..")
 	paths := []string{"POSE.md", "locales/pt-BR/POSE.md", "pose-mcp/internal/scaffold/dist/POSE.md"}

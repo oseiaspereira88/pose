@@ -12,6 +12,7 @@ import (
 )
 
 func TestGovernanceStatsCLIJSONIsReadOnlyAndSeparated(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	history := filepath.Join(root, ".pose", "reports", "history", "runs.jsonl")
 	if err := os.MkdirAll(filepath.Dir(history), 0o755); err != nil {
@@ -20,9 +21,9 @@ func TestGovernanceStatsCLIJSONIsReadOnlyAndSeparated(t *testing.T) {
 	if err := os.WriteFile(history, []byte(`{"generated_at":"2026-09-19T00:00:00Z","task_slug":"alpha","outcome":"pass"}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	inDir(t, root, func() {
+	{
 		var out, errOut bytes.Buffer
-		if code := Main([]string{"stats", "governance", "--json"}, &out, &errOut); code != 0 {
+		if code := invocationIn(root).Main([]string{"stats", "governance", "--json"}, &out, &errOut); code != 0 {
 			t.Fatalf("stats governance exit=%d stderr=%s", code, errOut.String())
 		}
 		var report posepkg.GovernanceOutcomesReport
@@ -38,20 +39,22 @@ func TestGovernanceStatsCLIJSONIsReadOnlyAndSeparated(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(root, ".pose", "review-bundles")); err == nil {
 			t.Fatal("read-only stats unexpectedly created review artifacts")
 		}
-	})
+	}
 }
 
 func TestGovernanceStatsCLIRejectsUnknownOption(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
-	inDir(t, root, func() {
+	{
 		var out, errOut bytes.Buffer
-		if code := Main([]string{"stats", "governance", "--wat"}, &out, &errOut); code != 2 {
+		if code := invocationIn(root).Main([]string{"stats", "governance", "--wat"}, &out, &errOut); code != 2 {
 			t.Fatalf("exit=%d stdout=%s stderr=%s", code, out.String(), errOut.String())
 		}
-	})
+	}
 }
 
 func TestGovernanceStatsCLIExposesCohortFilters(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
 	history := filepath.Join(root, ".pose", "reports", "history", "runs.jsonl")
 	if err := os.MkdirAll(filepath.Dir(history), 0o755); err != nil {
@@ -62,10 +65,10 @@ func TestGovernanceStatsCLIExposesCohortFilters(t *testing.T) {
 	if err := os.WriteFile(history, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	inDir(t, root, func() {
+	{
 		var out, errOut bytes.Buffer
 		args := []string{"stats", "governance", "--report-type", "doc-audit", "--band", "critical", "--json"}
-		if code := Main(args, &out, &errOut); code != 0 {
+		if code := invocationIn(root).Main(args, &out, &errOut); code != 0 {
 			t.Fatalf("stats governance exit=%d stderr=%s", code, errOut.String())
 		}
 		var report posepkg.GovernanceOutcomesReport
@@ -75,15 +78,16 @@ func TestGovernanceStatsCLIExposesCohortFilters(t *testing.T) {
 		if report.SchemaVersion != 2 || report.Filters.ReportType != "doc-audit" || report.Filters.Band != "critical" || report.Attempts.AttemptsObserved != 1 || report.Attempts.Pass != 1 {
 			t.Fatalf("cohort filters were not applied: %+v", report)
 		}
-	})
+	}
 }
 
 func TestGovernanceStatsCLIRejectsInvalidCohortFilter(t *testing.T) {
+	t.Parallel()
 	root := newGitRepo(t)
-	inDir(t, root, func() {
+	{
 		var out, errOut bytes.Buffer
-		if code := Main([]string{"stats", "governance", "--band", "team", "--json"}, &out, &errOut); code != 1 {
+		if code := invocationIn(root).Main([]string{"stats", "governance", "--band", "team", "--json"}, &out, &errOut); code != 1 {
 			t.Fatalf("exit=%d stdout=%s stderr=%s", code, out.String(), errOut.String())
 		}
-	})
+	}
 }

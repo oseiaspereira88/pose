@@ -112,7 +112,7 @@ func TestReviewAssuranceProofCLIAndMCPConsumers(t *testing.T) {
 			}
 			for _, args := range [][]string{{"review", "verify", "spec:bundle"}, {"review-check", "spec:bundle"}, {"closeout-check", "spec:bundle"}} {
 				var out, errOut bytes.Buffer
-				inDir(t, root, func() { Main(append(append([]string{}, args...), "--json"), &out, &errOut) })
+				invocationIn(root).Main(append(append([]string{}, args...), "--json"), &out, &errOut)
 				var got struct {
 					Assurance *posemodel.ReviewAssurance
 					Review    struct{ Assurance *posemodel.ReviewAssurance }
@@ -129,7 +129,7 @@ func TestReviewAssuranceProofCLIAndMCPConsumers(t *testing.T) {
 				}
 				out.Reset()
 				errOut.Reset()
-				inDir(t, root, func() { Main(args, &out, &errOut) })
+				invocationIn(root).Main(args, &out, &errOut)
 				if !strings.Contains(out.String(), posemodel.RenderReviewAssurance(*domain.Assurance)) {
 					t.Fatalf("human CLI %v disagrees: %s %s", args, out.String(), errOut.String())
 				}

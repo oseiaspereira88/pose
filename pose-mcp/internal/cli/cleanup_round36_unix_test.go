@@ -14,6 +14,7 @@ import (
 // Batch round 36, reclaims K11: a gitdir that is a FIFO, or too large, is
 // refused at once.
 func TestAGitdirFileIsReadBounded(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	fifo := filepath.Join(dir, "fifo")
 	if err := syscall.Mkfifo(fifo, 0o600); err != nil {

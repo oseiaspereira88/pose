@@ -12,6 +12,7 @@ import (
 )
 
 func TestStorageLintInputsStayLocal(t *testing.T) {
+	t.Parallel()
 	first, second := newGitRepo(t), newGitRepo(t)
 	inputs := newLintInputs()
 	for _, root := range []string{first, second} {
@@ -41,6 +42,7 @@ func TestStorageLintInputsStayLocal(t *testing.T) {
 // The Linux qualification runner measures child I/O and transcript access.
 // The matrix explicitly selects this end-to-end check with -run.
 func TestStorageScale(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS != "linux" {
 		t.Skip("the scale probe needs procfs and inotify")
 	}
@@ -70,6 +72,7 @@ func TestStorageScale(t *testing.T) {
 }
 
 func TestStorageIndexEmptyPublicationKeepsHead(t *testing.T) {
+	t.Parallel()
 	root := commitFixtureRepo(t)
 	head := gitOut(t, root, "rev-parse", "HEAD")
 	hash, err := commitIndexPaths(root, nil, "chore(pose): index")
@@ -79,6 +82,7 @@ func TestStorageIndexEmptyPublicationKeepsHead(t *testing.T) {
 }
 
 func TestStorageIndexPublicationPreservesOnlyVerifiedSource(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{"pure", "mixed", "wrong-generation", "no-trailer", "other-path"} {
 		t.Run(kind, func(t *testing.T) {
 			root := indexBuildFixtureRoot(t, "proj.cost")
@@ -143,6 +147,7 @@ func TestStorageIndexPublicationPreservesOnlyVerifiedSource(t *testing.T) {
 }
 
 func TestStorageLintVisitBinding(t *testing.T) {
+	t.Parallel()
 	a, b := newGitRepo(t), newGitRepo(t)
 	inputs := newLintInputs()
 	inputs.project = a

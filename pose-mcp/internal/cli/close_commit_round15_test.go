@@ -33,6 +33,7 @@ func fixtureGit(t *testing.T, root string, args ...string) string {
 
 // Batch round 15, close-orders N15: an inventoried name is a literal path.
 func TestACommitTakesItsPathsLiterally(t *testing.T) {
+	t.Parallel()
 	root := commitFixtureRepo(t)
 	for _, name := range []string{"a*", "ab"} {
 		if err := os.WriteFile(filepath.Join(root, name), []byte("x\n"), 0o644); err != nil {
@@ -50,6 +51,7 @@ func TestACommitTakesItsPathsLiterally(t *testing.T) {
 // Batch round 15, close-orders N10: a failed commit leaves staged what was
 // staged before it.
 func TestAFailedCommitKeepsWhatWasStaged(t *testing.T) {
+	t.Parallel()
 	root := commitFixtureRepo(t)
 	for _, name := range []string{"staged", "fresh"} {
 		if err := os.WriteFile(filepath.Join(root, name), []byte("x\n"), 0o644); err != nil {
@@ -72,6 +74,7 @@ func TestAFailedCommitKeepsWhatWasStaged(t *testing.T) {
 // Batch round 15, close-orders N6/N12: an empty --commit-records is refused,
 // and a padded scope cannot pass the same-slug guard.
 func TestCommitRecordsValidatesWhatItIsGiven(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	if code, out := runPose(t, root, "close", "spec:bundle", "--apply", "--commit-records", ""); code == 0 || !strings.Contains(out, "--commit-records") {
 		t.Fatalf("an empty --commit-records was taken as absent: %d %s", code, out)
@@ -84,6 +87,7 @@ func TestCommitRecordsValidatesWhatItIsGiven(t *testing.T) {
 // Batch round 15, close-orders N13: no record is committed for a spec that
 // does not resolve.
 func TestNoRecordIsCommittedForAnUnknownSpec(t *testing.T) {
+	t.Parallel()
 	root := reviewBundleCLIFixture(t)
 	withCommitIdentity(t, root)
 	record := filepath.Join(root, ".pose/review-runs/rrn-0123456789abcdef.json")
@@ -102,6 +106,7 @@ func TestNoRecordIsCommittedForAnUnknownSpec(t *testing.T) {
 // Batch round 27, N806: a path staged with content other than the working
 // tree's is refused before the index changes; its staged content stays.
 func TestACommitRefusesToOverwriteStagedContent(t *testing.T) {
+	t.Parallel()
 	root := commitFixtureRepo(t)
 	path := filepath.Join(root, "record")
 	if err := os.WriteFile(path, []byte("staged\n"), 0o644); err != nil {

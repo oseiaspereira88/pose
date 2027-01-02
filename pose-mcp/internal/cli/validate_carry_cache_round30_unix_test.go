@@ -16,6 +16,7 @@ import (
 // own files; and the seed never writes through a link nor outside the
 // administrative records.
 func TestTheCarryCacheAndSeedStayInTheirFiles(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	carryCacheGit(t, root, "init", "-q", "-b", "main")
 	os.WriteFile(filepath.Join(root, "a"), []byte("a"), 0o644)

@@ -126,6 +126,7 @@ func TestARefusedMoveTakesItsGuardAway(t *testing.T) {
 // caller's: releasing the directories leaves it, for an original left
 // unjournaled keeps it.
 func TestAMovedFilesGuardOutlivesTheRelease(t *testing.T) {
+	t.Parallel()
 	for name, move := range map[string]func(*os.Root, string, string, string) (archiveMove, error){"platform": moveArchive, "portable": portableArchiveMove} {
 		t.Run(name, func(t *testing.T) {
 			root, note := archiveFixture(t)
