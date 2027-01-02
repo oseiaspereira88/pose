@@ -9,6 +9,8 @@ remediates:
 priority: 40
 components: pose-mcp
 task_type: feature
+delivers: surface:flow-automated-dispatch
+surface: standard
 ---
 
 # Spec: Despacho automático de revisão pela política de fluxo
@@ -36,20 +38,53 @@ O que não está nos requisitos abaixo.
 - R1: O gatilho da política despacha a revisão do lote ou da fila.
 - R2: Uma mudança de base invalida a evidência e pede revalidação antes do despacho.
 - R3: Uma interrupção retoma sem duplicar tentativas.
+- R4: O despacho só acontece por um comando explícito com `--apply`; sem ele, o comando mostra o gatilho e a ação sem mudar nada (decisão do mantenedor, 2027-01-02).
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+
+- created: .pose/execution/starts/pose-flow-automated-dispatch.json
+- created: pose-mcp/internal/pose/flow_dispatch.go
+- created: pose-mcp/internal/pose/flow_dispatch_test.go
+- created: pose-mcp/internal/cli/review_batch_dispatch.go
+- created: pose-mcp/internal/cli/review_batch_dispatch_test.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/settings/flow.go
+- modified: pose-mcp/internal/settings/registry.go
+- modified: docs-site/docs/cli.md
+- modified: docs-site/docs/settings.md
+- modified: docs-site/docs/settings-inventory.md
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- created: .pose/project/changelogs/unreleased/pose-flow-automated-dispatch.md
+
+### Delivery targets
+- surface:flow-automated-dispatch module:pose-mcp profile:cli-surface entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 confere cada gatilho com specs e datas fixas. R2, R3 e R4 rodam o lote real sobre uma instância Git sintética, com um revisor simulado que registra cada chamada: a base anda antes e depois do primeiro despacho, o processo para no preparo e no limite de uso, e o número de chamadas prova que nenhuma tentativa se repete. Nenhum revisor real é chamado.
+
+### Execution log
+
+### Requirement trace
+
+- R1 [pending] test:TestDispatchTriggers
+- R2 [pending] test:TestDispatchRevalidatesAMovedBase
+- R3 [pending] test:TestDispatchResumesWithoutANewAttempt
+- R4 [pending] test:TestDispatchPreviewChangesNothing
 
 ## 7. Final Report
 
